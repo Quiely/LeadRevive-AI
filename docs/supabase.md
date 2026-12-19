@@ -29,7 +29,7 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 ## Auth settings (2026-12-19)
 - Site URL: `http://localhost:4332` (the app running on the owner's PC). **Change it to the real app address when it's published.**
 - Redirect URLs: `http://localhost:4332/**`
-- Sign-in method: email magic link (passwordless, PKCE). The built-in sender only delivers to the project team's addresses and is rate-limited, so real dealers need custom SMTP first.
+- Sign-in method: email magic link (passwordless, implicit flow: the link works in any browser on the same device). The link redirects to localhost, so it must be opened on the PC running the app until the app is published. The built-in sender only delivers to the project team's addresses and is rate-limited to **2 emails per hour (locked)**, so real dealers need custom SMTP first (T27).
 
 ## Still to do
 - **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).

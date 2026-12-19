@@ -25,7 +25,10 @@ function friendlyAuth(error: { message?: string; status?: number; code?: string 
 
 export function openSupabaseBackend(config: SupabaseConfig): CloudBackend {
   const sb = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
+    // "implicit": the emailed link works in any browser on the device, not only the one that asked
+    // for it (PKCE's same-browser rule confused real use). Tokens arrive in the URL fragment, which
+    // never reaches a server, and supabase-js clears it straight away.
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" },
   });
   const repos = new Map<string, SupabaseRepo>();
   const repoFor = (session: Session | null) => {
