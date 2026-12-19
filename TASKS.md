@@ -15,7 +15,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
 | T7 | Validate pricing against UK competitors | ChatGPT | doing | First pass done; £999 tier and same-price-for-all-markets still unproven |
 | T12 | 5-minute dealer walkthrough script + discovery questions | ChatGPT | done | `docs/dealer-demo-walkthrough.md` |
-| T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | review | 9 Gmail drafts ready for the owner to send, plus 1 contact form (RSJ). Pilot: first month free, then £299/month, cancel any time. Docs: `docs/outreach-messages.md`, `docs/outreach-rules.md`; private list and log in `data/` |
+| T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | on hold | **Paused by the owner on 2026-12-19: get the site right first, outreach in the new year.** 9 Gmail drafts are ready and unsent, plus 1 contact form (RSJ). Re-check the addresses before sending. Pilot: first month free, then £299/month, cancel any time. Docs: `docs/outreach-messages.md`, `docs/outreach-rules.md`; private list and log in `data/` |
 | T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | todo | ADR-2 |
 | T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | todo | ADR-4, with T8 |
 | T8 | Supabase schema + RLS + isolation tests | Claude | todo | Needs a free Supabase account (owner approval) |
