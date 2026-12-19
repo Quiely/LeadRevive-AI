@@ -1,0 +1,142 @@
+[
+  {
+    "id": "car-marketplace",
+    "division": "drive",
+    "raw": "---------- Forwarded message ---------\nFrom: DriveMarket (fictional) <enquiries@example.invalid>\nDate: Mon, 7 Dec 2026 at 09:14\nSubject: New listing enquiry - Demo GT Coupé - REF-1234\nTo: Sales Team <sales@example.org>\n\nDriveMarket (fictional)\nYou've received a new enquiry about one of your vehicles.\n\nVehicle: Demo GT Coupé\nListing reference: REF-1234\nAdvertised price: £14,995\n\nCustomer details\nName: Oliver Exampleton\nEmail: oliver.exampleton@example.com\nTelephone: 07700 900101\n\nMessage:\nHi, is this still available? Does it have a full service history and would I be able to come and see it on Saturday morning?\n\nPlease respond directly to the customer using the details above.\nThis is an automated notification. Please do not reply to this email.",
+    "expected": {
+      "name": "Oliver Exampleton",
+      "email": "oliver.exampleton@example.com",
+      "phone": "07700 900101",
+      "interest": "Demo GT Coupé",
+      "externalRef": "REF-1234",
+      "source": "marketplace",
+      "message": "Hi, is this still available? Does it have a full service history and would I be able to come and see it on Saturday morning?"
+    }
+  },
+  {
+    "id": "car-website",
+    "division": "drive",
+    "raw": "---------- Forwarded message ---------\nFrom: Exampleton Motor Centre <website@example.invalid>\nDate: Tue, 8 Dec 2026 at 13:42\nSubject: New enquiry from your website\nTo: sales@example.org\n\nNew enquiry from your website\n\nForm: Vehicle enquiry\nFirst name: Sophie\nLast name: Sampleworth\nEmail address: sophie.sampleworth@example.org\nMobile number: 07700 900102\nVehicle of interest: Demo Urban Hybrid\nStock number: REF-2048\nPreferred contact method: Email\n\nYour enquiry:\nCould you let me know how long the battery warranty has left? I'm looking to change my car before Christmas.\n\nSubmitted: 08/12/2026 13:41\nThis email was generated automatically by your website.",
+    "expected": {
+      "name": "Sophie Sampleworth",
+      "email": "sophie.sampleworth@example.org",
+      "phone": "07700 900102",
+      "interest": "Demo Urban Hybrid",
+      "externalRef": "REF-2048",
+      "source": "website",
+      "message": "Could you let me know how long the battery warranty has left? I'm looking to change my car before Christmas."
+    }
+  },
+  {
+    "id": "car-part-exchange-finance",
+    "division": "drive",
+    "raw": "From: Nathan Testford <nathan.testford@example.com>\nSent: Wednesday, 9 December 2026 16:08\nTo: Vehicle Sales <sales@example.org>\nSubject: Demo Touring Estate - REF-3056 - part exchange and finance\n\nHi there,\n\nI'm interested in the Demo Touring Estate you've got up for £18,490. I've got a 2018 Sample Hatchback with 62,000 miles on it to part exchange.\n\nWould you be able to give me a rough valuation and an idea of monthly payments over 48 months with £2,000 down? There's still about £1,200 outstanding on my current finance.\n\nBest to call me after 5 if possible.\n\nCheers,\nNathan Testford\n07700 900103",
+    "expected": {
+      "name": "Nathan Testford",
+      "email": "nathan.testford@example.com",
+      "phone": "07700 900103",
+      "interest": "Demo Touring Estate",
+      "externalRef": "REF-3056",
+      "source": "email",
+      "message": "Hi there,\n\nI'm interested in the Demo Touring Estate you've got up for £18,490. I've got a 2018 Sample Hatchback with 62,000 miles on it to part exchange.\n\nWould you be able to give me a rough valuation and an idea of monthly payments over 48 months with £2,000 down? There's still about £1,200 outstanding on my current finance.\n\nBest to call me after 5 if possible."
+    }
+  },
+  {
+    "id": "car-plain-terse",
+    "division": "drive",
+    "raw": "Hi is the blue Demo Sport still for sale? Can collect tomorrow if so.\n\nJay Sampleby\n07700 900104",
+    "expected": {
+      "name": "Jay Sampleby",
+      "email": null,
+      "phone": "07700 900104",
+      "interest": "Demo Sport",
+      "externalRef": null,
+      "source": "email",
+      "message": "Hi is the blue Demo Sport still for sale? Can collect tomorrow if so."
+    }
+  },
+  {
+    "id": "property-portal-viewing",
+    "division": "estates",
+    "raw": "---------- Forwarded message ---------\nFrom: HomeFinder (fictional) <notifications@example.invalid>\nDate: Thu, 10 Dec 2026 at 10:26\nSubject: Viewing request for 14 Sampleberry Lane, Exampleford\nTo: Lettings Department <lettings@example.org>\n\nHomeFinder (fictional)\nNew viewing request\n\nProperty: 14 Sampleberry Lane, Exampleford\nProperty reference: REF-4102\nRent: £1,250 pcm\nBedrooms: 2\n\nApplicant details\nFull name: Amelia Mockington\nEmail: amelia.mockington@example.com\nPhone: 07700 900105\n\nApplicant's message:\nHello, my partner and I would love to arrange a viewing. We're both working full time and can do any weekday after 5.30pm or Saturday afternoon. Is the landlord happy to accept a small dog?\n\nContact the applicant directly to arrange a viewing.\n\nHomeFinder (fictional) | Automated property alerts",
+    "expected": {
+      "name": "Amelia Mockington",
+      "email": "amelia.mockington@example.com",
+      "phone": "07700 900105",
+      "interest": "14 Sampleberry Lane, Exampleford",
+      "externalRef": "REF-4102",
+      "source": "portal",
+      "message": "Hello, my partner and I would love to arrange a viewing. We're both working full time and can do any weekday after 5.30pm or Saturday afternoon. Is the landlord happy to accept a small dog?"
+    }
+  },
+  {
+    "id": "property-website-valuation",
+    "division": "estates",
+    "raw": "New valuation request from your website\n\nA visitor has completed the Request a Valuation form.\n\nValuation type: Sales\nProperty address: 27 Fictionwood Crescent, Samplebridge\nProperty type: Semi-detached house\nNumber of bedrooms: 3\n\nContact name: Daniel Examplebury\nEmail address: daniel.examplebury@example.org\nContact telephone: 07700 900106\nBest time to contact: Lunchtime\n\nAdditional information:\nWe're thinking of putting the house on the market in February and would like to get an idea of what it's worth. We've recently had the kitchen extended and a new boiler fitted.\n\nForm submission reference: REF-5220\nSubmitted on: 11/12/2026 at 08:57\n\nSent via the Examplebury Estates website.",
+    "expected": {
+      "name": "Daniel Examplebury",
+      "email": "daniel.examplebury@example.org",
+      "phone": "07700 900106",
+      "interest": "27 Fictionwood Crescent, Samplebridge",
+      "externalRef": "REF-5220",
+      "source": "website",
+      "message": "We're thinking of putting the house on the market in February and would like to get an idea of what it's worth. We've recently had the kitchen extended and a new boiler fitted."
+    }
+  },
+  {
+    "id": "property-plain-email",
+    "division": "estates",
+    "raw": "From: Lucy Testwell <lucy.testwell@example.com>\nTo: enquiries@example.org\nSubject: Flat 3, 8 Demo Quay, Examplehaven\n\nGood afternoon,\n\nI noticed the flat at Flat 3, 8 Demo Quay, Examplehaven in your window yesterday. Is it still on the market?\n\nI'm a first-time buyer with a mortgage agreement in principle. Could you send me the floor plan and confirm the remaining lease length and annual service charge?\n\nMany thanks,\nLucy Testwell",
+    "expected": {
+      "name": "Lucy Testwell",
+      "email": "lucy.testwell@example.com",
+      "phone": null,
+      "interest": "Flat 3, 8 Demo Quay, Examplehaven",
+      "externalRef": null,
+      "source": "email",
+      "message": "Good afternoon,\n\nI noticed the flat at Flat 3, 8 Demo Quay, Examplehaven in your window yesterday. Is it still on the market?\n\nI'm a first-time buyer with a mortgage agreement in principle. Could you send me the floor plan and confirm the remaining lease length and annual service charge?"
+    }
+  },
+  {
+    "id": "partners-campaign-notification",
+    "division": "partners",
+    "raw": "---------- Forwarded message ---------\nFrom: SampleSpark Agency (fictional) <leads@example.invalid>\nDate: Mon, 14 Dec 2026 at 11:32\nSubject: New campaign lead | REF-6307\nTo: Client Services <partners@example.org>\n\nNEW LEAD RECEIVED\n\nClient: Exampleton Home Improvements (fictional)\nCampaign: Winter Conservatory Quote Campaign\nLead reference: REF-6307\nChannel: Paid social\n\nLead details\nName: George Fictionley\nEmail: george.fictionley@example.com\nMobile: 07700 900108\n\nCustomer comments:\nWe're looking to replace the roof on our existing conservatory and would like someone to come out and give us a quote. Thursday mornings are usually best.\n\nAssigned account manager: Harriet Agencytest\nAccount manager email: harriet.agencytest@example.org\n\nThis notification was generated by SampleSpark Agency (fictional).",
+    "expected": {
+      "name": "George Fictionley",
+      "email": "george.fictionley@example.com",
+      "phone": "07700 900108",
+      "interest": "Winter Conservatory Quote Campaign",
+      "externalRef": "REF-6307",
+      "source": "other",
+      "message": "We're looking to replace the roof on our existing conservatory and would like someone to come out and give us a quote. Thursday mornings are usually best."
+    }
+  },
+  {
+    "id": "awkward-signature-only",
+    "division": "drive",
+    "raw": "Can someone pick this up please?\n\n---------- Forwarded message ---------\nFrom: Sales Inbox <inbox@example.invalid>\nDate: Tue, 15 Dec 2026 at 14:17\nSubject: Fwd: Demo Adventure SUV\nTo: Sales Team <sales@example.org>\n\nHi,\n\nI was passing your showroom on Sunday and spotted the Demo Adventure SUV out on the forecourt.\n\nCould you tell me whether it's the four-wheel drive version and if you offer nationwide delivery? I'm a couple of hours away so would rather check before travelling.\n\nKind regards,\n\nRebecca Samplehurst\nM: 07700 900109\nE: rebecca.samplehurst@example.com\n\nSent from my phone",
+    "expected": {
+      "name": "Rebecca Samplehurst",
+      "email": "rebecca.samplehurst@example.com",
+      "phone": "07700 900109",
+      "interest": "Demo Adventure SUV",
+      "externalRef": null,
+      "source": "email",
+      "message": "Hi,\n\nI was passing your showroom on Sunday and spotted the Demo Adventure SUV out on the forecourt.\n\nCould you tell me whether it's the four-wheel drive version and if you offer nationwide delivery? I'm a couple of hours away so would rather check before travelling."
+    }
+  },
+  {
+    "id": "awkward-reply-to-spaced-phone",
+    "division": "estates",
+    "raw": "---------- Forwarded message ---------\nFrom: Website Enquiries <no-reply@example.invalid>\nReply-To: Thomas Mockford <thomas.mockford@example.org>\nDate: Wed, 16 Dec 2026 at 17:03\nSubject: New website enquiry - REF-7821\nTo: Branch Office <branch@example.com>\n\nA new enquiry has been submitted through your website.\n\nProperty: 6 Testwillow Close, Fictionchester\nReference: REF-7821\nContact: Thomas Mockford <thomas.mockford@example.org>\nTelephone: 07700 900 110\n\nMessage:\nHi, could I book a second viewing for Friday at around 4pm? I'd like to bring my dad along to have a look at the roof and the garage.\n\nPlease use the reply-to address to contact the enquirer.\nDo not reply to the automated sender address.",
+    "expected": {
+      "name": "Thomas Mockford",
+      "email": "thomas.mockford@example.org",
+      "phone": "07700 900 110",
+      "interest": "6 Testwillow Close, Fictionchester",
+      "externalRef": "REF-7821",
+      "source": "website",
+      "message": "Hi, could I book a second viewing for Friday at around 4pm? I'd like to bring my dad along to have a look at the roof and the garage."
+    }
+  }
+]

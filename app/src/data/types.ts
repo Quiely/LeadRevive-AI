@@ -55,6 +55,10 @@ export interface LeadInput {
   stockRef?: string | null;
   nextAction?: string | null;
   details?: Record<string, string>;
+  /** The marketplace/portal/website reference. With the source, imports are de-duplicated on it. */
+  externalRef?: string | null;
+  /** When the customer actually enquired (ISO), e.g. from a forwarded email. Defaults to now. */
+  receivedAt?: string | null;
 }
 
 export interface LeadPatch {

@@ -211,6 +211,22 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     assert.equal((await ctx.agent.getLead(ctx.drive.id, lead.id))!.nextFollowUpOn, null);
   });
 
+  test("imports keep the original time and can't be duplicated", async () => {
+    const lead = await ctx.agent.createLead(ctx.drive.id, {
+      name: "Imported Buyer", email: "imported@example.invalid", source: "marketplace", externalRef: "REF-9001",
+      receivedAt: "2026-12-01T20:15:00Z",
+    });
+    assert.equal(new Date(lead.receivedAt).toISOString(), "2026-12-01T20:15:00.000Z");
+    await rejectsWith(ctx.agent.createLead(ctx.drive.id, {
+      name: "Imported Again", source: "marketplace", externalRef: "REF-9001",
+    }), "duplicate", /already been imported/);
+    // Same reference from a different source is a different enquiry.
+    await ctx.agent.createLead(ctx.drive.id, { name: "Other Source", source: "website", externalRef: "REF-9001" });
+    const future = await ctx.agent.createLead(ctx.drive.id, { name: "Clock Skew", receivedAt: "2999-01-01T00:00:00Z" });
+    assert.ok(Date.parse(future.receivedAt) <= Date.now() + 1000, "future dates are capped at now");
+    await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "Bad Date", receivedAt: "not a date" }), "invalid", /date/);
+  });
+
   test("leads without a contact can't be drafted", async () => {
     const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Walk In" });
     assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "no_address" });

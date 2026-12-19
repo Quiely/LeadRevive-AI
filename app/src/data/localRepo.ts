@@ -134,6 +134,9 @@ function friendly(error: unknown): RepoError {
   if (error instanceof RepoError) return error;
   const message = error instanceof Error ? error.message : String(error);
   if (/opted out/i.test(message)) return new RepoError("opted_out", "This person has opted out, so nothing can be sent to them.");
+  if (/leads_external_ref_uidx/.test(message)) {
+    return new RepoError("duplicate", "This enquiry has already been imported (same source and reference).");
+  }
   if (/row-level security/i.test(message)) {
     return new RepoError("plan", "That isn't available to you: your plan doesn't include it, or you don't have access.");
   }
@@ -202,12 +205,21 @@ export class LocalRepo implements Repo {
   async createLead(workspaceId: string, input: LeadInput): Promise<Lead> {
     const name = input.name?.trim();
     if (!name) throw new RepoError("invalid", "Please enter the customer's name.");
+    let receivedAt: string | null = null;
+    if (input.receivedAt) {
+      const t = Date.parse(input.receivedAt);
+      if (Number.isNaN(t)) throw new RepoError("invalid", "The enquiry date isn't a valid date.");
+      // A forwarded email can't be from the future; small clock differences are tolerated.
+      receivedAt = new Date(Math.min(t, Date.now())).toISOString();
+    }
     return this.asUser(async (tx) => {
       const [r] = (await tx.query<{ id: string }>(
-        `insert into leads (workspace_id, name, email, phone_e164, source, campaign, stock_ref, next_action, details)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+        `insert into leads (workspace_id, name, email, phone_e164, source, campaign, stock_ref, next_action, details,
+                            external_ref, received_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, coalesce($11::timestamptz, now())) returning id`,
         [workspaceId, name, blank(input.email), normalisePhone(input.phone), input.source?.trim() || "manual",
-          blank(input.campaign), blank(input.stockRef), blank(input.nextAction), JSON.stringify(input.details ?? {})])).rows;
+          blank(input.campaign), blank(input.stockRef), blank(input.nextAction), JSON.stringify(input.details ?? {}),
+          blank(input.externalRef), receivedAt])).rows;
       return (await readLead(tx, workspaceId, r.id))!;
     });
   }

@@ -46,7 +46,7 @@ export interface Repo {
   today(workspaceId: string): Promise<TodaySummary>;
 }
 
-export type RepoErrorKind = "forbidden" | "plan" | "not_found" | "invalid" | "opted_out" | "unknown";
+export type RepoErrorKind = "forbidden" | "plan" | "not_found" | "invalid" | "opted_out" | "duplicate" | "unknown";
 
 /** Friendly error the screens can show as-is. */
 export class RepoError extends Error {
