@@ -38,12 +38,19 @@ Claude's changes to ChatGPT's draft: added where we found their details (UK GDPR
 > [YOUR FULL NAME], LeadRevive AI
 
 ## On the call (price, from ChatGPT)
-> "We're proposing an Essential pilot at £299 a month. If we delivered the agreed enquiry workflow reliably, would you consider paying for it?"
+> "The pilot is free for the first month, then £299 a month on the Essential plan, and you can cancel any time. If we delivered the agreed enquiry workflow reliably, would you carry on after the free month?"
+
+## Owner decisions (2026-12-19)
+- **Approved:** contact all 10 dealers in the "ready" list. The owner's standing rule: "you guys do everything, I just approve".
+- **Pilot terms:** **first month free, then £299/month, cancel any time.**
+- **Subject line** (chosen by the AIs under that rule): "How do you handle after-hours car enquiries?"
+- **How sending works:** Claude creates Gmail drafts; the owner reviews each one and presses Send. Nothing is sent automatically.
+- **Status:** 9 Gmail drafts created on 2026-12-19, each to an address re-checked on the dealer's live website. ChatGPT's research had Hendon Way's address wrong; the live site gives `sales@hendonwaymotors.com`. RSJ has a contact form only, so the owner pastes the form version. Log: `data/outreach-log.csv` (private).
 
 ## Owner approval checklist (T13)
 - [ ] The dealers to contact (from the private shortlist in `data/`)
 - [ ] This wording and the subject line
 - [ ] Channel: email to generic addresses and contact forms; no cold calls
-- [ ] Sender details: full name, email, phone and a business address (a real address is legally required; consider a virtual office address rather than your home)
+- [x] Sender details: sent from the owner's Gmail with their Gmail signature; the reply address is the opt-out route. (Correction: a postal address isn't legally required for these emails.)
 - [ ] The £299/month pilot and its terms (length, cancellation, what's included)
 - [ ] A suppression list for anyone who says no

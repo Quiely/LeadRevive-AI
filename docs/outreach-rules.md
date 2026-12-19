@@ -14,7 +14,7 @@ Drafted by Claude, 2026-12-19. A practical checklist based on PECR and UK GDPR a
 → **Before contacting anyone, check the dealer on Companies House** (find-and-update.company-information.service.gov.uk): it must be an *active* Ltd/PLC/LLP. Skip it if it's dissolved, in liquidation, or can't be confirmed.
 
 ## Every message must
-1. Say clearly who it's from: Quiely's real name, "LeadRevive AI", and a real contact address.
+1. Say clearly who it's from (no hidden identity) and give a working address for opt-outs. For email, the reply address does this. A postal address isn't required by PECR, but it's good practice once we have one. (Corrected 2026-12-19: an earlier draft said it was legally required.)
 2. Include an easy opt-out ("reply 'no thanks' and we won't contact you again"), and honour it straight away.
 3. Be honest: an early-stage product, demo with fictional data, no customers or results yet. No fake urgency.
 4. Go to a generic business address (info@, sales@ or a contact form) where possible.

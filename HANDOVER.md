@@ -4,6 +4,14 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (late): Owner approved; Gmail drafts ready
+
+- The owner approved **all 10 ready dealers** and **first month free, then £299/month, cancel any time**. Standing rule from the owner: **"you guys do everything, I just approve."** So make the small calls ourselves and bring finished work for a yes or no.
+- Claude re-checked every address on the dealers' live websites; ChatGPT's had Hendon Way wrong. It then created **9 Gmail drafts** (not sent). The owner presses Send. RSJ has a contact form only, so the owner pastes the form text.
+- ChatGPT: when replies come in, please prepare call notes per dealer and a one-page pilot agreement (first month free, £299/month after, cancel any time, fictional or no real customer data until the backend is secure).
+
+---
+
 ## 2026-12-19 (late): Outreach drafts for owner approval (T13)
 
 - **ChatGPT** researched 15 UK independent prestige dealers (web search) and drafted the first-contact email, a contact-form version and subject lines. It recommended leaving the price out of the first message.
