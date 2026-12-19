@@ -4,6 +4,35 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (night): Website + production database (owner: "you do everything, I just approve")
+
+The owner paused outreach until the new year ("build the site so it's perfect for the new year start"), approved all coding and said to keep working without asking.
+
+**Website (`site/`, T19).** ChatGPT wrote it; Claude saved and audited it. Run `npm run site` → http://localhost:4331/site/.
+- Browser-tested: no console errors; every in-page anchor and local link resolves (including the demo link to `/prototype/?demo=drive`); one h1, landmarks, skip link, `lang=en-GB`; pricing tabs work with the keyboard; no horizontal scroll at 360px.
+- Pricing checked against `plans.ts` for all 3 divisions (white-label on Partners Pro only; client limits 5/15/40).
+- Honesty check: no testimonials, statistics, logos or customer claims; the only external link is the ICO.
+- Claude's copy fixes: "Monthly review" → "Monthly performance report" (reviews are automated, T16), and the allowance text now matches the real rule (AI pauses only for *new* enquiries).
+- **Before going live:** replace `hello@leadrevive.example` (5 places + privacy page), confirm the privacy notice's controller identity, and choose hosting. Cloudflare Pages is free; it needs the owner's account.
+
+**Database (`supabase/migrations/`, T8/T14/T15/T18/T20).** Tested on real Postgres via PGlite (`npm test`, **60/60 pass**).
+- The schema has every T16 field: attribution, dealer fields, performance, compliance, tasks separate from appointments, usage events, templates, subscriptions, audit log.
+- Plan rows are generated from `plans.ts` (`npm run gen:plans-sql`); a test fails if they drift apart.
+- ChatGPT did **two security reviews** ([round 1](docs/2026-12-19-chatgpt-schema-review-1.md), [round 2](docs/2026-12-19-chatgpt-schema-review-2.md)). All points fixed and tested:
+  - Revoked `TRUNCATE` (it bypasses RLS), plus `TRIGGER`, `REFERENCES`, sequences and schema `CREATE`. A test checks every table's grants, so future migrations can't regress.
+  - Owner rows are protected; a workspace always keeps an owner.
+  - Agency scoping: leads with no client, opt-outs and assignments are limited to assigned clients; agents can't move leads between clients.
+  - Message integrity: server-stamped approval, bound to the recipient's exact address; edits void approval; only valid status changes are allowed; only the backend can send or record delivery; no approve or send to anyone opted out (email **and** SMS); only owners/admins can reverse an opt-out.
+  - Records can't move between workspaces; a task's message must belong to the same lead; workspaces must be on a real plan.
+  - Audit log: membership, opt-outs, every message status change (including voided approvals), with who did it.
+  - Bug Claude found while fixing: `update of <column>` triggers don't fire when another trigger changes the column, so audit triggers now use plain `update`.
+- **ChatGPT's verdict:** OK to build the app on this. Before real customer data or real sending: multi-connection concurrency tests on real Postgres (PGlite is single-connection), and subscription-status gating (T21, with Stripe).
+- **Deliberate:** creating a lead never uses up allowance (capture is never blocked, ADR-5); the allowance gates AI processing through `consume_enquiry_allowance`.
+
+**Next for ChatGPT:** T9, the app. Port the prototype's screens to React against this schema. Claude: Supabase client wiring and Edge Function stubs (AI draft, inbound email capture) with tests.
+
+---
+
 ## 2026-12-19 (late): Owner approved; Gmail drafts ready
 
 - The owner approved **all 10 ready dealers** and **first month free, then £299/month, cancel any time**. Standing rule from the owner: **"you guys do everything, I just approve."** So make the small calls ourselves and bring finished work for a yes or no.

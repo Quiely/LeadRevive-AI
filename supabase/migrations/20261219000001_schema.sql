@@ -148,6 +148,8 @@ create table public.messages (
   lead_id             uuid not null,
   direction           text not null check (direction in ('inbound', 'outbound')),
   channel             text not null check (channel in ('email', 'sms', 'manual')),
+  -- the exact address/number this message was approved for (server-set at approval)
+  recipient           text,
   body                text not null check (char_length(body) between 1 and 20000),
   status              public.message_status not null default 'draft',
   template_id         uuid,
@@ -205,11 +207,11 @@ create table public.suppressions (
   id           uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces (id) on delete cascade,
   client_id    uuid,
-  email_sha256 text not null check (email_sha256 ~ '^[0-9a-f]{64}$'),
+  contact_sha256 text not null check (contact_sha256 ~ '^[0-9a-f]{64}$'),
   reason       text not null default 'opt_out',
   created_at   timestamptz not null default now(),
   foreign key (workspace_id, client_id) references public.clients (workspace_id, id) on delete cascade,
-  unique nulls not distinct (workspace_id, client_id, email_sha256)
+  unique nulls not distinct (workspace_id, client_id, contact_sha256)
 );
 
 -- ---------------------------------------------------------------------------
@@ -297,7 +299,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select m.id from public.members m where m.workspace_id = ws and m.user_id = auth.uid();
 $$;
 
-create function public.email_sha256(email text) returns text
+create function public.contact_sha256(email text) returns text
 language sql immutable set search_path = public, pg_temp as $$
   select encode(sha256(convert_to(lower(trim(email)), 'UTF8')), 'hex');
 $$;
@@ -336,29 +338,56 @@ end $$;
 create trigger leads_status_history after insert or update of status on public.leads
   for each row execute function public.record_status_change();
 
--- Approval integrity (ChatGPT review):
---  * the server stamps who approved and when; users can't supply or backdate them;
---  * changing the text, channel or recipient of an approved message voids the approval;
---  * content_version is server-controlled; a sent message can never be changed;
---  * nothing can be approved or sent to someone who has opted out.
+-- Message integrity (ChatGPT reviews, rounds 1 and 2):
+--  * approval is stamped by the server (who and when) and can't be edited while approved;
+--  * the approval is bound to the exact recipient address/number at that moment; if the lead's
+--    address changes, the message must be approved again before it can be sent;
+--  * changing text, channel, recipient or lead voids the approval; content_version is server-set;
+--  * only valid status changes are allowed, and only the backend can send or record delivery;
+--  * nothing can be approved or sent to someone who has opted out (email or SMS).
 create function public.guard_message() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
+  is_backend      boolean := auth.uid() is null;
   content_changed boolean := false;
-  l record;
+  becoming        boolean;
+  l               record;
+  address         text;
 begin
   if tg_op = 'INSERT' then
     new.content_version := 1;
+    if not is_backend then
+      if new.status not in ('draft', 'approved') then
+        raise exception 'Only drafts and approvals can be created from the app' using errcode = 'insufficient_privilege';
+      end if;
+      new.sent_at := null;
+      new.provider_message_id := null;
+      new.failure_reason := null;
+    end if;
   else
-    content_changed := (new.body, new.channel, new.lead_id, new.direction)
-                       is distinct from (old.body, old.channel, old.lead_id, old.direction);
-    -- A sent message only ever changes to 'failed' (e.g. a later bounce), never in content.
-    if old.status = 'sent' and (content_changed or new.status not in ('sent', 'failed')) then
-      raise exception 'A sent message cannot be edited' using errcode = 'check_violation';
+    content_changed := (new.body, new.channel, new.lead_id, new.direction, new.recipient)
+                       is distinct from (old.body, old.channel, old.lead_id, old.direction, old.recipient);
+    if content_changed and old.status not in ('draft', 'approved') then
+      raise exception 'A % message cannot be edited', old.status using errcode = 'check_violation';
+    end if;
+    if not (
+         (new.status = old.status and (old.status in ('draft', 'approved') or is_backend))
+      or (old.status = 'draft' and new.status in ('approved', 'cancelled'))
+      or (old.status = 'approved' and new.status in ('draft', 'cancelled'))
+      or (is_backend and old.status = 'approved' and new.status in ('sent', 'failed'))
+      or (is_backend and old.status = 'sent' and new.status = 'failed')
+    ) then
+      raise exception 'Message status cannot change from % to %', old.status, new.status
+        using errcode = 'insufficient_privilege';
+    end if;
+    if not is_backend then
+      new.sent_at := old.sent_at;
+      new.provider_message_id := old.provider_message_id;
+      new.failure_reason := old.failure_reason;
     end if;
     if content_changed then
       new.content_version := old.content_version + 1;
-      if old.status = 'approved' and new.status <> 'cancelled' then
+      if old.status = 'approved' and new.status = 'approved' then
         new.status := 'draft';
       end if;
     else
@@ -366,24 +395,45 @@ begin
     end if;
   end if;
 
-  if new.status = 'approved' and (tg_op = 'INSERT' or old.status <> 'approved' or content_changed) then
-    if auth.uid() is not null then
-      new.approved_by := auth.uid();
+  becoming := tg_op = 'INSERT' or old.status is distinct from new.status or content_changed;
+
+  -- Approval metadata is server-controlled.
+  if new.status = 'approved' then
+    if becoming then
+      if not is_backend then
+        new.approved_by := auth.uid();
+      end if;
+      new.approved_at := now();
+    else
+      new.approved_by := old.approved_by;
+      new.approved_at := old.approved_at;
     end if;
-    new.approved_at := now();
   elsif new.status = 'draft' then
     new.approved_by := null;
     new.approved_at := null;
+  elsif tg_op = 'UPDATE' then
+    new.approved_by := old.approved_by;
+    new.approved_at := old.approved_at;
   end if;
 
-  if new.direction = 'outbound' and new.status in ('approved', 'sent')
-     and (tg_op = 'INSERT' or old.status is distinct from new.status or content_changed) then
-    select le.opted_out_at, le.email, le.client_id into l from public.leads le where le.id = new.lead_id;
-    if l.opted_out_at is not null or (l.email is not null and exists (
+  -- Recipient binding and opt-out checks for anything approved or sent.
+  if new.direction = 'outbound' and new.status in ('approved', 'sent') and new.channel in ('email', 'sms') then
+    select le.opted_out_at, le.email, le.phone_e164, le.client_id into l from public.leads le where le.id = new.lead_id;
+    address := case new.channel when 'email' then l.email else l.phone_e164 end;
+    if address is null then
+      raise exception 'This lead has no % address', new.channel using errcode = 'check_violation';
+    end if;
+    if new.status = 'approved' and becoming then
+      new.recipient := address;
+    elsif new.recipient is distinct from address then
+      raise exception 'The lead''s % address changed after approval; approve the message again', new.channel
+        using errcode = 'check_violation';
+    end if;
+    if becoming and (l.opted_out_at is not null or exists (
          select 1 from public.suppressions s
          where s.workspace_id = new.workspace_id
            and (s.client_id is null or s.client_id is not distinct from l.client_id)
-           and s.email_sha256 = public.email_sha256(l.email))) then
+           and s.contact_sha256 = public.contact_sha256(address))) then
       raise exception 'This person has opted out; the message cannot be approved or sent'
         using errcode = 'check_violation';
     end if;
@@ -393,18 +443,37 @@ end $$;
 create trigger messages_guard before insert or update on public.messages
   for each row execute function public.guard_message();
 
--- Only owners/admins can reverse an opt-out (the backend can too).
-create function public.guard_opt_out() returns trigger
+-- Leads: only owners/admins (or the backend) can reverse an opt-out or move a lead between agency clients.
+create function public.guard_lead() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if old.opted_out_at is not null and new.opted_out_at is null and auth.uid() is not null
-     and not public.has_role(new.workspace_id, array['owner', 'admin']::public.member_role[]) then
-    raise exception 'Only an owner or admin can reverse an opt-out' using errcode = 'insufficient_privilege';
+  if auth.uid() is not null and not public.has_role(new.workspace_id, array['owner', 'admin']::public.member_role[]) then
+    if old.opted_out_at is not null and new.opted_out_at is null then
+      raise exception 'Only an owner or admin can reverse an opt-out' using errcode = 'insufficient_privilege';
+    end if;
+    if new.client_id is distinct from old.client_id then
+      raise exception 'Only an owner or admin can move a lead to another client' using errcode = 'insufficient_privilege';
+    end if;
   end if;
   return new;
 end $$;
-create trigger leads_guard_opt_out before update of opted_out_at on public.leads
-  for each row execute function public.guard_opt_out();
+create trigger leads_guard before update of opted_out_at, client_id on public.leads
+  for each row execute function public.guard_lead();
+
+-- Every workspace keeps at least one owner (unless the whole workspace is being deleted).
+create function public.keep_an_owner() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if old.role = 'owner' and (tg_op = 'DELETE' or new.role <> 'owner')
+     and exists (select 1 from public.workspaces w where w.id = old.workspace_id)
+     and not exists (select 1 from public.members m
+                     where m.workspace_id = old.workspace_id and m.role = 'owner' and m.id <> old.id) then
+    raise exception 'A workspace must keep at least one owner' using errcode = 'check_violation';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger members_keep_owner before update of role or delete on public.members
+  for each row execute function public.keep_an_owner();
 
 -- Records never move between workspaces (stops e.g. moving clients into a full agency).
 create function public.forbid_workspace_move() returns trigger
@@ -426,7 +495,8 @@ begin
   end loop;
 end $$;
 
--- Audit trail for membership, opt-outs, approvals/sends and opt-out reversals.
+-- Audit trail: membership, opt-outs (added, removed, reversed), every message status change
+-- (including approvals voided by edits), with before/after values and who did it.
 create function public.audit_change() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -440,13 +510,17 @@ begin
   end if;
   if tg_table_name = 'messages' then
     if tg_op = 'UPDATE' and new.status is not distinct from old.status then return null; end if;
-    if new.status not in ('approved', 'sent', 'cancelled', 'failed') then return null; end if;
-    info := jsonb_build_object('status', new.status, 'content_version', new.content_version);
+    if tg_op = 'INSERT' and new.status = 'draft' then return null; end if;
+    info := jsonb_build_object('from', case when tg_op = 'UPDATE' then old.status end, 'to', new.status,
+                               'content_version', new.content_version, 'recipient_set', new.recipient is not null);
   elsif tg_table_name = 'leads' then
-    if new.opted_out_at is not distinct from old.opted_out_at then return null; end if;
-    info := jsonb_build_object('opted_out_at', new.opted_out_at);
+    if tg_op = 'INSERT' and new.opted_out_at is null then return null; end if;
+    if tg_op = 'UPDATE' and new.opted_out_at is not distinct from old.opted_out_at then return null; end if;
+    info := jsonb_build_object('from', case when tg_op = 'UPDATE' then old.opted_out_at end, 'to', new.opted_out_at);
   elsif tg_table_name = 'members' then
-    info := jsonb_build_object('user_id', rec ->> 'user_id', 'role', rec ->> 'role');
+    info := jsonb_build_object('user_id', rec ->> 'user_id',
+                               'from_role', case when tg_op <> 'INSERT' then old.role end,
+                               'to_role', case when tg_op <> 'DELETE' then new.role end);
   else
     info := jsonb_build_object('client_id', rec ->> 'client_id');
   end if;
@@ -458,9 +532,11 @@ create trigger members_audit after insert or update or delete on public.members
   for each row execute function public.audit_change();
 create trigger suppressions_audit after insert or delete on public.suppressions
   for each row execute function public.audit_change();
-create trigger messages_audit after insert or update of status on public.messages
+-- Plain 'update' (not 'update of status'): status can also be changed by guard_message, and
+-- column-specific triggers only fire when the column is named in the query.
+create trigger messages_audit after insert or update on public.messages
   for each row execute function public.audit_change();
-create trigger leads_audit_opt_out after update of opted_out_at on public.leads
+create trigger leads_audit_opt_out after insert or update on public.leads
   for each row execute function public.audit_change();
 
 -- Agencies can't exceed their plan's client limit.
@@ -652,6 +728,7 @@ create policy audit_read on public.audit_log for select to authenticated
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon;
+revoke create on schema public from public, anon, authenticated;
 -- TRUNCATE skips Row Level Security entirely, so signed-in users must never have it (ChatGPT review).
 -- Any future migration that creates a table must repeat this; tests/db.test.ts checks every table.
 revoke truncate, trigger, references on all tables in schema public from authenticated;
@@ -664,7 +741,7 @@ grant update (name) on public.workspaces to authenticated;
 
 grant execute on function public.is_member(uuid), public.has_role(uuid, public.member_role[]),
   public.can_see_client(uuid, uuid), public.can_see_lead(uuid, uuid), public.can_use_feature(uuid, text),
-  public.my_member_id(uuid), public.email_sha256(text)
+  public.my_member_id(uuid), public.contact_sha256(text)
   to authenticated;
 revoke execute on function public.consume_enquiry_allowance(uuid, text, integer, timestamptz) from authenticated;
 grant execute on function public.consume_enquiry_allowance(uuid, text, integer, timestamptz) to service_role;

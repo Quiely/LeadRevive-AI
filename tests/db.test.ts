@@ -217,13 +217,13 @@ describe("human approval and opt-outs", () => {
     const [lead] = await rows<{ id: string }>(db,
       "insert into leads (workspace_id, name, email) values ($1, 'Opted out', 'Stop@Example.INVALID') returning id", [ids.wsA]);
     await asUser(db, ids.agentA, () => db.query(
-      "insert into suppressions (workspace_id, email_sha256) values ($1, email_sha256('stop@example.invalid'))", [ids.wsA]));
+      "insert into suppressions (workspace_id, contact_sha256) values ($1, contact_sha256('stop@example.invalid'))", [ids.wsA]));
     await rejects(asUser(db, ids.agentA, () => db.query(
       `insert into messages (workspace_id, lead_id, direction, channel, body, status)
        values ($1, $2, 'outbound', 'email', 'hello', 'approved')`, [ids.wsA, lead.id])), /opted out/);
     await rejects(db.query(
-      `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
-       values ($1, $2, 'outbound', 'email', 'hello', 'sent', $3, now(), now())`, [ids.wsA, lead.id, ids.agentA]), /opted out/);
+      `insert into messages (workspace_id, lead_id, direction, channel, recipient, body, status, approved_by, approved_at, sent_at)
+       values ($1, $2, 'outbound', 'email', 'Stop@Example.INVALID', 'hello', 'sent', $3, now(), now())`, [ids.wsA, lead.id, ids.agentA]), /opted out/);
     await asService(db, () => db.query("delete from suppressions where workspace_id = $1", [ids.wsA]));
   });
 
@@ -249,17 +249,17 @@ describe("human approval and opt-outs", () => {
 
   test("a sent message can't be edited, even by the backend", async () => {
     const [m] = await rows<{ id: string }>(db,
-      `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
-       values ($1, $2, 'outbound', 'email', 'sent text', 'sent', $3, now(), now()) returning id`, [ids.wsA, leadA, ids.agentA]);
+      `insert into messages (workspace_id, lead_id, direction, channel, recipient, body, status, approved_by, approved_at, sent_at)
+       values ($1, $2, 'outbound', 'email', 'a@example.invalid', 'sent text', 'sent', $3, now(), now()) returning id`, [ids.wsA, leadA, ids.agentA]);
     await rejects(db.query("update messages set body = 'rewrite history' where id = $1", [m.id]), /cannot be edited/);
   });
 
   test("users can't mark messages as sent; only the backend sends", async () => {
     await rejects(asUser(db, ids.ownerA, () => db.query(
       `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
-       values ($1, $2, 'outbound', 'email', 'hi', 'sent', $3, now(), now())`, [ids.wsA, leadA, ids.ownerA])), /row-level security/);
+       values ($1, $2, 'outbound', 'email', 'hi', 'sent', $3, now(), now())`, [ids.wsA, leadA, ids.ownerA])), /Only drafts and approvals/);
     await rejects(asUser(db, ids.ownerA, () => db.query("update messages set status = 'sent', sent_at = now()")),
-      /row-level security/);
+      /cannot change from|row-level security/);
     // Only the message the backend sent in the previous test may be 'sent'.
     assert.equal((await rows(db, "select * from messages where status = 'sent' and body <> 'sent text'")).length, 0);
   });
@@ -267,9 +267,9 @@ describe("human approval and opt-outs", () => {
   test("any member can record an opt-out, it can't be duplicated, and only owners/admins can remove it", async () => {
     const hash = "a".repeat(64);
     await asUser(db, ids.agentA, () =>
-      db.query("insert into suppressions (workspace_id, email_sha256) values ($1, $2)", [ids.wsA, hash]));
+      db.query("insert into suppressions (workspace_id, contact_sha256) values ($1, $2)", [ids.wsA, hash]));
     await rejects(asUser(db, ids.agentA, () =>
-      db.query("insert into suppressions (workspace_id, email_sha256) values ($1, $2)", [ids.wsA, hash])), /duplicate key/);
+      db.query("insert into suppressions (workspace_id, contact_sha256) values ($1, $2)", [ids.wsA, hash])), /duplicate key/);
     const agentDelete = await asUser(db, ids.agentA, () => db.query("delete from suppressions"));
     assert.equal(agentDelete.affectedRows, 0);
     const ownerDelete = await asUser(db, ids.ownerA, () => db.query("delete from suppressions"));
@@ -316,20 +316,20 @@ describe("hardening from ChatGPT's review", () => {
     const [lead] = await rows<{ id: string }>(db,
       "insert into leads (workspace_id, client_id, name) values ($1, $2, 'Client X lead') returning id", [ids.wsP, clientX]);
     await rejects(asUser(db, ids.agentP, () =>
-      db.query("update leads set client_id = null where id = $1", [lead.id])), /row-level security/);
+      db.query("update leads set client_id = null where id = $1", [lead.id])), /row-level security|owner or admin can move/);
     await rejects(asUser(db, ids.agentP, () =>
       db.query("insert into leads (workspace_id, name) values ($1, 'no client')", [ids.wsP])), /row-level security/);
   });
 
   test("agency opt-outs and assignments are scoped to the agent's clients", async () => {
-    await db.query("insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)",
+    await db.query("insert into suppressions (workspace_id, client_id, contact_sha256) values ($1, $2, $3)",
       [ids.wsP, clientY, "b".repeat(64)]);
     assert.equal((await asUser(db, ids.agentP, () => rows(db, "select * from suppressions"))).length, 0);
     await rejects(asUser(db, ids.agentP, () => db.query(
-      "insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)", [ids.wsP, clientY, "c".repeat(64)])),
+      "insert into suppressions (workspace_id, client_id, contact_sha256) values ($1, $2, $3)", [ids.wsP, clientY, "c".repeat(64)])),
       /row-level security/);
     await asUser(db, ids.agentP, () => db.query(
-      "insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)", [ids.wsP, clientX, "c".repeat(64)]));
+      "insert into suppressions (workspace_id, client_id, contact_sha256) values ($1, $2, $3)", [ids.wsP, clientX, "c".repeat(64)]));
     const ownerP2 = "10000000-0000-4000-8000-0000000000a2";
     await db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'agent')", [ids.wsP, ownerP2]);
     const [m2] = await rows<{ id: string }>(db, "select id from members where user_id = $1", [ownerP2]);
@@ -367,6 +367,94 @@ describe("hardening from ChatGPT's review", () => {
       "select actor_id, action, details from audit_log where target_table = 'members' and details->>'user_id' = $1", [newbie]);
     assert.equal(entry.actor_id, ids.ownerA);
     assert.equal(entry.action, "insert");
+  });
+});
+
+describe("round 2: approvals, delivery and ownership", () => {
+  let db: Db;
+  let leadA: string;
+  const approve = (body = "hello", channel = "email", lead?: string) => asUser(db, ids.agentA, () => rows<{ id: string }>(db,
+    `insert into messages (workspace_id, lead_id, direction, channel, body, status)
+     values ($1, $2, 'outbound', $3, $4, 'approved') returning id`, [ids.wsA, lead ?? leadA, channel, body]));
+  before(async () => {
+    db = await freshDb();
+    await seed(db);
+    leadA = (await rows<{ id: string }>(db, "select id from leads where workspace_id = $1", [ids.wsA]))[0].id;
+  });
+
+  test("approval is bound to the lead's address at that moment", async () => {
+    const [m] = await approve();
+    const [saved] = await rows<{ recipient: string }>(db, "select recipient from messages where id = $1", [m.id]);
+    assert.equal(saved.recipient, "a@example.invalid");
+  });
+
+  test("if the lead's address changes after approval, the backend can't send until it's re-approved", async () => {
+    const [m] = await approve("bound");
+    await db.query("update leads set email = 'new@example.invalid' where id = $1", [leadA]);
+    await rejects(db.query("update messages set status = 'sent', sent_at = now() where id = $1", [m.id]), /changed after approval/);
+    await asUser(db, ids.agentA, () => db.query("update messages set status = 'draft' where id = $1", [m.id]));
+    await asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [m.id]));
+    await db.query("update messages set status = 'sent', sent_at = now() where id = $1", [m.id]);
+    await db.query("update leads set email = 'a@example.invalid' where id = $1", [leadA]);
+  });
+
+  test("approval details can't be edited while a message stays approved", async () => {
+    const [m] = await approve("keep");
+    await asUser(db, ids.agentA, () =>
+      db.query("update messages set approved_by = $1, approved_at = '2020-01-01' where id = $2", [ids.ownerA, m.id]));
+    const [saved] = await rows<{ approved_by: string; old: boolean }>(db,
+      "select approved_by, approved_at < now() - interval '1 minute' as old from messages where id = $1", [m.id]);
+    assert.deepEqual(saved, { approved_by: ids.agentA, old: false });
+  });
+
+  test("users can't fake delivery details or make invalid status jumps", async () => {
+    const [m] = await approve("delivery");
+    await asUser(db, ids.agentA, () =>
+      db.query("update messages set provider_message_id = 'fake', failure_reason = 'x' where id = $1", [m.id]));
+    const [saved] = await rows<{ provider_message_id: string | null }>(db,
+      "select provider_message_id from messages where id = $1", [m.id]);
+    assert.equal(saved.provider_message_id, null);
+    await asUser(db, ids.agentA, () => db.query("update messages set status = 'cancelled' where id = $1", [m.id]));
+    const reopened = await asUser(db, ids.agentA, () =>
+      db.query("update messages set status = 'approved' where id = $1", [m.id]));
+    assert.equal(reopened.affectedRows, 0, "a cancelled message stays cancelled");
+    await rejects(db.query("update messages set status = 'approved' where id = $1", [m.id]), /cannot change from cancelled/);
+  });
+
+  test("SMS opt-outs block approval too", async () => {
+    const [lead] = await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, name, phone_e164) values ($1, 'Texter', '+447700900123') returning id", [ids.wsA]);
+    await db.query("insert into suppressions (workspace_id, contact_sha256) values ($1, contact_sha256('+447700900123'))", [ids.wsA]);
+    await rejects(approve("text", "sms", lead.id), /opted out/);
+  });
+
+  test("an agent can't move a lead between their own agency clients", async () => {
+    const [x, y] = (await rows<{ id: string }>(db,
+      "insert into clients (workspace_id, name) values ($1, 'X'), ($1, 'Y') returning id", [ids.wsP])).map((r) => r.id);
+    const [agent] = await rows<{ id: string }>(db, "select id from members where user_id = $1", [ids.agentP]);
+    await db.query("insert into member_clients (workspace_id, member_id, client_id) values ($1, $2, $3), ($1, $2, $4)",
+      [ids.wsP, agent.id, x, y]);
+    const [lead] = await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, client_id, name) values ($1, $2, 'X lead') returning id", [ids.wsP, x]);
+    await rejects(asUser(db, ids.agentP, () =>
+      db.query("update leads set client_id = $1 where id = $2", [y, lead.id])), /owner or admin can move/);
+    await asUser(db, ids.ownerP, () => db.query("update leads set client_id = $1 where id = $2", [y, lead.id]));
+  });
+
+  test("the last owner can't be removed or demoted, even by the backend", async () => {
+    await rejects(db.query("delete from members where user_id = $1", [ids.ownerA]), /at least one owner/);
+    await rejects(db.query("update members set role = 'admin' where user_id = $1", [ids.ownerA]), /at least one owner/);
+    const second = "10000000-0000-4000-8000-0000000000c2";
+    await db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')", [ids.wsA, second]);
+    await db.query("delete from members where user_id = $1", [second]);
+  });
+
+  test("voided approvals are audited", async () => {
+    const [m] = await approve("audit me");
+    await asUser(db, ids.agentA, () => db.query("update messages set body = 'changed' where id = $1", [m.id]));
+    const trail = await rows<{ details: { from: string; to: string } }>(db,
+      "select details from audit_log where target_table = 'messages' and target_id = $1 order by id", [m.id]);
+    assert.deepEqual(trail.map((t) => [t.details.from, t.details.to]), [[null, "approved"], ["approved", "draft"]]);
   });
 });
 

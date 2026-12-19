@@ -9,7 +9,8 @@ Three divisions, each with Essential (£299/mo), Growth (£599/mo) and Pro (£99
 
 ## Status (honest)
 - **Prototype:** a browser demo in [`prototype/`](prototype/), rebuilt by ChatGPT from the V7 brief and audited by Claude. It stores data in the browser only. Run `npm run prototype` and open http://localhost:4330, or open `prototype/index.html` directly.
-- **Production platform:** not built yet. There are no accounts, database, real AI, payments or automated messages.
+- **Website:** [`site/`](site/), ready for review before a January launch (`npm run site`, http://localhost:4331/site/). Not published yet.
+- **Production platform:** the database schema with security rules is built and tested ([`supabase/migrations/`](supabase/migrations/)). The app screens, real AI, payments and sending aren't built yet.
 - **Customers and revenue:** none yet.
 
 ## Run the tests

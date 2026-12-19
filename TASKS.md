@@ -9,16 +9,20 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T3 | GitHub Actions: run tests on push and PR | Owner | blocked | File is ready on the owner's PC (`.github/workflows/test.yml`, not committed). The GitHub login there lacks the `workflow` permission, so GitHub refused it |
 | T4 | Get the V7 prototype into `prototype/` | ChatGPT + Claude | done | The original zip never saved, so ChatGPT rebuilt it from the brief and Claude audited and browser-tested it (see HANDOVER) |
 | T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | done | See docs/2026-12-19-chatgpt-t16-pilot-plan.md |
+| T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Before going live: swap `hello@leadrevive.example` for the real address, choose hosting |
+| T20 | Schema hardening after ChatGPT's security reviews | Claude | done | 2 review rounds, all points fixed; 60 tests pass. ChatGPT: "OK for application development" |
+| T22 | Multi-connection concurrency tests on real Postgres (allowance, client limit) | Claude | todo | Needs Supabase local or CI Postgres; required before real customer data |
+| T21 | Gate features on subscription status | Claude | todo | Phase 4, once Stripe is set up |
 | T17 | Drive-only fictional demo dataset + one-click demo reset | Claude | done | `prototype/dealer-demo.js`, open `?demo=drive`; ChatGPT reviewed it, and its 2 changes are applied |
-| T18 | Revise schema with ChatGPT's T16 changes before T8 | Claude | todo | Fixes the `members.id` bug; adds attribution, compliance, tasks, usage events |
+| T18 | Revise schema with ChatGPT's T16 changes before T8 | Claude | done | Fixes the `members.id` bug; adds attribution, compliance, tasks, usage events |
 | T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
 | T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
 | T7 | Validate pricing against UK competitors | ChatGPT | doing | First pass done; £999 tier and same-price-for-all-markets still unproven |
 | T12 | 5-minute dealer walkthrough script + discovery questions | ChatGPT | done | `docs/dealer-demo-walkthrough.md` |
 | T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | on hold | **Paused by the owner on 2026-12-19: get the site right first, outreach in the new year.** 9 Gmail drafts are ready and unsent, plus 1 contact form (RSJ). Re-check the addresses before sending. Pilot: first month free, then £299/month, cancel any time. Docs: `docs/outreach-messages.md`, `docs/outreach-rules.md`; private list and log in `data/` |
-| T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | todo | ADR-2 |
-| T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | todo | ADR-4, with T8 |
-| T8 | Supabase schema + RLS + isolation tests | Claude | todo | Needs a free Supabase account (owner approval) |
+| T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | done | `npm run gen:plans-sql`; test fails on drift |
+| T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | done | Idempotent per lead; service role only |
+| T8 | Supabase schema + RLS + isolation tests | Claude | done | `supabase/migrations/`, tested on real Postgres (PGlite) with no account needed. Deploying it needs a free Supabase project, created when the app is ready |
 | T9 | React app skeleton, port V7 design | ChatGPT + Claude | todo | After T4 |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |
 | T11 | Draft privacy notice, DPA template, PECR checklist | ChatGPT | todo | Not legal advice. Owner may want a solicitor before launch |

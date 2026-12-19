@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 night (ChatGPT + Claude)
+- Launch website in `site/` (ChatGPT), audited and fixed by Claude; `npm run site`.
+- Production database schema in `supabase/migrations/` with RLS, plan gates, agency scoping, approval integrity, opt-out enforcement, audit log and atomic usage metering.
+- Plan rows generated from `plans.ts` (`npm run gen:plans-sql`), with a drift test.
+- Two ChatGPT security reviews; every finding fixed. 60 tests run on real Postgres (PGlite).
+
 ## 2026-12-19 (Claude + ChatGPT)
 - Added the dealer demo: `prototype/dealer-demo.js` (8 fictional Drive enquiries, **Reset dealer demo**, `?demo=drive`).
 - Added `docs/dealer-demo-walkthrough.md`, ChatGPT's 5-minute presenter script.
