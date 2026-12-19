@@ -58,7 +58,10 @@ describe("tenant isolation", () => {
 
   test("can't move a lead into another workspace", async () => {
     await rejects(asUser(db, ids.ownerA, () =>
-      db.query("update leads set workspace_id = $1 where workspace_id = $2", [ids.wsB, ids.wsA])), /row-level security/);
+      db.query("update leads set workspace_id = $1 where workspace_id = $2", [ids.wsB, ids.wsA])),
+      /row-level security|cannot be moved/);
+    // Not even the backend can move records between workspaces.
+    await rejects(db.query("update leads set workspace_id = $1 where workspace_id = $2", [ids.wsB, ids.wsA]), /cannot be moved/);
   });
 
   test("users can't change their plan tier or division; owners can rename", async () => {
@@ -79,6 +82,23 @@ describe("tenant isolation", () => {
     const promoted = await asUser(db, ids.agentA, () =>
       db.query("update members set role = 'owner' where user_id = $1", [ids.agentA]));
     assert.equal(promoted.affectedRows, 0);
+  });
+
+  test("an admin can't remove or demote the owner", async () => {
+    const admin = "10000000-0000-4000-8000-0000000000ad";
+    await db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'admin')", [ids.wsA, admin]);
+    const removed = await asUser(db, admin, () => db.query("delete from members where user_id = $1", [ids.ownerA]));
+    assert.equal(removed.affectedRows, 0);
+    const demoted = await asUser(db, admin, () => db.query("update members set role = 'agent' where user_id = $1", [ids.ownerA]));
+    assert.equal(demoted.affectedRows, 0);
+    const [owner] = await rows<{ role: string }>(db, "select role from members where user_id = $1", [ids.ownerA]);
+    assert.equal(owner.role, "owner");
+  });
+
+  test("you can't probe another workspace's plan features", async () => {
+    const [r] = await asUser(db, ids.ownerA, () => rows<{ own: boolean; other: boolean }>(db,
+      "select can_use_feature($1, 'lead_capture') as own, can_use_feature($2, 'lead_capture') as other", [ids.wsA, ids.wsB]));
+    assert.deepEqual(r, { own: true, other: false });
   });
 
   test("agents can't delete leads; billing and usage tables are read-only to users", async () => {
@@ -173,13 +193,65 @@ describe("human approval and opt-outs", () => {
       [ids.wsA, leadA]), /check constraint/);
   });
 
-  test("you can't approve in someone else's name", async () => {
-    await rejects(asUser(db, ids.agentA, () => db.query(
+  test("you can't approve in someone else's name or backdate an approval", async () => {
+    const [m] = await asUser(db, ids.agentA, () => rows<{ id: string }>(db,
       `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at)
-       values ($1, $2, 'outbound', 'email', 'hi', 'approved', $3, now())`, [ids.wsA, leadA, ids.ownerA])), /row-level security/);
+       values ($1, $2, 'outbound', 'email', 'hi', 'approved', $3, '2020-01-01') returning id`, [ids.wsA, leadA, ids.ownerA]));
+    const [saved] = await rows<{ approved_by: string; old: boolean }>(db,
+      "select approved_by, approved_at < now() - interval '1 minute' as old from messages where id = $1", [m.id]);
+    assert.deepEqual(saved, { approved_by: ids.agentA, old: false });
+  });
+
+  test("changing an approved message's recipient voids the approval", async () => {
+    const [other] = await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, name, email) values ($1, 'Other lead', 'other@example.invalid') returning id", [ids.wsA]);
+    const [m] = await asUser(db, ids.agentA, () => rows<{ id: string }>(db,
+      `insert into messages (workspace_id, lead_id, direction, channel, body, status)
+       values ($1, $2, 'outbound', 'email', 'hello', 'approved') returning id`, [ids.wsA, leadA]));
+    await asUser(db, ids.agentA, () => db.query("update messages set lead_id = $1 where id = $2", [other.id, m.id]));
+    const [after] = await rows<{ status: string }>(db, "select status from messages where id = $1", [m.id]);
+    assert.equal(after.status, "draft");
+  });
+
+  test("nothing can be approved or sent to someone who opted out", async () => {
+    const [lead] = await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, name, email) values ($1, 'Opted out', 'Stop@Example.INVALID') returning id", [ids.wsA]);
     await asUser(db, ids.agentA, () => db.query(
+      "insert into suppressions (workspace_id, email_sha256) values ($1, email_sha256('stop@example.invalid'))", [ids.wsA]));
+    await rejects(asUser(db, ids.agentA, () => db.query(
+      `insert into messages (workspace_id, lead_id, direction, channel, body, status)
+       values ($1, $2, 'outbound', 'email', 'hello', 'approved')`, [ids.wsA, lead.id])), /opted out/);
+    await rejects(db.query(
+      `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
+       values ($1, $2, 'outbound', 'email', 'hello', 'sent', $3, now(), now())`, [ids.wsA, lead.id, ids.agentA]), /opted out/);
+    await asService(db, () => db.query("delete from suppressions where workspace_id = $1", [ids.wsA]));
+  });
+
+  test("only owners/admins can reverse an opt-out", async () => {
+    await db.query("update leads set opted_out_at = now() where id = $1", [leadA]);
+    await rejects(asUser(db, ids.agentA, () =>
+      db.query("update leads set opted_out_at = null where id = $1", [leadA])), /owner or admin/);
+    await asUser(db, ids.ownerA, () => db.query("update leads set opted_out_at = null where id = $1", [leadA]));
+    const audit = await rows<{ action: string }>(db,
+      "select action from audit_log where target_table = 'leads' and target_id = $1", [leadA]);
+    assert.equal(audit.length, 2, "both opt-out changes are audited");
+  });
+
+  test("editing an approved message voids the approval", async () => {
+    const [m] = await asUser(db, ids.agentA, () => rows<{ id: string }>(db,
       `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at)
-       values ($1, $2, 'outbound', 'email', 'hi', 'approved', $3, now())`, [ids.wsA, leadA, ids.agentA]));
+       values ($1, $2, 'outbound', 'email', 'approved text', 'approved', $3, now()) returning id`, [ids.wsA, leadA, ids.agentA]));
+    await asUser(db, ids.agentA, () => db.query("update messages set body = 'sneaky new text' where id = $1", [m.id]));
+    const [after] = await rows<{ status: string; approved_by: string | null; content_version: number }>(db,
+      "select status, approved_by, content_version from messages where id = $1", [m.id]);
+    assert.deepEqual(after, { status: "draft", approved_by: null, content_version: 2 });
+  });
+
+  test("a sent message can't be edited, even by the backend", async () => {
+    const [m] = await rows<{ id: string }>(db,
+      `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
+       values ($1, $2, 'outbound', 'email', 'sent text', 'sent', $3, now(), now()) returning id`, [ids.wsA, leadA, ids.agentA]);
+    await rejects(db.query("update messages set body = 'rewrite history' where id = $1", [m.id]), /cannot be edited/);
   });
 
   test("users can't mark messages as sent; only the backend sends", async () => {
@@ -188,7 +260,8 @@ describe("human approval and opt-outs", () => {
        values ($1, $2, 'outbound', 'email', 'hi', 'sent', $3, now(), now())`, [ids.wsA, leadA, ids.ownerA])), /row-level security/);
     await rejects(asUser(db, ids.ownerA, () => db.query("update messages set status = 'sent', sent_at = now()")),
       /row-level security/);
-    assert.equal((await rows(db, "select * from messages where status = 'sent'")).length, 0);
+    // Only the message the backend sent in the previous test may be 'sent'.
+    assert.equal((await rows(db, "select * from messages where status = 'sent' and body <> 'sent text'")).length, 0);
   });
 
   test("any member can record an opt-out, it can't be duplicated, and only owners/admins can remove it", async () => {
@@ -213,6 +286,87 @@ describe("human approval and opt-outs", () => {
 
   test("a lost lead needs a reason", async () => {
     await rejects(db.query("update leads set status = 'lost' where id = $1", [leadA]), /check constraint/);
+  });
+});
+
+describe("hardening from ChatGPT's review", () => {
+  let db: Db;
+  let clientX: string;
+  let clientY: string;
+  before(async () => {
+    db = await freshDb();
+    await seed(db);
+    [clientX, clientY] = (await rows<{ id: string }>(db,
+      "insert into clients (workspace_id, name) values ($1, 'X'), ($1, 'Y') returning id", [ids.wsP])).map((c) => c.id);
+    const [agent] = await rows<{ id: string }>(db, "select id from members where user_id = $1", [ids.agentP]);
+    await db.query("insert into member_clients (workspace_id, member_id, client_id) values ($1, $2, $3)", [ids.wsP, agent.id, clientX]);
+  });
+
+  test("no signed-in user or visitor can TRUNCATE, or hold TRIGGER/REFERENCES, on any table", async () => {
+    const bad = await rows<{ grantee: string; table_name: string; privilege_type: string }>(db,
+      `select grantee, table_name, privilege_type from information_schema.role_table_grants
+       where table_schema = 'public' and grantee in ('anon', 'authenticated')
+         and (grantee = 'anon' or privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES'))`);
+    assert.deepEqual(bad, []);
+    await rejects(asUser(db, ids.ownerA, () => db.query("truncate leads cascade")), /permission denied/);
+    assert.ok((await rows(db, "select * from leads")).length > 0);
+  });
+
+  test("an agency agent can't unassign a lead to expose it to colleagues", async () => {
+    const [lead] = await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, client_id, name) values ($1, $2, 'Client X lead') returning id", [ids.wsP, clientX]);
+    await rejects(asUser(db, ids.agentP, () =>
+      db.query("update leads set client_id = null where id = $1", [lead.id])), /row-level security/);
+    await rejects(asUser(db, ids.agentP, () =>
+      db.query("insert into leads (workspace_id, name) values ($1, 'no client')", [ids.wsP])), /row-level security/);
+  });
+
+  test("agency opt-outs and assignments are scoped to the agent's clients", async () => {
+    await db.query("insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)",
+      [ids.wsP, clientY, "b".repeat(64)]);
+    assert.equal((await asUser(db, ids.agentP, () => rows(db, "select * from suppressions"))).length, 0);
+    await rejects(asUser(db, ids.agentP, () => db.query(
+      "insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)", [ids.wsP, clientY, "c".repeat(64)])),
+      /row-level security/);
+    await asUser(db, ids.agentP, () => db.query(
+      "insert into suppressions (workspace_id, client_id, email_sha256) values ($1, $2, $3)", [ids.wsP, clientX, "c".repeat(64)]));
+    const ownerP2 = "10000000-0000-4000-8000-0000000000a2";
+    await db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'agent')", [ids.wsP, ownerP2]);
+    const [m2] = await rows<{ id: string }>(db, "select id from members where user_id = $1", [ownerP2]);
+    await db.query("insert into member_clients (workspace_id, member_id, client_id) values ($1, $2, $3)", [ids.wsP, m2.id, clientY]);
+    const visible = await asUser(db, ids.agentP, () => rows(db, "select * from member_clients"));
+    assert.equal(visible.length, 1, "an agent only sees their own assignment");
+  });
+
+  test("clients can't be moved between agencies (would dodge the client limit)", async () => {
+    await rejects(db.query("update clients set workspace_id = $1 where id = $2", [ids.wsA, clientY]), /cannot be moved/);
+  });
+
+  test("a task can't link to another lead's message", async () => {
+    const [l1, l2] = (await rows<{ id: string }>(db,
+      "insert into leads (workspace_id, name) values ($1, 'L1'), ($1, 'L2') returning id", [ids.wsB])).map((r) => r.id);
+    const [msg] = await rows<{ id: string }>(db,
+      "insert into messages (workspace_id, lead_id, direction, channel, body) values ($1, $2, 'outbound', 'email', 'x') returning id",
+      [ids.wsB, l1]);
+    await rejects(db.query("insert into tasks (workspace_id, lead_id, due_on, message_id) values ($1, $2, '2027-01-05', $3)",
+      [ids.wsB, l2, msg.id]), /foreign key/);
+  });
+
+  test("a workspace must be on a real plan, and can be deleted cleanly (audit included)", async () => {
+    await rejects(db.query("insert into workspaces (name, division, tier) values ('x', 'drive', 'gold')"), /invalid input value/);
+    await asService(db, () => db.query("delete from workspaces where id = $1", [ids.wsP]));
+    assert.equal((await rows(db, "select * from clients where workspace_id = $1", [ids.wsP])).length, 0);
+    assert.equal((await rows(db, "select * from audit_log where workspace_id = $1", [ids.wsP])).length, 0);
+  });
+
+  test("membership changes are audited with who did them", async () => {
+    const newbie = "10000000-0000-4000-8000-0000000000bb";
+    await asUser(db, ids.ownerA, () =>
+      db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'agent')", [ids.wsA, newbie]));
+    const [entry] = await rows<{ actor_id: string; action: string; details: { user_id: string } }>(db,
+      "select actor_id, action, details from audit_log where target_table = 'members' and details->>'user_id' = $1", [newbie]);
+    assert.equal(entry.actor_id, ids.ownerA);
+    assert.equal(entry.action, "insert");
   });
 });
 

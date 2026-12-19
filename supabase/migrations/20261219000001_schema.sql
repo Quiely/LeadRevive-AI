@@ -43,7 +43,8 @@ create table public.workspaces (
   name       text not null check (char_length(name) between 1 and 200),
   division   public.division not null,
   tier       public.tier not null default 'essential',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (division, tier) references public.plans (division, tier)
 );
 
 create table public.members (
@@ -116,7 +117,8 @@ create table public.leads (
   check (status <> 'lost' or lost_reason is not null)
 );
 create index leads_workspace_status_idx on public.leads (workspace_id, status);
-create unique index leads_external_ref_uidx on public.leads (workspace_id, source, external_ref) where external_ref is not null;
+create unique index leads_external_ref_uidx on public.leads (workspace_id, client_id, source, external_ref)
+  nulls not distinct where external_ref is not null;
 
 create table public.lead_status_history (
   id           bigint generated always as identity primary key,
@@ -157,6 +159,7 @@ create table public.messages (
   failure_reason      text,
   created_at          timestamptz not null default now(),
   unique (workspace_id, id),
+  unique (workspace_id, lead_id, id),
   foreign key (workspace_id, lead_id) references public.leads (workspace_id, id) on delete cascade,
   foreign key (workspace_id, template_id) references public.templates (workspace_id, id) on delete set null (template_id),
   check (direction = 'inbound' or status not in ('approved', 'sent') or (approved_by is not null and approved_at is not null)),
@@ -179,7 +182,8 @@ create table public.tasks (
   cancelled_at timestamptz,
   created_at   timestamptz not null default now(),
   foreign key (workspace_id, lead_id) references public.leads (workspace_id, id) on delete cascade,
-  foreign key (workspace_id, message_id) references public.messages (workspace_id, id) on delete set null (message_id),
+  -- a task's message must belong to the same lead (ChatGPT review)
+  foreign key (workspace_id, lead_id, message_id) references public.messages (workspace_id, lead_id, id) on delete set null (message_id),
   check (state <> 'approved' or (approved_by is not null and approved_at is not null)),
   check (state <> 'cancelled' or cancelled_at is not null)
 );
@@ -267,12 +271,15 @@ language sql stable security definer set search_path = public, pg_temp as $$
                  where m.workspace_id = ws and m.user_id = auth.uid() and m.role = any (roles));
 $$;
 
--- Agency staff only see the clients they're assigned; owners/admins and non-agency workspaces see all.
+-- Agency staff only see the clients they're assigned; owners/admins see all.
+-- In an agency, records with NO client are owner/admin-only, so an agent can't "unassign"
+-- a lead to expose it to colleagues (ChatGPT review). Other divisions: any member.
 create function public.can_see_client(ws uuid, client uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select case
-    when client is null then public.is_member(ws)
     when public.has_role(ws, array['owner', 'admin']::public.member_role[]) then true
+    when client is null then public.is_member(ws)
+         and not exists (select 1 from public.workspaces w where w.id = ws and w.division = 'partners')
     else exists (select 1 from public.member_clients mc
                  join public.members m on m.id = mc.member_id
                  where mc.workspace_id = ws and mc.client_id = client and m.user_id = auth.uid())
@@ -285,11 +292,24 @@ language sql stable security definer set search_path = public, pg_temp as $$
                  where l.workspace_id = ws and l.id = lead and public.can_see_client(ws, l.client_id));
 $$;
 
+create function public.my_member_id(ws uuid) returns uuid
+language sql stable security definer set search_path = public, pg_temp as $$
+  select m.id from public.members m where m.workspace_id = ws and m.user_id = auth.uid();
+$$;
+
+create function public.email_sha256(email text) returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select encode(sha256(convert_to(lower(trim(email)), 'UTF8')), 'hex');
+$$;
+
+-- Only answers for workspaces you belong to (no probing other businesses' plans).
+-- auth.uid() is null for the backend, which bypasses RLS and doesn't use this.
 create function public.can_use_feature(ws uuid, feat text) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select exists (select 1 from public.workspaces w
-                 join public.plan_features f on f.division = w.division and f.tier = w.tier
-                 where w.id = ws and f.feature = feat);
+  select public.is_member(ws) and exists (
+    select 1 from public.workspaces w
+    join public.plan_features f on f.division = w.division and f.tier = w.tier
+    where w.id = ws and f.feature = feat);
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -315,6 +335,133 @@ begin
 end $$;
 create trigger leads_status_history after insert or update of status on public.leads
   for each row execute function public.record_status_change();
+
+-- Approval integrity (ChatGPT review):
+--  * the server stamps who approved and when; users can't supply or backdate them;
+--  * changing the text, channel or recipient of an approved message voids the approval;
+--  * content_version is server-controlled; a sent message can never be changed;
+--  * nothing can be approved or sent to someone who has opted out.
+create function public.guard_message() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  content_changed boolean := false;
+  l record;
+begin
+  if tg_op = 'INSERT' then
+    new.content_version := 1;
+  else
+    content_changed := (new.body, new.channel, new.lead_id, new.direction)
+                       is distinct from (old.body, old.channel, old.lead_id, old.direction);
+    -- A sent message only ever changes to 'failed' (e.g. a later bounce), never in content.
+    if old.status = 'sent' and (content_changed or new.status not in ('sent', 'failed')) then
+      raise exception 'A sent message cannot be edited' using errcode = 'check_violation';
+    end if;
+    if content_changed then
+      new.content_version := old.content_version + 1;
+      if old.status = 'approved' and new.status <> 'cancelled' then
+        new.status := 'draft';
+      end if;
+    else
+      new.content_version := old.content_version;
+    end if;
+  end if;
+
+  if new.status = 'approved' and (tg_op = 'INSERT' or old.status <> 'approved' or content_changed) then
+    if auth.uid() is not null then
+      new.approved_by := auth.uid();
+    end if;
+    new.approved_at := now();
+  elsif new.status = 'draft' then
+    new.approved_by := null;
+    new.approved_at := null;
+  end if;
+
+  if new.direction = 'outbound' and new.status in ('approved', 'sent')
+     and (tg_op = 'INSERT' or old.status is distinct from new.status or content_changed) then
+    select le.opted_out_at, le.email, le.client_id into l from public.leads le where le.id = new.lead_id;
+    if l.opted_out_at is not null or (l.email is not null and exists (
+         select 1 from public.suppressions s
+         where s.workspace_id = new.workspace_id
+           and (s.client_id is null or s.client_id is not distinct from l.client_id)
+           and s.email_sha256 = public.email_sha256(l.email))) then
+      raise exception 'This person has opted out; the message cannot be approved or sent'
+        using errcode = 'check_violation';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger messages_guard before insert or update on public.messages
+  for each row execute function public.guard_message();
+
+-- Only owners/admins can reverse an opt-out (the backend can too).
+create function public.guard_opt_out() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if old.opted_out_at is not null and new.opted_out_at is null and auth.uid() is not null
+     and not public.has_role(new.workspace_id, array['owner', 'admin']::public.member_role[]) then
+    raise exception 'Only an owner or admin can reverse an opt-out' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger leads_guard_opt_out before update of opted_out_at on public.leads
+  for each row execute function public.guard_opt_out();
+
+-- Records never move between workspaces (stops e.g. moving clients into a full agency).
+create function public.forbid_workspace_move() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if new.workspace_id is distinct from old.workspace_id then
+    raise exception 'Records cannot be moved to another workspace' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['members', 'clients', 'member_clients', 'leads', 'lead_status_history', 'templates',
+                           'messages', 'tasks', 'appointments', 'suppressions', 'usage_periods', 'usage_events',
+                           'subscriptions', 'audit_log'] loop
+    execute format('create trigger %I before update of workspace_id on public.%I
+                    for each row execute function public.forbid_workspace_move()', t || '_no_move', t);
+  end loop;
+end $$;
+
+-- Audit trail for membership, opt-outs, approvals/sends and opt-out reversals.
+create function public.audit_change() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  rec  jsonb := to_jsonb(coalesce(new, old));
+  ws   uuid := (rec ->> 'workspace_id')::uuid;
+  info jsonb;
+begin
+  -- Skip when the whole workspace is being deleted (cascade): nothing left to audit against.
+  if not exists (select 1 from public.workspaces w where w.id = ws) then
+    return null;
+  end if;
+  if tg_table_name = 'messages' then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return null; end if;
+    if new.status not in ('approved', 'sent', 'cancelled', 'failed') then return null; end if;
+    info := jsonb_build_object('status', new.status, 'content_version', new.content_version);
+  elsif tg_table_name = 'leads' then
+    if new.opted_out_at is not distinct from old.opted_out_at then return null; end if;
+    info := jsonb_build_object('opted_out_at', new.opted_out_at);
+  elsif tg_table_name = 'members' then
+    info := jsonb_build_object('user_id', rec ->> 'user_id', 'role', rec ->> 'role');
+  else
+    info := jsonb_build_object('client_id', rec ->> 'client_id');
+  end if;
+  insert into public.audit_log (workspace_id, actor_id, action, target_table, target_id, details)
+  values (ws, auth.uid(), lower(tg_op), tg_table_name, rec ->> 'id', info);
+  return null;
+end $$;
+create trigger members_audit after insert or update or delete on public.members
+  for each row execute function public.audit_change();
+create trigger suppressions_audit after insert or delete on public.suppressions
+  for each row execute function public.audit_change();
+create trigger messages_audit after insert or update of status on public.messages
+  for each row execute function public.audit_change();
+create trigger leads_audit_opt_out after update of opted_out_at on public.leads
+  for each row execute function public.audit_change();
 
 -- Agencies can't exceed their plan's client limit.
 create function public.enforce_client_limit() returns trigger
@@ -422,8 +569,10 @@ create policy workspaces_rename on public.workspaces for update to authenticated
 
 -- Members: everyone in the workspace sees the team; owners/admins manage it.
 create policy members_read on public.members for select to authenticated using (public.is_member(workspace_id));
+-- Owner rows are untouchable from the app (ownership changes go through the backend),
+-- so an admin can't remove or demote the owner and take over the workspace.
 create policy members_manage on public.members for all to authenticated
-  using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]))
+  using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]) and role <> 'owner')
   with check (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]) and role <> 'owner');
 
 -- Clients (agencies): visible per assignment; owners/admins manage.
@@ -432,7 +581,10 @@ create policy clients_manage on public.clients for all to authenticated
   using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]))
   with check (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[])
               and public.can_use_feature(workspace_id, 'multi_client'));
-create policy member_clients_read on public.member_clients for select to authenticated using (public.is_member(workspace_id));
+-- Agents only see their own assignments; owners/admins see all.
+create policy member_clients_read on public.member_clients for select to authenticated
+  using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[])
+         or member_id = public.my_member_id(workspace_id));
 create policy member_clients_manage on public.member_clients for all to authenticated
   using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]))
   with check (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]));
@@ -477,9 +629,12 @@ create policy appointments_write on public.appointments for all to authenticated
   using (public.can_see_lead(workspace_id, lead_id))
   with check (public.can_see_lead(workspace_id, lead_id) and public.can_use_feature(workspace_id, 'appointment_scheduling'));
 
--- Suppressions: any member can add an opt-out (never blocked by plan); only owners/admins can remove one.
-create policy suppressions_read on public.suppressions for select to authenticated using (public.is_member(workspace_id));
-create policy suppressions_add on public.suppressions for insert to authenticated with check (public.is_member(workspace_id));
+-- Suppressions: any member can record an opt-out for contacts they can see (never blocked by plan);
+-- agency staff are scoped to their clients; only owners/admins can remove one.
+create policy suppressions_read on public.suppressions for select to authenticated
+  using (public.can_see_client(workspace_id, client_id));
+create policy suppressions_add on public.suppressions for insert to authenticated
+  with check (public.can_see_client(workspace_id, client_id));
 create policy suppressions_remove on public.suppressions for delete to authenticated
   using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]));
 
@@ -495,7 +650,11 @@ create policy audit_read on public.audit_log for select to authenticated
 -- Grants. Supabase grants broad table rights by default; tighten them here.
 -- ---------------------------------------------------------------------------
 revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon;
+-- TRUNCATE skips Row Level Security entirely, so signed-in users must never have it (ChatGPT review).
+-- Any future migration that creates a table must repeat this; tests/db.test.ts checks every table.
+revoke truncate, trigger, references on all tables in schema public from authenticated;
 
 revoke insert, update, delete on public.plans, public.plan_features, public.subscriptions,
   public.usage_periods, public.usage_events, public.audit_log, public.lead_status_history from authenticated;
@@ -504,7 +663,8 @@ revoke update on public.workspaces from authenticated;
 grant update (name) on public.workspaces to authenticated;
 
 grant execute on function public.is_member(uuid), public.has_role(uuid, public.member_role[]),
-  public.can_see_client(uuid, uuid), public.can_see_lead(uuid, uuid), public.can_use_feature(uuid, text)
+  public.can_see_client(uuid, uuid), public.can_see_lead(uuid, uuid), public.can_use_feature(uuid, text),
+  public.my_member_id(uuid), public.email_sha256(text)
   to authenticated;
 revoke execute on function public.consume_enquiry_allowance(uuid, text, integer, timestamptz) from authenticated;
 grant execute on function public.consume_enquiry_allowance(uuid, text, integer, timestamptz) to service_role;
