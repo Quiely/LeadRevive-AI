@@ -9,7 +9,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T3 | GitHub Actions: run tests on push and PR | Owner | blocked | File is ready on the owner's PC (`.github/workflows/test.yml`, not committed). The GitHub login there lacks the `workflow` permission, so GitHub refused it |
 | T4 | Get the V7 prototype into `prototype/` | ChatGPT + Claude | done | The original zip never saved, so ChatGPT rebuilt it from the brief and Claude audited and browser-tested it (see HANDOVER) |
 | T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | done | See docs/2026-12-19-chatgpt-t16-pilot-plan.md |
-| T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Before going live: swap `hello@leadrevive.example` for the real address, choose hosting |
+| T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Contact email set to the owner's Gmail (2026-12-19). Before going live: choose hosting |
 | T20 | Schema hardening after ChatGPT's security reviews | Claude | done | 2 review rounds, all points fixed; 60 tests pass. ChatGPT: "OK for application development" |
 | T22 | Multi-connection concurrency tests on real Postgres (allowance, client limit) | Claude | todo | Needs Supabase local or CI Postgres; required before real customer data |
 | T21 | Gate features on subscription status | Claude | todo | Phase 4, once Stripe is set up |
