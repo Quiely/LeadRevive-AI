@@ -9,7 +9,8 @@ const DATA_DIR = "idb://leadrevive-local-v1";
 const migrationFiles = import.meta.glob("../../../supabase/migrations/*.sql", {
   query: "?raw", import: "default", eager: true,
 }) as Record<string, string>;
-const migrations = Object.keys(migrationFiles).sort().map((k) => migrationFiles[k]);
+const migrations = Object.keys(migrationFiles).sort()
+  .map((path) => ({ name: path.split("/").pop()!, sql: migrationFiles[path] }));
 
 export async function openLocalBackend(): Promise<LocalBackend> {
   const db = await PGlite.create(DATA_DIR);

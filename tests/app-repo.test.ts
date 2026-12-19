@@ -8,7 +8,8 @@ import { RepoError } from "../app/src/data/repo.ts";
 import { OPT_OUT_LINE } from "../app/src/data/drafts.ts";
 
 const dir = fileURLToPath(new URL("../supabase/migrations/", import.meta.url));
-const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(dir + f, "utf8"));
+const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+  .map((name) => ({ name, sql: readFileSync(dir + name, "utf8") }));
 const [OWNER, AGENT] = DEMO_USERS.map((u) => u.id);
 
 async function setup() {
@@ -257,6 +258,28 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
       await tx.query("select draft_reply($1, $2, 'hi')", [ctx.drive.id, lead.id]);
     }), /couldn't be found/);
     assert.equal((await ctx.owner.getLead(ctx.drive.id, lead.id))!.optedOut, false);
+  });
+
+  test("an old demo database is upgraded with new migrations, keeping its data", async () => {
+    // Simulate a browser that opened the demo before migration 3 existed (no tracking table).
+    const legacy = new PGlite();
+    const { SUPABASE_STUB_SQL } = await import("../app/src/data/supabaseStub.ts");
+    await legacy.exec(SUPABASE_STUB_SQL);
+    for (const m of migrations.filter((x) => x.name < "20261219000003")) await legacy.exec(m.sql);
+    await legacy.query("insert into workspaces (id, name, division, tier) values ($1, 'Old Demo', 'drive', 'growth')",
+      ["f0000000-0000-4000-8000-000000000001"]);
+    await legacy.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')",
+      ["f0000000-0000-4000-8000-000000000001", OWNER]);
+    assert.equal((await legacy.query("select to_regclass('public.lead_overview') as v")).rows[0].v as unknown, null);
+
+    await initLocalDatabase(legacy, migrations);
+    const repo = new LocalRepo(legacy, OWNER);
+    assert.deepEqual((await repo.listWorkspaces()).map((w) => w.name), ["Old Demo"], "data kept, no demo re-seed");
+    const lead = await repo.createLead("f0000000-0000-4000-8000-000000000001", { name: "After Upgrade", email: "up@example.invalid" });
+    assert.ok((await repo.draftReply(lead.workspaceId, lead.id)).ok, "migration-3 functions now exist");
+    await initLocalDatabase(legacy, migrations); // running again changes nothing
+    const applied = (await legacy.query<{ name: string }>("select name from local_meta.applied order by name")).rows.map((r) => r.name);
+    assert.deepEqual(applied, migrations.map((m) => m.name));
   });
 
   test("leads without a contact can't be drafted", async () => {

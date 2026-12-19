@@ -24,6 +24,12 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 |---|---|---|
 | 20261219000001_schema.sql | 2026-12-19 | SQL Editor, commit f134fd2 |
 | 20261219000002_plans_data.sql | 2026-12-19 | SQL Editor, commit f134fd2 |
+| 20261219000003_app_functions.sql | 2026-12-19 | SQL Editor, commit 01e4664. Verified: anon can't execute any new function and authenticated can; `lead_overview` is `security_invoker=true` with no write grants |
+
+## Auth settings (2026-12-19)
+- Site URL: `http://localhost:4332` (the app running on the owner's PC). **Change it to the real app address when it's published.**
+- Redirect URLs: `http://localhost:4332/**`
+- Sign-in method: email magic link (passwordless, PKCE). The built-in sender only delivers to the project team's addresses and is rate-limited, so real dealers need custom SMTP first.
 
 ## Still to do
 - **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).

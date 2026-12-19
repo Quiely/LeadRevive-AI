@@ -80,13 +80,38 @@ async function seedDemo(db: PGlite): Promise<void> {
     [DEMO_DRIVE_WS, morgan.id, new Date(new Date().setHours(11, 0, 0, 0) + 86_400_000).toISOString()]);
 }
 
-/** Creates the schema (once) in a PGlite database. `migrations` are the SQL files in order. */
-export async function initLocalDatabase(db: PGlite, migrations: readonly string[], opts: { demo?: boolean } = {}): Promise<void> {
-  const exists = (await db.query<{ ok: boolean }>("select to_regclass('public.plans') is not null as ok")).rows[0].ok;
-  if (exists) return;
-  await db.exec(SUPABASE_STUB_SQL);
-  for (const sql of migrations) await db.exec(sql);
-  if (opts.demo !== false) await seedDemo(db);
+export interface Migration {
+  /** File name, e.g. 20261219000003_app_functions.sql. Applied in name order. */
+  name: string;
+  sql: string;
+}
+
+/**
+ * Creates or upgrades the local database: applies any migrations it hasn't applied yet, recording
+ * them in local_meta.applied (outside `public`, so it never reaches the app). Demo data is seeded
+ * once, on a brand-new database.
+ */
+export async function initLocalDatabase(db: PGlite, migrations: readonly Migration[], opts: { demo?: boolean } = {}): Promise<void> {
+  const fresh = !(await db.query<{ ok: boolean }>("select to_regclass('public.plans') is not null as ok")).rows[0].ok;
+  await db.exec(`create schema if not exists local_meta;
+    create table if not exists local_meta.applied (name text primary key, applied_at timestamptz not null default now());`);
+  if (fresh) {
+    await db.exec(SUPABASE_STUB_SQL);
+  } else if ((await db.query("select 1 from local_meta.applied limit 1")).rows.length === 0) {
+    // Demo databases made before tracking existed had exactly the first two migrations.
+    for (const m of migrations.filter((x) => x.name < "20261219000003")) {
+      await db.query("insert into local_meta.applied (name) values ($1) on conflict do nothing", [m.name]);
+    }
+  }
+  const done = new Set((await db.query<{ name: string }>("select name from local_meta.applied")).rows.map((r) => r.name));
+  for (const m of [...migrations].sort((a, b) => a.name.localeCompare(b.name))) {
+    if (done.has(m.name)) continue;
+    await db.transaction(async (tx) => {
+      await tx.exec(m.sql);
+      await tx.query("insert into local_meta.applied (name) values ($1)", [m.name]);
+    });
+  }
+  if (fresh && opts.demo !== false) await seedDemo(db);
 }
 
 // ---------------------------------------------------------------------------
