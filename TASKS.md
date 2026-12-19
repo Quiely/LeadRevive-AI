@@ -6,7 +6,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 |---|---|---|---|---|
 | T1 | Set up repo docs, rules and task register | Claude | done | 2026-12-19 |
 | T2 | Membership rules module + tests | Claude | done | 9/9 tests pass |
-| T3 | GitHub Actions: run tests on push and PR | Claude | done | `.github/workflows/test.yml` |
+| T3 | GitHub Actions: run tests on push and PR | Owner | blocked | File is ready on the owner's PC (`.github/workflows/test.yml`, not committed). The GitHub login there lacks the `workflow` permission, so GitHub refused it |
 | T4 | Upload the V7 prototype to `prototype/` | Owner | blocked | Need the V7 files. Only a V2 zip is on the PC |
 | T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
 | T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
