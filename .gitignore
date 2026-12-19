@@ -10,3 +10,4 @@ supabase/.temp/
 # Never commit real customer or lead data
 data/
 *.leads.csv
+.review/

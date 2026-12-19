@@ -8,9 +8,13 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T2 | Membership rules module + tests | Claude | done | 9/9 tests pass |
 | T3 | GitHub Actions: run tests on push and PR | Claude | done | `.github/workflows/test.yml` |
 | T4 | Upload the V7 prototype to `prototype/` | Owner | blocked | Need the V7 files. Only a V2 zip is on the PC |
-| T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | todo | Especially the stack and tenant model |
-| T6 | Confirm feature split per tier (see HANDOVER questions) | ChatGPT | todo | |
-| T7 | Validate pricing against UK competitors | ChatGPT | todo | Who sells this to dealers and agents today, and for how much? |
+| T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
+| T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
+| T7 | Validate pricing against UK competitors | ChatGPT | doing | First pass done; £999 tier and same-price-for-all-markets still unproven |
+| T12 | Drive-only demo with fake data for dealer pilots | ChatGPT + Claude | todo | After T4 (V7 upload) |
+| T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | blocked | Owner must approve any contact |
+| T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | todo | ADR-2 |
+| T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | todo | ADR-4, with T8 |
 | T8 | Supabase schema + RLS + isolation tests | Claude | todo | Needs a free Supabase account (owner approval) |
 | T9 | React app skeleton, port V7 design | ChatGPT + Claude | todo | After T4 |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |

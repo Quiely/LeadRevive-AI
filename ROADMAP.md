@@ -3,7 +3,9 @@
 Ordered by what earns the first pound soonest. Dates are targets, not promises.
 
 ## Reality check on the goal
-The goal is £500k of savings by December 2027. After UK corporation tax (25%) and dividend tax, that needs roughly **£750k–£850k of pre-tax profit**. At an average of ~£600/month per customer, that's about **1,300+ paying customer-months**, for example 15 customers by month 3 growing to ~150 by month 12 with very low churn. That's possible for a strong B2B SaaS, but it's the top end of outcomes. The plan below aims at the **first 10 paying customers**, which is the step that proves (or disproves) everything else. Numbers to be checked against real costs.
+The goal is £500k of savings by December 2027. After UK corporation tax (25%) and dividend tax, that needs roughly **£750k–£850k of pre-tax profit**. Profit is revenue minus AI, hosting, payment fees, sales costs and the owner's time. Even at an optimistic ~£500 profit per customer per month (from ~£600 average revenue), that's **1,500+ paying customer-months**: for example ~20 customers by month 3 growing to ~180 by month 12, with very low churn. That's possible for a strong B2B SaaS, but it's the top end of outcomes. Real costs are still unknown.
+
+**First milestone:** 3 paid pilot customers (Drive, £299/month). That proves or disproves everything else, so it comes before building billing. (ChatGPT's recommendation, agreed.)
 
 ## Phase 1: Foundations (now → Jan 2027)
 - [x] Repo, shared docs, task register, coding rules

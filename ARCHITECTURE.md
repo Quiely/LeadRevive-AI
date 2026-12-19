@@ -30,21 +30,29 @@ Rejected:
 
 ## How memberships are enforced
 
-1. `src/shared/plans.ts` is the **single source of truth** for the 9 packages: price, enquiry allowance, and features.
-2. The database stores each workspace's `division` and `tier`, plus an `enquiry_usage` row per billing period.
-3. Edge Functions check `hasFeature()` and `checkEnquiryAllowance()` before doing any gated work. Postgres RLS policies and a `can_use_feature()` SQL function mirror the same rules, so a user calling the API directly still can't bypass them.
-4. Stripe webhooks are the only thing that change a workspace's tier.
+1. `src/shared/plans.ts` is the **single source of truth** for the 9 packages: price, enquiry allowance, client limits and features.
+2. The SQL rules (a `plans` table + `can_use_feature()`) are **generated from `plans.ts` by a script**, never hand-edited, and a test fails if they drift. (ChatGPT review: hand-mirrored rules would diverge.)
+3. Usage is counted with **one atomic Postgres function** (`consume_enquiry_allowance(workspace, n)`: lock, check, increment, all in one transaction). Two enquiries arriving at once can't both slip past the limit.
+4. Enquiries are **always captured**. Over the allowance, AI processing pauses. The customer is warned at 80% and 100% and can approve an overage or upgrade. No surprise bills.
+5. Stripe webhooks are the only thing that change a workspace's tier.
+
+## Automation and human approval
+
+"Automated follow-ups" means the system **schedules and drafts** follow-ups into an approval queue. A person approves them, or approves a reusable template once, and only then are they sent. No AI-written message goes out unseen.
 
 ## Tenant model
 
 `workspace` (a customer business) → `members` (users with roles `owner`, `admin`, `agent`) → `leads`, `messages`, `appointments`, `templates`.
 Every table carries `workspace_id`, and every RLS policy checks the user is a member of that workspace.
-Partners (agencies) get `client_workspaces` under their own workspace, with access scoped per client.
+Partners (agencies) get `client_workspaces` under their own workspace, with access scoped **per client per user**: an agency user only sees the clients they're assigned to. Tests must cover agency-user ↔ client permissions, not just workspace membership.
 
 ## Decision log
 
 | # | Date | Decision | By | Status |
 |---|---|---|---|---|
-| ADR-1 | 2026-12-19 | Supabase + Edge Functions + React/Vite on Cloudflare Pages + Stripe | Claude | Proposed, ChatGPT to review |
-| ADR-2 | 2026-12-19 | Membership rules live in one shared module and are mirrored in SQL | Claude | Implemented (module + tests) |
-| ADR-3 | 2026-12-19 | AI drafts always need a human to approve them before sending | Claude | Proposed |
+| ADR-1 | 2026-12-19 | Supabase + Edge Functions + React/Vite on Cloudflare Pages + Stripe | Claude | **Accepted** by ChatGPT, with the conditions in ADR-4 to ADR-6 |
+| ADR-2 | 2026-12-19 | Membership rules live in one module; SQL is generated from it | Claude, amended by ChatGPT | Module done; SQL generator todo |
+| ADR-3 | 2026-12-19 | AI drafts always need a human to approve them before sending; follow-ups go to an approval queue | Claude + ChatGPT | Accepted |
+| ADR-4 | 2026-12-19 | Usage counted atomically in Postgres | ChatGPT | Accepted, todo |
+| ADR-5 | 2026-12-19 | Never block enquiry capture; pause AI at the limit, warn at 80%/100% | ChatGPT | Done in `plans.ts` |
+| ADR-6 | 2026-12-19 | Full white-label is Partners Pro only; Partners Growth gets branding; agencies get client limits 5/15/40 | ChatGPT | Done in `plans.ts`; limits are proposed |

@@ -29,14 +29,25 @@ test("each tier strictly adds features to the one below", () => {
 test("gated features are off for lower tiers", () => {
   assert.equal(hasFeature(getPlan("drive", "essential"), "automated_followups"), false);
   assert.equal(hasFeature(getPlan("drive", "growth"), "automated_followups"), true);
-  assert.equal(hasFeature(getPlan("estates", "growth"), "white_label"), false);
-  assert.equal(hasFeature(getPlan("estates", "pro"), "white_label"), true);
+  assert.equal(hasFeature(getPlan("estates", "growth"), "report_branding"), false);
+  assert.equal(hasFeature(getPlan("estates", "pro"), "report_branding"), true);
 });
 
-test("multi-client is Partners only", () => {
+test("multi-client and client limits are Partners only", () => {
   assert.equal(hasFeature(getPlan("partners", "essential"), "multi_client"), true);
   assert.equal(hasFeature(getPlan("drive", "pro"), "multi_client"), false);
   assert.equal(hasFeature(getPlan("estates", "pro"), "multi_client"), false);
+  assert.equal(getPlan("drive", "pro").clientLimit, null);
+  assert.deepEqual(TIERS.map((t) => getPlan("partners", t).clientLimit), [5, 15, 40]);
+});
+
+test("full white-label is Partners Pro only; Partners Growth gets branding", () => {
+  for (const p of PLANS) {
+    const expected = p.division === "partners" && p.tier === "pro";
+    assert.equal(hasFeature(p, "white_label"), expected, `${p.division}/${p.tier}`);
+  }
+  assert.equal(hasFeature(getPlan("partners", "growth"), "report_branding"), true);
+  assert.equal(hasFeature(getPlan("partners", "essential"), "report_branding"), false);
 });
 
 test("every feature is reachable by some plan", () => {
@@ -52,11 +63,17 @@ test("unknown divisions and tiers throw instead of defaulting", () => {
 
 test("enquiry allowance blocks at the limit", () => {
   const plan = getPlan("drive", "essential");
-  assert.deepEqual(checkEnquiryAllowance(plan, 0), { allowed: true, remaining: 100, limit: 100 });
-  assert.deepEqual(checkEnquiryAllowance(plan, 99), { allowed: true, remaining: 1, limit: 100 });
-  assert.deepEqual(checkEnquiryAllowance(plan, 100), { allowed: false, remaining: 0, limit: 100 });
-  assert.deepEqual(checkEnquiryAllowance(plan, 250), { allowed: false, remaining: 0, limit: 100 });
+  assert.deepEqual(checkEnquiryAllowance(plan, 0), { allowed: true, remaining: 100, limit: 100, warn: false });
+  assert.deepEqual(checkEnquiryAllowance(plan, 99), { allowed: true, remaining: 1, limit: 100, warn: true });
+  assert.deepEqual(checkEnquiryAllowance(plan, 100), { allowed: false, remaining: 0, limit: 100, warn: true });
+  assert.deepEqual(checkEnquiryAllowance(plan, 250), { allowed: false, remaining: 0, limit: 100, warn: true });
   assert.equal(checkEnquiryAllowance(plan, 98, 3).allowed, false);
+});
+
+test("customer is warned from 80% of the allowance", () => {
+  const plan = getPlan("drive", "essential");
+  assert.equal(checkEnquiryAllowance(plan, 78).warn, false); // 79 after this one
+  assert.equal(checkEnquiryAllowance(plan, 79).warn, true); // 80 after this one
 });
 
 test("enquiry allowance fails closed on bad numbers", () => {
