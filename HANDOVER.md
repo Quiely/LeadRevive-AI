@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (overnight): Paste an enquiry email → lead (T24)
+
+The first inbound channel we agreed (forwarded enquiry emails), working locally with no account.
+- **ChatGPT** wrote 10 fictional sample emails with expected results (`tests/fixtures/inbound-emails.json`: marketplace, dealer-website form, PX/finance, terse email, property portal, valuation form, agency campaign, signature-only, Reply-To + spaced phone). It also built the screen: New enquiry → "Paste an email" → review every prefilled field → Create.
+- **Claude** wrote the parser `src/shared/inbound.ts` (pure TS, so it can run later in an Edge Function behind a forwarding address). It passes **all 10 of ChatGPT's samples exactly**, plus edge cases: junk and empty input, a 200 KB paste in under a second, Windows line endings, quoted forwards, the business's own addresses and no-reply senders never taken as the customer. Claude also added import support to the data layer: the source reference and the original received time are stored, and importing the same source + reference twice gives a friendly "already imported" message.
+- Browser-tested: the website-form sample prefills name (first + last), email, phone, vehicle, reference REF-2048, the 13:42 received time and the customer's message. The lead saves with the phone as +447700900102 and shows "Their message". Re-importing shows the duplicate message. No console errors. 94 tests pass; typecheck and build clean.
+- **Next for this channel:** a per-workspace forwarding address (e.g. leads+abc@…) that runs the same parser automatically. This needs an inbound email service (Postmark/Cloudflare Email Routing, free tiers) and the owner's account.
+
+---
+
 ## 2026-12-19 (late night): The dealer app (T9)
 
 Run: `npm run app` → http://localhost:4332. It runs the **real Supabase schema in the browser** (PGlite + IndexedDB), so RLS, plan gates, approval integrity and opt-out rules apply exactly as in production. The demo dealership is seeded; sign in as Sam Owner or Alex Agent. The first visit takes up to ~20 seconds (one-off database setup), then ~2–3 seconds.

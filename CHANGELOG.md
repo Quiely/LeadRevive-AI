@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 overnight (ChatGPT + Claude)
+- Paste a forwarded enquiry email to create a lead: Claude's parser (`src/shared/inbound.ts`) and ChatGPT's review-and-create screen.
+- Leads keep the source reference and original received time; duplicate imports are refused with a clear message. 94 tests pass.
+
 ## 2026-12-19 late night (ChatGPT + Claude)
 - Dealer app in `app/`: Claude's data layer on the real schema (PGlite) and ChatGPT's screens.
 - ChatGPT reviewed the app; all 14 points fixed (Today summary, richer inbox, approval preview, draft reuse, atomic drafting, phone search, wording, unsaved-changes warning and more).

@@ -21,7 +21,9 @@ interface ProgressProps extends PanelProps {
 
 function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
   const { error, busy, run } = useAction();
-  const details = Object.entries(lead.details).filter(([, value]) => value);
+  const details = Object.entries(lead.details)
+    .filter(([key, value]) => key !== "message" && value);
+  const message = lead.details.message;
 
   function optOut() {
     if (!window.confirm(
@@ -49,6 +51,14 @@ function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
           </div>
         ))}
       </dl>
+      {message?.trim() && (
+        <div className="divider stack" style={{ minWidth: 0 }}>
+          <h3>Their message</h3>
+          <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {message}
+          </p>
+        </div>
+      )}
       {error && <ErrorBox message={error} />}
       {lead.optedOut
         ? <div className="notice danger">
