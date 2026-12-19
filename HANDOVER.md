@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (late): Outreach drafts for owner approval (T13)
+
+- **ChatGPT** researched 15 UK independent prestige dealers (web search) and drafted the first-contact email, a contact-form version and subject lines. It recommended leaving the price out of the first message.
+- **Claude** checked every dealer on Companies House. 13 are active private limited companies, so PECR allows cold email with sender ID and an opt-out. Bramley Motor Cars Ltd is registered as **dormant** (the trading entity is unclear) and 911virgin's stated company **doesn't exist** on the register (could be a sole trader, which would need consent first); both are on hold.
+- Claude wrote `docs/outreach-rules.md` (PECR/GDPR checklist: limited companies only, sender ID, opt-out, suppression list, no cold calls without Corporate TPS screening, list kept out of the public repo). It also tightened the message: it says where we got their details, and the sender placeholder is now correct.
+- The shortlist is in `data/dealer-prospects-DRAFT.md` (gitignored, **not on GitHub**).
+- **Nothing sent. £0 spent.** Waiting on the owner to approve: the dealers, the wording, sender details (a business address is required), pilot terms.
+
+---
+
 ## 2026-12-19 (late): Dealer demo ready (T17 + T12)
 
 - **Claude** built `prototype/dealer-demo.js`: 8 fictional Drive enquiries scripted to the walkthrough, a **Reset dealer demo** button, and `?demo=drive` to start every call from the same state. If the user has entered their own data, reset asks before wiping it. Browser-tested: loads Drive · Growth, Casey is in the approval queue, Taylor is blocked, Morgan has a test drive, the reports add up, and there are no console errors.
