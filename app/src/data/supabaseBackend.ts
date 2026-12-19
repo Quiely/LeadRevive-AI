@@ -55,6 +55,20 @@ export function openSupabaseBackend(config: SupabaseConfig): CloudBackend {
       if (error) throw friendlyAuth(error);
     },
 
+    async verifyCode(email, code) {
+      const address = email.trim().toLowerCase();
+      const token = code.replace(/\s+/g, "");
+      if (!EMAIL_RE.test(address)) throw new RepoError("invalid", "That email address doesn't look right.");
+      if (!/^\d{6,10}$/.test(token)) throw new RepoError("invalid", "Enter the code from the email: just the digits.");
+      const { error } = await sb.auth.verifyOtp({ email: address, token, type: "email" });
+      if (error) {
+        if (/expired|invalid|not found/i.test(error.message ?? "")) {
+          throw new RepoError("invalid", "That code didn't work. It may have expired or already been used, so request a new email.");
+        }
+        throw friendlyAuth(error);
+      }
+    },
+
     async currentRepo() {
       const { data } = await sb.auth.getSession();
       return repoFor(data.session);

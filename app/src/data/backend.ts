@@ -16,6 +16,11 @@ export interface CloudBackend {
   readonly mode: "supabase";
   /** Emails a one-time sign-in link. Resolves when the email has been requested. */
   sendSignInLink(email: string): Promise<void>;
+  /**
+   * Signs in with the 6-digit code from the same email (works across devices: read the email on a
+   * phone, type the code on the computer). On success the onAuthChange callback fires.
+   */
+  verifyCode(email: string, code: string): Promise<void>;
   /** The signed-in user's Repo, or null when signed out. */
   currentRepo(): Promise<Repo | null>;
   /** Called with a Repo on sign-in and null on sign-out. Returns an unsubscribe function. */

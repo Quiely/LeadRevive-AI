@@ -60,33 +60,39 @@ function useCountdown(deadline: number) {
 export function CloudSignIn({ backend }: { backend: CloudBackend }) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [deadline, setDeadline] = useState(0);
   const [status, setStatus] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
   const { busy, error, run, setError } = useAction();
   const seconds = useCountdown(deadline);
 
   useEffect(() => {
+    if (busy) return;
+
     if (sentTo) {
-      heading.current?.focus();
+      codeInput.current?.focus();
     } else {
       emailInput.current?.focus();
     }
-  }, [sentTo]);
+  }, [sentTo, busy]);
 
   function send(address: string, resend: boolean) {
     if (busy || (resend && Date.now() < deadline)) return;
 
     setStatus("");
+    setVerifying(false);
 
     void run(async () => {
       await backend.sendSignInLink(address);
       setDeadline(Date.now() + RESEND_DELAY);
+      setCode("");
       setSentTo(address);
       setStatus(resend
-        ? "A new sign-in link has been sent."
-        : "Sign-in link sent.");
+        ? "A new sign-in link and code have been sent."
+        : "Sign-in link and code sent.");
     });
   }
 
@@ -104,11 +110,33 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
     send(address, false);
   }
 
+  function submitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (busy || !sentTo) return;
+
+    setStatus("");
+
+    if (!/^[0-9]{6}$/.test(code)) {
+      setError("Enter the 6-digit code from the email.");
+      codeInput.current?.focus();
+      return;
+    }
+
+    setVerifying(true);
+
+    void run(async () => {
+      await backend.verifyCode(sentTo, code);
+    });
+  }
+
   function changeEmail() {
     setError("");
     setStatus("");
     setSentTo("");
     setEmail("");
+    setCode("");
+    setVerifying(false);
     setDeadline(0);
   }
 
@@ -128,12 +156,14 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
                   <path d="m4 7 8 6 8-6" />
                 </svg>
               </div>
-              <h1 id="auth-heading" ref={heading} tabIndex={-1}>
+              <h1 id="auth-heading">
                 Check your inbox
               </h1>
-              <p>We've emailed a one-time sign-in link to</p>
+              <p>We've emailed a one-time sign-in link and code to</p>
               <strong className="auth-address">{sentTo}</strong>
-              <p>Open the link on this device to sign in.</p>
+              <p id="auth-code-hint">
+                Click the link on this computer, or type the code from the email (handy if you read it on your phone).
+              </p>
             </div>
             <div className="notice auth-hint">
               Can't find the email? Check your spam or junk folder.
@@ -142,41 +172,75 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
         ) : (
           <div className="auth-intro">
             <p className="eyebrow">Your workspace</p>
-            <h1 id="auth-heading" ref={heading} tabIndex={-1}>
+            <h1 id="auth-heading">
               Sign in to LeadRevive AI
             </h1>
             <p>Enter your email address to get started.</p>
           </div>
         )}
 
-        {error && <ErrorBox message={error} />}
+        {error && (
+          <div id="auth-error">
+            <ErrorBox message={error} />
+          </div>
+        )}
 
         <div className="auth-status" role="status"
           aria-live="polite" aria-atomic="true">
           {busy
-            ? "Sending your sign-in link…"
+            ? verifying
+              ? "Checking your code…"
+              : "Sending your sign-in link and code…"
             : status}
         </div>
 
         {sentTo ? (
-          <div className="auth-actions">
-            <button className="primary auth-submit" type="button"
-              disabled={busy || seconds > 0}
-              onClick={() => send(sentTo, true)}>
-              {busy ? "Sending…" : seconds > 0
-                ? `Resend in ${seconds}s`
-                : "Resend"}
-            </button>
-            <span className="sr-only" aria-live="polite">
-              {!busy && seconds === 0
-                ? "You can now resend the sign-in link."
-                : ""}
-            </span>
-            <button className="ghost auth-submit" type="button"
-              disabled={busy} onClick={changeEmail}>
-              Use a different email
-            </button>
-          </div>
+          <>
+            <form className="auth-form" onSubmit={submitCode}
+              aria-busy={busy} noValidate>
+              <div className="auth-field">
+                <label htmlFor="auth-code">
+                  Or enter the 6-digit code from the email
+                </label>
+                <input id="auth-code" ref={codeInput}
+                  name="code" type="text"
+                  inputMode="numeric" autoComplete="one-time-code"
+                  pattern="[0-9]{6}" maxLength={10}
+                  required spellCheck={false}
+                  value={code} disabled={busy}
+                  aria-describedby={error
+                    ? "auth-code-hint auth-error"
+                    : "auth-code-hint"}
+                  onChange={event => {
+                    setCode(event.target.value);
+                    if (error) setError("");
+                  }} />
+              </div>
+              <button className="primary auth-submit" type="submit"
+                disabled={busy}>
+                {busy && verifying ? "Checking…" : "Sign in with code"}
+              </button>
+            </form>
+
+            <div className="auth-actions">
+              <button className="ghost auth-submit" type="button"
+                disabled={busy || seconds > 0}
+                onClick={() => send(sentTo, true)}>
+                {busy && !verifying ? "Sending…" : seconds > 0
+                  ? `Resend in ${seconds}s`
+                  : "Resend"}
+              </button>
+              <span className="sr-only" aria-live="polite">
+                {!busy && seconds === 0
+                  ? "You can now resend the sign-in link and code."
+                  : ""}
+              </span>
+              <button className="ghost auth-submit" type="button"
+                disabled={busy} onClick={changeEmail}>
+                Use a different email
+              </button>
+            </div>
+          </>
         ) : (
           <form className="auth-form" onSubmit={submit}
             aria-busy={busy}>
@@ -199,7 +263,7 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
               {busy ? "Sending…" : "Email me a sign-in link"}
             </button>
             <small id="auth-password-note" className="auth-note">
-              No password needed. We'll email you a one-time link.
+              No password needed. We'll email you a one-time link and code.
             </small>
           </form>
         )}
