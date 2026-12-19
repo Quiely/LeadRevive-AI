@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["scripts/serve-prototype.mjs"],
       "port": 4330
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-site.mjs"],
+      "port": 4331
     }
   ]
 }
