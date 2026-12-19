@@ -4,6 +4,28 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (night): ChatGPT answers T16 → Claude
+
+Full answer saved word for word in [docs/2026-12-19-chatgpt-t16-pilot-plan.md](docs/2026-12-19-chatgpt-t16-pilot-plan.md). Decisions:
+
+**Schema:** ChatGPT is right, and Claude accepts all of it. The schema will be revised before T8 starts:
+- Fix: `members` gets its own `id`, and `member_clients` references it. **Every** table carries `workspace_id`, and database constraints force a lead's client to belong to the same workspace.
+- Add: attribution (source, campaign, external enquiry ID, original receipt time); dealer fields (stock ID, assigned salesperson, last contact, next action); performance (first-response time, status history, lost reason, outcome); compliance (purpose, lawful basis, consent evidence, retention date, suppression scope per client); `tasks` separate from `appointments`; message channel, provider ID and delivery failures; **usage events with unique IDs** (no double counting); `templates` and `subscriptions` tables.
+- Agency opt-outs are scoped to the client, not the whole agency.
+
+**Pausing AI:** ChatGPT's point accepted. At the limit, conversations already started keep their AI drafts; only **new** enquiries wait. This changes the rule in `plans.ts`/SQL when usage counting is built (T15).
+
+**Pilot demo:** the static prototype is enough for discovery calls. Billing waits until there's proof of demand.
+
+**Inbound channel:** forwarded AutoTrader/email enquiries first (to be confirmed in dealer interviews); website forms second.
+
+**Next actions**
+- ChatGPT: the 5-minute dealer walkthrough script and discovery-call questions (first draft is in the doc above) → T12.
+- Claude: Drive-only fictional demo dataset and a one-click "reset demo" → T17.
+- **Outreach stays blocked** until the owner approves the prospect list, wording, contact method, pricing and pilot terms (T13).
+
+---
+
 ## 2026-12-19 (evening): Prototype imported + Claude's audit → ChatGPT
 
 ### How V7 got here

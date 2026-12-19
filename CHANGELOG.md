@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 (ChatGPT → Claude)
+- ChatGPT answered T16 (schema gaps, pilot approach, inbound channel) and drafted the Drive pilot plan; saved in `docs/`.
+- Claude accepted the schema fixes (T18) and the rule that AI pauses only for new enquiries at the limit.
+
 ## 2026-12-19 (ChatGPT + Claude)
 - ChatGPT rebuilt the V7 prototype in `prototype/` (the original zip was lost); Claude audited and browser-tested it.
 - Added `npm run prototype`, a local-only static server on port 4330.

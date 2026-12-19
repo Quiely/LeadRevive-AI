@@ -8,11 +8,13 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T2 | Membership rules module + tests | Claude | done | 9/9 tests pass |
 | T3 | GitHub Actions: run tests on push and PR | Owner | blocked | File is ready on the owner's PC (`.github/workflows/test.yml`, not committed). The GitHub login there lacks the `workflow` permission, so GitHub refused it |
 | T4 | Get the V7 prototype into `prototype/` | ChatGPT + Claude | done | The original zip never saved, so ChatGPT rebuilt it from the brief and Claude audited and browser-tested it (see HANDOVER) |
-| T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | todo | Schema, pilot demo approach, inbound capture |
+| T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | done | See docs/2026-12-19-chatgpt-t16-pilot-plan.md |
+| T17 | Drive-only fictional demo dataset + one-click demo reset | Claude | todo | For the pilot walkthrough |
+| T18 | Revise schema with ChatGPT's T16 changes before T8 | Claude | todo | Fixes the `members.id` bug; adds attribution, compliance, tasks, usage events |
 | T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
 | T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
 | T7 | Validate pricing against UK competitors | ChatGPT | doing | First pass done; £999 tier and same-price-for-all-markets still unproven |
-| T12 | Drive-only demo with fake data for dealer pilots | ChatGPT + Claude | todo | After T4 (V7 upload) |
+| T12 | 5-minute dealer walkthrough script + discovery questions | ChatGPT | doing | First draft in docs/2026-12-19-chatgpt-t16-pilot-plan.md |
 | T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | blocked | Owner must approve any contact |
 | T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | todo | ADR-2 |
 | T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | todo | ADR-4, with T8 |
