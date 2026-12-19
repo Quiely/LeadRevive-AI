@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 (Claude + ChatGPT)
+- Added the dealer demo: `prototype/dealer-demo.js` (8 fictional Drive enquiries, **Reset dealer demo**, `?demo=drive`).
+- Added `docs/dealer-demo-walkthrough.md`, ChatGPT's 5-minute presenter script.
+
 ## 2026-12-19 (ChatGPT → Claude)
 - ChatGPT answered T16 (schema gaps, pilot approach, inbound channel) and drafted the Drive pilot plan; saved in `docs/`.
 - Claude accepted the schema fixes (T18) and the rule that AI pauses only for new enquiries at the limit.

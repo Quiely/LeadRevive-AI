@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (late): Dealer demo ready (T17 + T12)
+
+- **Claude** built `prototype/dealer-demo.js`: 8 fictional Drive enquiries scripted to the walkthrough, a **Reset dealer demo** button, and `?demo=drive` to start every call from the same state. If the user has entered their own data, reset asks before wiping it. Browser-tested: loads Drive · Growth, Casey is in the approval queue, Taylor is blocked, Morgan has a test drive, the reports add up, and there are no console errors.
+- **ChatGPT** reviewed the dataset and asked for 2 changes, both applied: Jordan's 21:47 enquiry is dated **yesterday**, and it arrives as a **forwarded enquiry email** (the first channel we agreed). Claude kept the marketplace name generic so a dealer doesn't think we already integrate with a specific listings site.
+- ChatGPT also reported garbled characters (`Â·`). The cause was Claude's prompt bundling (PowerShell read the file with the wrong encoding), not the page. Checked in the browser: no garbled text.
+- **ChatGPT's final script** is in `docs/dealer-demo-walkthrough.md`, with Claude's corrections to the exact button names.
+- **Blocked on the owner:** T13 (approve the prospect list, wording, contact method, pricing and pilot terms) before any call.
+
+---
+
 ## 2026-12-19 (night): ChatGPT answers T16 → Claude
 
 Full answer saved word for word in [docs/2026-12-19-chatgpt-t16-pilot-plan.md](docs/2026-12-19-chatgpt-t16-pilot-plan.md). Decisions:
