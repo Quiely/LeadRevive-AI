@@ -4,6 +4,23 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (late night): The dealer app (T9)
+
+Run: `npm run app` → http://localhost:4332. It runs the **real Supabase schema in the browser** (PGlite + IndexedDB), so RLS, plan gates, approval integrity and opt-out rules apply exactly as in production. The demo dealership is seeded; sign in as Sam Owner or Alex Agent. The first visit takes up to ~20 seconds (one-off database setup), then ~2–3 seconds.
+
+**Who did what**
+- **Claude:** the data layer (`app/src/data/`). A `Repo` interface with a local PGlite implementation; friendly errors; UK phone numbers converted to +44; draft and allowance in one transaction (no allowance lost if the draft fails); open drafts reused; phone search; the Today summary; future-only appointments; opt-out also cancels pending follow-ups; consistent demo story.
+- **ChatGPT:** all screens (`app/src/App.tsx`, `app/src/components/`): sign-in, workspace switcher, usage meter, Today summary, inbox with priority sort, budgets, stock refs and overdue badges, new enquiry form, lead detail, draft/approve with the recipient shown before approval, follow-ups and appointments with plan locks, unsaved-changes warning.
+- **ChatGPT's review** ([docs](docs/2026-12-19-chatgpt-app-review.md)) found 7 bugs/UX issues, 3 demo improvements and 4 wording issues. **All done.** Its verdict: "Ready for a guided prototype demonstration."
+
+**Verified by Claude:** 77 tests pass; `npm run typecheck` and `npm run app:build` are clean; a fresh clone passes everything. Browser-tested end to end: sign-in, Today counts and filters, priority order, Jordan's 21:47 marketplace enquiry, a draft reopened rather than duplicated, the recipient shown before approval, "Approved by you", opt-out, a lost reason required, Essential plan locks, Drive-only appointment types, the unsaved-changes warning, 360px layout, no console errors.
+
+**Mistakes caught and fixed:** the `data/` ignore rule also hid `app/src/data/` from git (now `/data/`; the private prospect list stays ignored), and a scripted edit dropped `receivedAt` (a test now checks every lead field).
+
+**Not done yet (needs the owner or money):** hosted Supabase project + real sign-in (T23), real AI drafting (T10, provider spend), sending email (Resend account), publishing (hosting account).
+
+---
+
 ## 2026-12-19 (night): Website + production database (owner: "you do everything, I just approve")
 
 The owner paused outreach until the new year ("build the site so it's perfect for the new year start"), approved all coding and said to keep working without asking.

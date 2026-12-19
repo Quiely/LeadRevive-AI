@@ -23,6 +23,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | done | `npm run gen:plans-sql`; test fails on drift |
 | T15 | Atomic `consume_enquiry_allowance` in Postgres | Claude | done | Idempotent per lead; service role only |
 | T8 | Supabase schema + RLS + isolation tests | Claude | done | `supabase/migrations/`, tested on real Postgres (PGlite) with no account needed. Deploying it needs a free Supabase project, created when the app is ready |
-| T9 | React app skeleton, port V7 design | ChatGPT + Claude | todo | After T4 |
+| T9 | Dealer app (`app/`) | ChatGPT + Claude | done | Runs the real schema locally; ChatGPT reviewed it and every item is fixed. `npm run app` |
+| T23 | Supabase `Repo` implementation + real sign-in (magic link) | Claude | todo | Needs a free Supabase project, which needs the owner's sign-up |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |
 | T11 | Draft privacy notice, DPA template, PECR checklist | ChatGPT | todo | Not legal advice. Owner may want a solicitor before launch |

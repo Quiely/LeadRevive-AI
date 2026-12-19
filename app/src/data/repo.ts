@@ -3,7 +3,8 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, Usage, WorkspaceSummary,
+  Appointment, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  WorkspaceSummary,
 } from "./types.ts";
 
 export interface Repo {
@@ -12,6 +13,7 @@ export interface Repo {
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;
 
+  /** search matches name, email, phone (any UK/international format), stock ref and details. */
   listLeads(workspaceId: string, opts?: { status?: Lead["status"]; search?: string }): Promise<Lead[]>;
   getLead(workspaceId: string, leadId: string): Promise<Lead | null>;
   createLead(workspaceId: string, input: LeadInput): Promise<Lead>;
@@ -21,7 +23,11 @@ export interface Repo {
   history(workspaceId: string, leadId: string): Promise<HistoryEntry[]>;
 
   listMessages(workspaceId: string, leadId: string): Promise<Message[]>;
-  /** Prepares a reply draft (template for now; AI later) and counts the enquiry against the allowance. */
+  /**
+   * Prepares a reply draft (template for now; AI later) and counts the enquiry against the allowance
+   * (once per enquiry, atomically with the draft). If an open draft/approved message exists, returns
+   * it with reused: true instead of creating another.
+   */
   draftReply(workspaceId: string, leadId: string): Promise<DraftResult>;
   updateDraft(workspaceId: string, messageId: string, body: string): Promise<Message>;
   approveMessage(workspaceId: string, messageId: string): Promise<Message>;
@@ -33,9 +39,11 @@ export interface Repo {
   addFollowUp(workspaceId: string, leadId: string, dueOn: string): Promise<Task>;
   completeTask(workspaceId: string, taskId: string): Promise<Task>;
   listAppointments(workspaceId: string, leadId?: string): Promise<Appointment[]>;
+  /** Rejects times in the past. */
   addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment>;
 
   usage(workspaceId: string): Promise<Usage>;
+  today(workspaceId: string): Promise<TodaySummary>;
 }
 
 export type RepoErrorKind = "forbidden" | "plan" | "not_found" | "invalid" | "opted_out" | "unknown";

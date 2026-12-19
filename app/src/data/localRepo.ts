@@ -7,7 +7,7 @@ import { RepoError, type Repo } from "./repo.ts";
 import { templateDraft } from "./drafts.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import type {
-  Appointment, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, Usage,
+  Appointment, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -62,6 +62,12 @@ async function seedDemo(db: PGlite): Promise<void> {
     `insert into leads (workspace_id, name, email, source, status, details, received_at)
      values ($1, 'Pat Placeholder', 'demo-estates@example.invalid', 'website', 'new', $2, $3)`,
     [DEMO_ESTATES_WS, JSON.stringify({ property: "Example Gardens, Plot 01", intent: "Buy", budget: "650000" }), day(-1)]);
+  // Keep the story consistent (ChatGPT review): Jordan's enquiry came in yesterday at 21:47 UK time,
+  // forwarded from a car marketplace listing.
+  await db.query(
+    `update leads set source = 'marketplace',
+       received_at = ((((now() at time zone 'Europe/London')::date - 1) + time '21:47') at time zone 'Europe/London')
+     where workspace_id = $1 and name = 'Jordan Example'`, [DEMO_DRIVE_WS]);
   const [casey] = (await db.query<{ id: string }>("select id from leads where name = 'Casey Sample'")).rows;
   await db.query("insert into tasks (workspace_id, lead_id, due_on) values ($1, $2, current_date)", [DEMO_DRIVE_WS, casey.id]);
   const [morgan] = (await db.query<{ id: string }>("select id from leads where name = 'Morgan Fiction'")).rows;
@@ -91,9 +97,19 @@ function toLead(r: Row): Lead {
     email: strOrNull(r.email), phone: strOrNull(r.phone_e164), source: str(r.source), campaign: strOrNull(r.campaign),
     status: r.status as Lead["status"], stockRef: strOrNull(r.stock_ref), nextAction: strOrNull(r.next_action),
     lostReason: strOrNull(r.lost_reason), details: (r.details ?? {}) as Record<string, string>,
-    optedOut: r.opted_out_at !== null && r.opted_out_at !== undefined, receivedAt: str(r.received_at),
-    createdAt: str(r.created_at), updatedAt: str(r.updated_at),
+    optedOut: r.opted_out_at !== null && r.opted_out_at !== undefined, nextFollowUpOn: strOrNull(r.next_follow_up),
+    receivedAt: str(r.received_at), createdAt: str(r.created_at), updatedAt: str(r.updated_at),
   };
+}
+
+/** Leads plus their earliest pending follow-up (tasks are RLS-filtered like everything else). */
+const LEAD_SELECT = `select l.*, (select min(t.due_on)::text from tasks t
+    where t.workspace_id = l.workspace_id and t.lead_id = l.id and t.state = 'pending') as next_follow_up
+  from leads l`;
+
+async function readLead(tx: Tx, workspaceId: string, leadId: string): Promise<Lead | null> {
+  const [r] = (await tx.query<Row>(`${LEAD_SELECT} where l.workspace_id = $1 and l.id = $2`, [workspaceId, leadId])).rows;
+  return r ? toLead(r) : null;
 }
 
 function toMessage(r: Row): Message {
@@ -149,21 +165,7 @@ export class LocalRepo implements Repo {
   private async asUser<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
     try {
       return await this.db.transaction(async (tx) => {
-        await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [this.userId]);
-        await tx.exec("set local role authenticated");
-        return fn(tx);
-      });
-    } catch (error) {
-      throw friendly(error);
-    }
-  }
-
-  /** What an Edge Function would do with the service role (bypasses RLS). */
-  private async asBackend<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-    try {
-      return await this.db.transaction(async (tx) => {
-        await tx.query("select set_config('request.jwt.claim.sub', '', true)");
-        await tx.exec("set local role service_role");
+        await becomeUser(tx, this.userId);
         return fn(tx);
       });
     } catch (error) {
@@ -181,34 +183,41 @@ export class LocalRepo implements Repo {
   }
 
   async listLeads(workspaceId: string, opts: { status?: Lead["status"]; search?: string } = {}): Promise<Lead[]> {
-    const search = opts.search?.trim() ? `%${opts.search.trim().replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
+    const raw = opts.search?.trim() ?? "";
+    const search = raw ? `%${raw.replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
+    // Phone search: "07700 900123", "+44 7700…" and partial digits all match the stored +44… number.
+    const phone = /^[\d\s+()\-.]{4,}$/.test(raw) ? normalisePhone(raw)?.replace(/^\+?/, "") ?? null : null;
     return this.asUser(async (tx) => (await tx.query<Row>(
-      `select * from leads where workspace_id = $1
-         and ($2::lead_status is null or status = $2)
-         and ($3::text is null or name ilike $3 or email ilike $3 or stock_ref ilike $3 or details::text ilike $3)
-       order by received_at desc`, [workspaceId, opts.status ?? null, search])).rows.map(toLead));
+      `${LEAD_SELECT} where l.workspace_id = $1
+         and ($2::lead_status is null or l.status = $2)
+         and ($3::text is null or l.name ilike $3 or l.email ilike $3 or l.stock_ref ilike $3 or l.details::text ilike $3
+              or ($4::text is not null and l.phone_e164 like '%' || $4 || '%'))
+       order by l.received_at desc`, [workspaceId, opts.status ?? null, search, phone])).rows.map(toLead));
   }
 
   async getLead(workspaceId: string, leadId: string): Promise<Lead | null> {
-    return this.asUser(async (tx) => {
-      const [r] = (await tx.query<Row>("select * from leads where workspace_id = $1 and id = $2", [workspaceId, leadId])).rows;
-      return r ? toLead(r) : null;
-    });
+    return this.asUser((tx) => readLead(tx, workspaceId, leadId));
   }
 
   async createLead(workspaceId: string, input: LeadInput): Promise<Lead> {
     const name = input.name?.trim();
     if (!name) throw new RepoError("invalid", "Please enter the customer's name.");
-    return this.asUser(async (tx) => toLead((await tx.query<Row>(
-      `insert into leads (workspace_id, name, email, phone_e164, source, campaign, stock_ref, next_action, details)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning *`,
-      [workspaceId, name, blank(input.email), normalisePhone(input.phone), input.source?.trim() || "manual", blank(input.campaign),
-        blank(input.stockRef), blank(input.nextAction), JSON.stringify(input.details ?? {})])).rows[0]));
+    return this.asUser(async (tx) => {
+      const [r] = (await tx.query<{ id: string }>(
+        `insert into leads (workspace_id, name, email, phone_e164, source, campaign, stock_ref, next_action, details)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+        [workspaceId, name, blank(input.email), normalisePhone(input.phone), input.source?.trim() || "manual",
+          blank(input.campaign), blank(input.stockRef), blank(input.nextAction), JSON.stringify(input.details ?? {})])).rows;
+      return (await readLead(tx, workspaceId, r.id))!;
+    });
   }
 
   async updateLead(workspaceId: string, leadId: string, patch: LeadPatch): Promise<Lead> {
     const columns: Record<string, unknown> = {};
-    if (patch.name !== undefined) columns.name = patch.name.trim();
+    if (patch.name !== undefined) {
+      if (!patch.name.trim()) throw new RepoError("invalid", "Please enter the customer's name.");
+      columns.name = patch.name.trim();
+    }
     if (patch.email !== undefined) columns.email = blank(patch.email);
     if (patch.phone !== undefined) columns.phone_e164 = normalisePhone(patch.phone);
     if (patch.status !== undefined) columns.status = patch.status;
@@ -217,17 +226,16 @@ export class LocalRepo implements Repo {
     if (patch.stockRef !== undefined) columns.stock_ref = blank(patch.stockRef);
     if (patch.details !== undefined) columns.details = JSON.stringify(patch.details);
     const keys = Object.keys(columns);
-    if (keys.length === 0) {
-      const lead = await this.getLead(workspaceId, leadId);
+    return this.asUser(async (tx) => {
+      if (keys.length > 0) {
+        const sets = keys.map((k, i) => `${k} = $${i + 3}`).join(", ");
+        const changed = await tx.query(`update leads set ${sets} where workspace_id = $1 and id = $2`,
+          [workspaceId, leadId, ...keys.map((k) => columns[k])]);
+        if (!changed.affectedRows) throw new RepoError("not_found", "That lead couldn't be found, or you can't edit it.");
+      }
+      const lead = await readLead(tx, workspaceId, leadId);
       if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
       return lead;
-    }
-    const sets = keys.map((k, i) => `${k} = $${i + 3}`).join(", ");
-    return this.asUser(async (tx) => {
-      const [r] = (await tx.query<Row>(`update leads set ${sets} where workspace_id = $1 and id = $2 returning *`,
-        [workspaceId, leadId, ...keys.map((k) => columns[k])])).rows;
-      if (!r) throw new RepoError("not_found", "That lead couldn't be found, or you can't edit it.");
-      return toLead(r);
     });
   }
 
@@ -245,6 +253,10 @@ export class LocalRepo implements Repo {
       }
       await tx.query(
         "update messages set status = 'cancelled' where workspace_id = $1 and lead_id = $2 and status in ('draft', 'approved')",
+        [workspaceId, leadId]);
+      await tx.query(
+        `update tasks set state = 'cancelled', cancelled_at = now()
+         where workspace_id = $1 and lead_id = $2 and state = 'pending' and can_use_feature($1, 'automated_followups')`,
         [workspaceId, leadId]);
     });
   }
@@ -264,22 +276,33 @@ export class LocalRepo implements Repo {
   }
 
   async draftReply(workspaceId: string, leadId: string): Promise<DraftResult> {
-    const lead = await this.getLead(workspaceId, leadId);
-    if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
-    if (lead.optedOut) return { ok: false, reason: "opted_out" };
-    const channel = lead.email ? "email" : lead.phone ? "sms" : null;
-    if (!channel) return { ok: false, reason: "no_address" };
-    const workspace = (await this.listWorkspaces()).find((w) => w.id === workspaceId);
-    if (!workspace) throw new RepoError("forbidden", "You don't have access to this workspace.");
-    // Usage metering runs in the backend: the lead id is the key, so redrafting never double-counts.
-    const allowance = await this.asBackend(async (tx) => (await tx.query<{ r: { allowed: boolean } }>(
-      "select consume_enquiry_allowance($1, $2) as r", [workspaceId, leadId])).rows[0].r);
-    if (!allowance.allowed) return { ok: false, reason: "limit_reached" };
-    const body = templateDraft(workspace.division, lead.name, lead.details, workspace.name);
-    const message = await this.asUser(async (tx) => toMessage((await tx.query<Row>(
-      `insert into messages (workspace_id, lead_id, direction, channel, body, status)
-       values ($1, $2, 'outbound', $3, $4, 'draft') returning *`, [workspaceId, leadId, channel, body])).rows[0]));
-    return { ok: true, message };
+    // One transaction: if creating the draft fails, the allowance isn't used up either (ChatGPT review).
+    return this.asUser(async (tx) => {
+      const lead = await readLead(tx, workspaceId, leadId);
+      if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
+      if (lead.optedOut) return { ok: false, reason: "opted_out" } as const;
+      const [open] = (await tx.query<Row>(
+        `select * from messages where workspace_id = $1 and lead_id = $2 and direction = 'outbound'
+           and status in ('draft', 'approved') order by created_at desc, id limit 1`, [workspaceId, leadId])).rows;
+      if (open) return { ok: true, message: toMessage(open), reused: true } as const;
+      const channel = lead.email ? "email" : lead.phone ? "sms" : null;
+      if (!channel) return { ok: false, reason: "no_address" } as const;
+      const [ws] = (await tx.query<Row>("select name, division from workspaces where id = $1", [workspaceId])).rows;
+      if (!ws) throw new RepoError("forbidden", "You don't have access to this workspace.");
+
+      // Usage metering is a backend step (service role), as an Edge Function will do it.
+      await becomeBackend(tx);
+      const allowance = (await tx.query<{ r: { allowed: boolean } }>(
+        "select consume_enquiry_allowance($1, $2) as r", [workspaceId, leadId])).rows[0].r;
+      await becomeUser(tx, this.userId);
+      if (!allowance.allowed) return { ok: false, reason: "limit_reached" } as const;
+
+      const body = templateDraft(ws.division as Division, lead.name, lead.details, str(ws.name));
+      const [r] = (await tx.query<Row>(
+        `insert into messages (workspace_id, lead_id, direction, channel, body, status)
+         values ($1, $2, 'outbound', $3, $4, 'draft') returning *`, [workspaceId, leadId, channel, body])).rows;
+      return { ok: true, message: toMessage(r), reused: false } as const;
+    });
   }
 
   private async setMessage(workspaceId: string, messageId: string, sql: string, params: unknown[]): Promise<Message> {
@@ -330,6 +353,7 @@ export class LocalRepo implements Repo {
   }
   async addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment> {
     if (Number.isNaN(Date.parse(startsAt))) throw new RepoError("invalid", "Please choose a date and time.");
+    if (Date.parse(startsAt) < Date.now() - 60_000) throw new RepoError("invalid", "Appointments need to be in the future.");
     return this.asUser(async (tx) => toAppointment((await tx.query<Row>(
       "insert into appointments (workspace_id, lead_id, starts_at, kind) values ($1, $2, $3, $4) returning *",
       [workspaceId, leadId, new Date(startsAt).toISOString(), kind])).rows[0]));
@@ -349,6 +373,42 @@ export class LocalRepo implements Repo {
       return { periodStart: str(r.period), used, limit, remaining: Math.max(limit - used, 0), warn: used >= limit * 0.8 };
     });
   }
+
+  async today(workspaceId: string): Promise<TodaySummary> {
+    // "Today" is the UK calendar day. Opted-out, won and lost leads need no action, so they're excluded.
+    return this.asUser(async (tx) => {
+      const [r] = (await tx.query<Row>(
+        `with d as (select (now() at time zone 'Europe/London')::date as today),
+              active as (select id from leads where workspace_id = $1 and opted_out_at is null and status not in ('won', 'lost'))
+         select
+           (select count(*) from leads where workspace_id = $1 and status = 'new' and opted_out_at is null) as new_enquiries,
+           (select count(*) from tasks t, d where t.workspace_id = $1 and t.state = 'pending' and t.due_on < d.today
+              and t.lead_id in (select id from active)) as overdue,
+           (select count(*) from tasks t, d where t.workspace_id = $1 and t.state = 'pending' and t.due_on = d.today
+              and t.lead_id in (select id from active)) as due_today,
+           (select count(*) from appointments a, d where a.workspace_id = $1 and a.cancelled_at is null
+              and (a.starts_at at time zone 'Europe/London')::date = d.today
+              and a.lead_id in (select id from active)) as appointments_today`, [workspaceId])).rows;
+      return {
+        newEnquiries: Number(r.new_enquiries), overdueFollowUps: Number(r.overdue),
+        followUpsDueToday: Number(r.due_today), appointmentsToday: Number(r.appointments_today),
+      };
+    });
+  }
+}
+
+/** Act as the signed-in user for the rest of this transaction (RLS applies). */
+async function becomeUser(tx: Tx, userId: string): Promise<void> {
+  await tx.exec("reset role");
+  await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+  await tx.exec("set local role authenticated");
+}
+
+/** Act as the backend (service role, bypasses RLS) for the rest of this transaction, like an Edge Function. */
+async function becomeBackend(tx: Tx): Promise<void> {
+  await tx.exec("reset role");
+  await tx.query("select set_config('request.jwt.claim.sub', '', true)");
+  await tx.exec("set local role service_role");
 }
 
 function blank(value: string | null | undefined): string | null {

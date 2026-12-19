@@ -85,8 +85,11 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     assert.match(first.message.body, /^Hi Jordan,/);
     assert.match(first.message.body, /Demo GT Coupé/);
     assert.ok(first.message.body.endsWith(OPT_OUT_LINE));
+    assert.equal(first.reused, false);
     const again = await ctx.agent.draftReply(ctx.drive.id, lead.id);
     assert.ok(again.ok);
+    assert.equal(again.reused, true, "an open draft is reopened, not duplicated");
+    assert.equal(again.message.id, first.message.id);
     assert.equal((await ctx.owner.usage(ctx.drive.id)).used, before.used + 1, "redrafting the same enquiry isn't counted twice");
 
     const edited = await ctx.agent.updateDraft(ctx.drive.id, first.message.id, "Hi Jordan, the car is available. " + OPT_OUT_LINE);
@@ -143,6 +146,69 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     const full = await ctx.owner.usage(ctx.estates.id);
     assert.deepEqual([full.used, full.limit, full.remaining, full.warn], [100, 100, 0, true]);
     assert.match(usage.periodStart, /^\d{4}-\d{2}-01$/);
+  });
+
+  test("every lead comes back fully populated", async () => {
+    for (const lead of await ctx.owner.listLeads(ctx.drive.id)) {
+      for (const key of ["id", "workspaceId", "name", "source", "status", "receivedAt", "createdAt", "updatedAt"] as const) {
+        assert.ok(lead[key], `${lead.name}: ${key} is empty`);
+      }
+      for (const key of ["receivedAt", "createdAt", "updatedAt"] as const) {
+        assert.ok(!Number.isNaN(Date.parse(lead[key])), `${lead.name}: ${key} isn't a date`);
+      }
+      assert.equal(typeof lead.optedOut, "boolean");
+      assert.ok(lead.nextFollowUpOn === null || /^\d{4}-\d{2}-\d{2}$/.test(lead.nextFollowUpOn));
+    }
+  });
+
+  test("demo story is consistent: Jordan came in yesterday 21:47 UK time via a marketplace", async () => {
+    const [jordan] = await ctx.owner.listLeads(ctx.drive.id, { search: "Jordan" });
+    assert.equal(jordan.source, "marketplace");
+    const uk = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+    assert.equal(uk.format(new Date(jordan.receivedAt)), "21:47");
+  });
+
+  test("search finds phone numbers however they're typed", async () => {
+    await ctx.agent.createLead(ctx.drive.id, { name: "Phone Caller", phone: "+447700900555" });
+    for (const q of ["07700 900555", "+44 7700 900555", "900555"]) {
+      assert.deepEqual((await ctx.agent.listLeads(ctx.drive.id, { search: q })).map((l) => l.name), ["Phone Caller"], q);
+    }
+  });
+
+  test("if creating the draft fails, the allowance isn't used up", async () => {
+    const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Atomic Test", email: "atomic@example.invalid" });
+    await ctx.db.exec(`create function public.fail_insert() returns trigger language plpgsql as $$
+      begin raise exception 'simulated failure'; end $$;
+      create trigger fail_insert before insert on public.messages for each row execute function public.fail_insert();`);
+    const before = (await ctx.owner.usage(ctx.drive.id)).used;
+    await rejectsWith(ctx.agent.draftReply(ctx.drive.id, lead.id), "unknown");
+    await ctx.db.exec("drop trigger fail_insert on public.messages; drop function public.fail_insert();");
+    assert.equal((await ctx.owner.usage(ctx.drive.id)).used, before);
+  });
+
+  test("appointments must be in the future", async () => {
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Casey" });
+    await rejectsWith(ctx.agent.addAppointment(ctx.drive.id, lead.id, "2020-01-01T10:00", "test_drive"), "invalid", /future/);
+  });
+
+  test("the Today summary counts what needs attention, ignoring opted-out and closed leads", async () => {
+    const t = await ctx.agent.today(ctx.drive.id);
+    const leads = await ctx.agent.listLeads(ctx.drive.id);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+    assert.equal(t.newEnquiries, leads.filter((l) => l.status === "new" && !l.optedOut).length);
+    const active = leads.filter((l) => !l.optedOut && l.status !== "won" && l.status !== "lost");
+    const tasks = (await ctx.agent.listTasks(ctx.drive.id)).filter((x) => x.state === "pending" && active.some((l) => l.id === x.leadId));
+    assert.equal(t.followUpsDueToday, tasks.filter((x) => x.dueOn === today).length);
+    assert.equal(t.overdueFollowUps, tasks.filter((x) => x.dueOn < today).length);
+    assert.ok(t.followUpsDueToday + t.overdueFollowUps >= 1, "Casey's follow-up shows up");
+  });
+
+  test("opting out cancels pending follow-ups too", async () => {
+    const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Unsubscriber", email: "unsub@example.invalid" });
+    await ctx.agent.addFollowUp(ctx.drive.id, lead.id, "2030-01-01");
+    assert.equal((await ctx.agent.getLead(ctx.drive.id, lead.id))!.nextFollowUpOn, "2030-01-01");
+    await ctx.agent.optOut(ctx.drive.id, lead.id);
+    assert.equal((await ctx.agent.getLead(ctx.drive.id, lead.id))!.nextFollowUpOn, null);
   });
 
   test("leads without a contact can't be drafted", async () => {

@@ -1,0 +1,129 @@
+.today-summary {
+  display: grid;
+  gap: .85rem;
+}
+
+.today-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: .8rem;
+}
+
+.today-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .6rem;
+  min-width: 0;
+  min-height: 108px;
+  padding: 1rem 1.15rem;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.today-card > span {
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 550;
+}
+
+.today-card > strong {
+  font-size: 1.85rem;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-card.newEnquiries > strong {
+  color: var(--lime);
+}
+
+.today-card.overdueFollowUps > strong {
+  color: var(--red);
+}
+
+.today-card.followUpsDueToday > strong {
+  color: var(--amber);
+}
+
+.today-card.appointmentsToday > strong {
+  color: var(--blue);
+}
+
+.today-card:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--control);
+}
+
+.today-card[aria-pressed="true"],
+.today-card[aria-pressed="true"]:hover:not(:disabled) {
+  background: #1c2c19;
+  border-color: var(--lime);
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+
+.today-card[aria-pressed="true"] > span {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.commercial-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .8rem;
+  margin-top: .25rem;
+  font-size: .8rem;
+}
+
+.commercial-context > span {
+  overflow-wrap: anywhere;
+}
+
+.lead-row .badge.overdue {
+  color: var(--red);
+  background: #301e1d;
+  border-color: #71413e;
+}
+
+.lead-row .badge.due,
+.lead-row .badge.overdue {
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-width: 680px) {
+  .today-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+
+  .today-card {
+    padding: .85rem;
+    min-height: 106px;
+    border-radius: 13px;
+  }
+
+  .today-card:only-child {
+    grid-column: 1 / -1;
+    min-height: 80px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .today-card > strong {
+    font-size: 1.65rem;
+  }
+
+  .today-card > span {
+    font-size: .82rem;
+  }
+
+  .lead-row .identity {
+    overflow-wrap: anywhere;
+  }
+}

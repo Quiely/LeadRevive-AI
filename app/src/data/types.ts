@@ -39,6 +39,8 @@ export interface Lead {
   /** Division-specific fields, e.g. { vehicle, budget, partExchange, finance } for Drive. */
   details: Record<string, string>;
   optedOut: boolean;
+  /** Earliest pending follow-up date (YYYY-MM-DD), if any. */
+  nextFollowUpOn: string | null;
   receivedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -111,6 +113,18 @@ export interface Usage {
   warn: boolean;
 }
 
+/**
+ * reused: true when an open (draft/approved) message already existed and is returned instead
+ * of creating another one.
+ */
 export type DraftResult =
-  | { ok: true; message: Message }
+  | { ok: true; message: Message; reused: boolean }
   | { ok: false; reason: "limit_reached" | "opted_out" | "no_address" };
+
+/** "What needs attention today" counts for the inbox header. Opted-out, won and lost leads excluded. */
+export interface TodaySummary {
+  newEnquiries: number;
+  overdueFollowUps: number;
+  followUpsDueToday: number;
+  appointmentsToday: number;
+}

@@ -4,6 +4,7 @@ import type { Repo } from "./data/repo.ts";
 import type { WorkspaceSummary } from "./data/types.ts";
 import { getPlan } from "../../src/shared/plans.ts";
 import { Inbox } from "./components/Inbox.tsx";
+import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
 import {
@@ -116,14 +117,19 @@ function Meter({ repo, id, revision }: {
       data.remaining === 0 ? "paused" : ""
     }`}>
       <div className="row">
-        <small>Monthly enquiries</small>
+        <small>Enquiries drafted this month</small>
         <strong>{data.used} / {data.limit}</strong>
       </div>
-      <progress aria-label="Monthly enquiry allowance used"
+      <progress aria-label="Enquiries drafted this month"
         value={Math.min(data.used, data.limit)} max={data.limit} />
+      <small className="block">
+        Each enquiry counts once, however many times you redraft.
+      </small>
       {data.remaining === 0
-        ? <small>AI drafting paused for new enquiries</small>
-        : data.warn && <small>{data.remaining} enquiries remaining</small>}
+        ? <small className="block">Drafting allowance reached for new enquiries</small>
+        : data.warn && (
+          <small className="block">{data.remaining} enquiries remaining</small>
+        )}
     </div>
   );
 }
@@ -131,12 +137,20 @@ function Meter({ repo, id, revision }: {
 type Screen = { page: "inbox" } | { page: "new" } |
   { page: "lead"; id: string };
 
-function Workspace({ repo, ws }: { repo: Repo; ws: WorkspaceSummary }) {
+interface WorkspaceProps {
+  repo: Repo;
+  ws: WorkspaceSummary;
+  setDirty: (dirty: boolean) => void;
+  canLeave: () => boolean;
+}
+
+function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
   const [screen, setScreen] = useState<Screen>({ page: "inbox" });
   const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [todayFilter, setTodayFilter] = useState<TodayFilter>("");
 
   function refresh(message: string) {
     setRevision(value => value + 1);
@@ -150,6 +164,8 @@ function Workspace({ repo, ws }: { repo: Repo; ws: WorkspaceSummary }) {
   }, [toast, revision]);
 
   function navigate(next: Screen) {
+    if (screen.page === "lead" && !canLeave()) return;
+    setDirty(false);
     setScreen(next);
     window.requestAnimationFrame(() => {
       document.getElementById("screen")?.focus();
@@ -173,7 +189,9 @@ function Workspace({ repo, ws }: { repo: Repo; ws: WorkspaceSummary }) {
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
             search={search} setSearch={setSearch}
-            status={status} setStatus={setStatus} />
+            status={status} setStatus={setStatus}
+            todayFilter={todayFilter} setTodayFilter={setTodayFilter}
+            revision={revision} />
         )}
         {screen.page === "new" && (
           <NewLead repo={repo} ws={ws} back={back}
@@ -185,7 +203,7 @@ function Workspace({ repo, ws }: { repo: Repo; ws: WorkspaceSummary }) {
         {screen.page === "lead" && (
           <LeadDetail key={screen.id} repo={repo} ws={ws}
             id={screen.id} back={back} revision={revision}
-            refresh={refresh} />
+            refresh={refresh} setDirty={setDirty} />
         )}
       </main>
       <div className="toast" role="status" aria-live="polite"
@@ -198,7 +216,26 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
   const load = useCallback(() => repo.listWorkspaces(), [repo]);
   const { data, error, retry } = useLoad(load);
   const [selected, setSelected] = useState("");
+  const [dirty, setDirty] = useState(false);
   const ws = data?.find(item => item.id === selected) ?? data?.[0];
+
+  function canLeave() {
+    return !dirty || window.confirm(
+      "You have unsaved changes to this lead. Discard them and leave?"
+    );
+  }
+
+  useEffect(() => {
+    if (!dirty) return;
+
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   return (
     <>
@@ -211,7 +248,12 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
               <label className="switcher">
                 <span className="sr-only">Workspace and role</span>
                 <select value={ws.id}
-                  onChange={event => setSelected(event.target.value)}>
+                  onChange={event => {
+                    const next = event.target.value;
+                    if (next === ws.id || !canLeave()) return;
+                    setDirty(false);
+                    setSelected(next);
+                  }}>
                   {data?.map(item => {
                     const plan = getPlan(item.division, item.tier);
                     return (
@@ -223,7 +265,9 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
                 </select>
               </label>
             )}
-            <button className="ghost" onClick={signOut}>Sign out</button>
+            <button className="ghost" onClick={() => {
+              if (canLeave()) signOut();
+            }}>Sign out</button>
           </div>
         </div>
       </header>
@@ -237,7 +281,8 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
           : !ws ? <main id="screen" className="empty">
             No workspaces are available for this user.
           </main>
-          : <Workspace key={ws.id} repo={repo} ws={ws} />}
+          : <Workspace key={ws.id} repo={repo} ws={ws}
+              setDirty={setDirty} canLeave={canLeave} />}
       </div>
     </>
   );

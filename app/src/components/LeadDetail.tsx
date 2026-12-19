@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { LEAD_STATUSES } from "../data/types.ts";
 import type { Lead, LeadStatus } from "../data/types.ts";
@@ -9,13 +9,23 @@ import {
 } from "./UI.tsx";
 import type { PanelProps } from "./UI.tsx";
 
+interface DetailProps extends PanelProps {
+  back: () => void;
+  setDirty: (dirty: boolean) => void;
+}
+
+interface ProgressProps extends PanelProps {
+  lead: Lead;
+  setDirty: (dirty: boolean) => void;
+}
+
 function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
   const { error, busy, run } = useAction();
   const details = Object.entries(lead.details).filter(([, value]) => value);
 
   function optOut() {
     if (!window.confirm(
-      `Mark ${lead.name} as opted out? This blocks all future messages to their email and phone and cancels pending messages.`
+      `Mark ${lead.name} as opted out? This blocks all further messages to this contact from this workspace. Pending messages will be cancelled.`
     )) return;
 
     void run(async () => {
@@ -41,7 +51,9 @@ function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
       </dl>
       {error && <ErrorBox message={error} />}
       {lead.optedOut
-        ? <div className="notice danger">Opted out. Future messages are blocked.</div>
+        ? <div className="notice danger">
+            Opted out. Further messages from this workspace are blocked.
+          </div>
         : <button className="ghost danger" disabled={busy} onClick={optOut}>
           {busy ? "Recording…" : "Mark opted out"}
         </button>}
@@ -49,23 +61,57 @@ function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
   );
 }
 
-function ProgressForm({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
-  const [status, setStatus] = useState<LeadStatus>(lead.status);
-  const [reason, setReason] = useState(lead.lostReason ?? "");
-  const [next, setNext] = useState(lead.nextAction ?? "");
-  const [email, setEmail] = useState(lead.email ?? "");
-  const [phone, setPhone] = useState(lead.phone ?? "");
+interface ProgressValues {
+  status: LeadStatus;
+  reason: string;
+  next: string;
+  email: string;
+  phone: string;
+}
+
+function progressValues(lead: Lead): ProgressValues {
+  return {
+    status: lead.status,
+    reason: lead.lostReason ?? "",
+    next: lead.nextAction ?? "",
+    email: lead.email ?? "",
+    phone: lead.phone ?? "",
+  };
+}
+
+function ProgressForm({ lead, repo, ws, refresh, setDirty }: ProgressProps) {
+  const [saved, setSaved] = useState(() => progressValues(lead));
+  const [values, setValues] = useState(() => progressValues(lead));
+  const { status, reason, next, email, phone } = values;
   const { busy, error, run, setError } = useAction();
+
+  const dirty = status !== saved.status ||
+    (status === "lost" && reason !== saved.reason) ||
+    next !== saved.next ||
+    (!lead.optedOut && (email !== saved.email || phone !== saved.phone));
+
+  useEffect(() => {
+    setDirty(dirty);
+  }, [dirty, setDirty]);
+
+  useEffect(() => {
+    return () => setDirty(false);
+  }, [setDirty]);
+
+  function change(patch: Partial<ProgressValues>) {
+    setValues(current => ({ ...current, ...patch }));
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (status === "lost" && !reason.trim()) {
       setError("Enter a reason for losing this enquiry.");
       return;
     }
 
     void run(async () => {
-      await repo.updateLead(ws.id, lead.id, {
+      const updated = await repo.updateLead(ws.id, lead.id, {
         status,
         lostReason: status === "lost" ? reason.trim() : null,
         nextAction: next.trim() || null,
@@ -74,19 +120,27 @@ function ProgressForm({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) 
           phone: phone.trim() || null,
         } : {}),
       });
+
+      const confirmed = progressValues(updated);
+      setSaved(confirmed);
+      setValues(confirmed);
+      setDirty(false);
       refresh("Lead updated");
     });
   }
 
   return (
     <form className="panel stack" onSubmit={submit}>
-      <h2>Manage lead</h2>
+      <div className="row">
+        <h2>Manage lead</h2>
+        {dirty && <small role="status">Unsaved changes</small>}
+      </div>
       <label>
         Status
         <select value={status} disabled={busy}
           onChange={event => {
             const value = LEAD_STATUSES.find(item => item === event.target.value);
-            if (value) setStatus(value);
+            if (value) change({ status: value });
           }}>
           {LEAD_STATUSES.map(item => (
             <option value={item} key={item}>{title(item)}</option>
@@ -97,29 +151,37 @@ function ProgressForm({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) 
         <label>
           Lost reason (required)
           <input required value={reason} disabled={busy}
-            onChange={event => setReason(event.target.value)} />
+            onChange={event => change({ reason: event.target.value })} />
         </label>
       )}
       <label>
         Next action
         <textarea rows={3} value={next} disabled={busy}
           placeholder="What needs to happen next?"
-          onChange={event => setNext(event.target.value)} />
+          onChange={event => change({ next: event.target.value })} />
       </label>
       {!lead.optedOut && (
         <details>
           <summary>Edit contact details</summary>
           <div className="stack inset">
-            <label>Email<input type="email" value={email} disabled={busy}
-              onChange={event => setEmail(event.target.value)} /></label>
-            <label>Phone<input type="tel" value={phone} disabled={busy}
-              placeholder="07700 900123"
-              onChange={event => setPhone(event.target.value)} /></label>
+            <label>
+              Email
+              <input type="email" value={email} disabled={busy}
+                onChange={event => change({ email: event.target.value })} />
+            </label>
+            <label>
+              Phone
+              <input type="tel" value={phone} disabled={busy}
+                placeholder="07700 900123"
+                onChange={event => change({ phone: event.target.value })} />
+            </label>
           </div>
         </details>
       )}
       {error && <ErrorBox message={error} />}
-      <button disabled={busy} type="submit">{busy ? "Saving…" : "Save changes"}</button>
+      <button disabled={busy} type="submit">
+        {busy ? "Saving…" : "Save changes"}
+      </button>
     </form>
   );
 }
@@ -149,16 +211,17 @@ function History({ repo, ws, id, revision }: PanelProps) {
   );
 }
 
-export function LeadDetail(props: PanelProps & { back: () => void }) {
-  const { repo, ws, id, revision, back } = props;
+export function LeadDetail(props: DetailProps) {
+  const { repo, ws, id, revision, back, setDirty } = props;
   const load = useCallback(() => repo.getLead(ws.id, id), [repo, ws.id, id]);
   const { data: lead, error, retry, loading } = useLoad(load, revision);
 
   return (
     <div className="stack">
       <Back onClick={back} />
-      {error ? <ErrorBox message={error} retry={retry} />
-        : lead === undefined ? <Loading label="Opening enquiry…" />
+      {error && <ErrorBox message={error} retry={retry} />}
+      {lead === undefined
+        ? !error && <Loading label="Opening enquiry…" />
         : lead === null ? <Empty>This enquiry is no longer available.</Empty>
         : <>
           <div className="row page-heading" aria-busy={loading}>
@@ -169,7 +232,7 @@ export function LeadDetail(props: PanelProps & { back: () => void }) {
                 {lead.optedOut && <Badge value="opted_out" />}
               </div>
               <p>{lead.details.vehicle || lead.details.property ||
-                lead.details.campaign || "General enquiry"}</p>
+                lead.details.campaign || lead.campaign || "General enquiry"}</p>
             </div>
             {loading && <Loading label="Refreshing…" />}
           </div>
@@ -177,12 +240,11 @@ export function LeadDetail(props: PanelProps & { back: () => void }) {
             <div className="stack">
               <Contact {...props} lead={lead} />
               <ProgressForm {...props} lead={lead}
-                key={JSON.stringify([lead.status, lead.lostReason, lead.nextAction,
-                  lead.email, lead.phone, lead.optedOut])} />
+                key={lead.id} setDirty={setDirty} />
               <History {...props} />
             </div>
             <div className="stack">
-              <Messages {...props} optedOut={lead.optedOut} />
+              <Messages {...props} lead={lead} leadLoading={loading || Boolean(error)} />
               <Schedule {...props} />
             </div>
           </div>

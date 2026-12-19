@@ -1,30 +1,61 @@
-import { useCallback, useState } from "react";
-import type { Message } from "../data/types.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Lead, Message } from "../data/types.ts";
 import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
 import type { PanelProps } from "./UI.tsx";
 
 const reasons = {
-  limit_reached: "Your enquiry allowance is used up. Upgrade or wait for the next allowance period. You can still capture enquiries.",
+  limit_reached: "Drafting allowance reached for new enquiries. You can still capture enquiries and redraft existing replies.",
   opted_out: "This contact has opted out. Replies are blocked.",
   no_address: "Add an email or phone first using Edit contact details, then save the lead.",
 };
 
 interface MessageProps extends PanelProps {
-  optedOut: boolean;
+  lead: Lead;
+  leadLoading: boolean;
+}
+
+interface CardProps extends MessageProps {
+  message: Message;
+  focusRequest: number;
+}
+
+function recipientFor(message: Message, lead: Lead): string | null {
+  switch (message.channel) {
+    case "email":
+      return lead.email?.trim() || null;
+    case "sms":
+      return lead.phone?.trim() || null;
+    case "manual":
+      return message.recipient?.trim() || lead.email?.trim() ||
+        lead.phone?.trim() || null;
+  }
+}
+
+function channelName(channel: Message["channel"]): string {
+  return channel === "sms" ? "SMS" : channel;
 }
 
 function MessageCard({
-  message, repo, ws, refresh, optedOut,
-}: MessageProps & { message: Message }) {
+  message, repo, ws, refresh, lead, leadLoading, focusRequest,
+}: CardProps) {
   const [body, setBody] = useState(message.body);
   const { busy, error, run } = useAction();
+  const card = useRef<HTMLElement>(null);
   const draft = message.status === "draft";
   const approved = message.status === "approved";
   const outbound = message.direction === "outbound";
   const changed = body !== message.body;
-  const editable = draft && outbound && !optedOut;
+  const editable = draft && outbound && !lead.optedOut;
+  const recipient = recipientFor(message, lead);
+  const channel = channelName(message.channel);
+
+  useEffect(() => {
+    if (focusRequest > 0) {
+      card.current?.focus();
+    }
+  }, [focusRequest]);
 
   function mutate(action: () => Promise<Message>, confirmation: string) {
     void run(async () => {
@@ -41,10 +72,15 @@ function MessageCard({
   }
 
   return (
-    <article className="message stack" aria-busy={busy}>
+    <article className="message stack" aria-busy={busy}
+      ref={card} tabIndex={-1}
+      aria-label={`${title(message.direction)} ${channel} ${message.status}`}>
       <div className="row">
         <div>
-          <strong>{title(message.channel)} · {title(message.direction)}</strong>
+          <strong>
+            {message.channel === "sms" ? "SMS" : title(message.channel)}
+            {" · "}{title(message.direction)}
+          </strong>
           <small className="block">{formatDate(message.createdAt, true)}</small>
         </div>
         <Badge value={message.status} />
@@ -52,16 +88,43 @@ function MessageCard({
 
       {draft && outbound && (
         <div className="notice">
-          Template draft. AI drafting isn't switched on yet.
+          Template draft. AI drafting and sending are currently unavailable.
+          {!lead.optedOut && (
+            <strong className="block">
+              {leadLoading
+                ? "Checking saved contact details…"
+                : !recipient
+                  ? `No recipient available for ${channel}. Update the contact details before approval.`
+                  : message.channel === "manual"
+                    ? <>Manual delivery to <bdi>{recipient}</bdi></>
+                    : <>Will be sent by {channel} to <bdi>{recipient}</bdi></>}
+            </strong>
+          )}
         </div>
       )}
 
-      {approved && (
+      {outbound && (approved || message.approvedBy || message.approvedAt) && (
         <div className="notice">
-          Approved. Sending isn't switched on yet, so nothing has been sent.
           <strong className="block">
-            Recipient · {message.recipient || "No recipient recorded"}
+            {message.approvedBy
+              ? message.approvedBy === repo.userId
+                ? "Approved by you"
+                : "Approved by a colleague"
+              : "Approval recorded"}
           </strong>
+          {message.approvedAt && (
+            <time className="block" dateTime={message.approvedAt}>
+              {formatDate(message.approvedAt, true)}
+            </time>
+          )}
+          <strong className="block">
+            Recipient · <bdi>{message.recipient || "No recipient recorded"}</bdi>
+          </strong>
+          {approved && (
+            <span className="block">
+              Sending isn't switched on yet, so nothing has been sent.
+            </span>
+          )}
         </div>
       )}
 
@@ -87,7 +150,9 @@ function MessageCard({
               )}>
               Save
             </button>
-            <button disabled={busy || changed || !body.trim()}
+            <button disabled={
+              busy || changed || !body.trim() || !recipient || leadLoading
+            }
               onClick={() => mutate(
                 () => repo.approveMessage(ws.id, message.id),
                 "Message approved. Nothing has been sent."
@@ -95,7 +160,7 @@ function MessageCard({
               Approve
             </button>
           </>}
-          {approved && !optedOut && (
+          {approved && !lead.optedOut && (
             <button className="ghost" disabled={busy}
               onClick={() => mutate(
                 () => repo.unapproveMessage(ws.id, message.id),
@@ -115,10 +180,14 @@ function MessageCard({
 }
 
 export function Messages(props: MessageProps) {
-  const { repo, ws, id, revision, refresh, optedOut } = props;
+  const { repo, ws, id, revision, refresh, lead, leadLoading } = props;
   const load = useCallback(() => repo.listMessages(ws.id, id), [repo, ws.id, id]);
   const { data, error, loading, retry } = useLoad(load, revision);
   const action = useAction();
+  const [target, setTarget] = useState<{ id: string; request: number }>({
+    id: "",
+    request: 0,
+  });
 
   function draft() {
     void action.run(async () => {
@@ -127,7 +196,14 @@ export function Messages(props: MessageProps) {
         action.setError(reasons[result.reason]);
         return;
       }
-      refresh("Template draft created");
+
+      setTarget(current => ({
+        id: result.message.id,
+        request: current.request + 1,
+      }));
+      refresh(result.reused
+        ? "Opened your existing draft"
+        : "Template draft created");
     });
   }
 
@@ -135,14 +211,16 @@ export function Messages(props: MessageProps) {
     <section className="panel stack" aria-busy={loading || action.busy}>
       <div className="row">
         <h2>Messages</h2>
-        <button disabled={action.busy || loading || optedOut} onClick={draft}>
+        <button disabled={action.busy || loading || lead.optedOut || leadLoading}
+          onClick={draft}>
           {action.busy ? "Preparing…" : "Draft a reply"}
         </button>
       </div>
-      {optedOut && <div className="notice danger">{reasons.opted_out}</div>}
+      {lead.optedOut && <div className="notice danger">{reasons.opted_out}</div>}
       {action.error && <ErrorBox message={action.error} />}
-      {error ? <ErrorBox message={error} retry={retry} />
-        : !data ? <Loading label="Loading messages…" />
+      {error && <ErrorBox message={error} retry={retry} />}
+      {!data
+        ? !error && <Loading label="Loading messages…" />
         : !data.length ? (
           <Empty>
             <strong>No messages yet</strong>
@@ -150,6 +228,7 @@ export function Messages(props: MessageProps) {
           </Empty>
         ) : data.map(message => (
           <MessageCard {...props} message={message}
+            focusRequest={target.id === message.id ? target.request : 0}
             key={`${message.id}-${message.contentVersion}-${message.status}`} />
         ))}
     </section>

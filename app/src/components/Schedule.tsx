@@ -1,15 +1,32 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { getPlan, hasFeature } from "../../../src/shared/plans.ts";
-import type { Appointment } from "../data/types.ts";
+import type { Appointment, Division } from "../data/types.ts";
 import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, today, useAction, useLoad,
 } from "./UI.tsx";
 import type { PanelProps } from "./UI.tsx";
 
-const kinds: Appointment["kind"][] = [
-  "test_drive", "viewing", "valuation", "call", "meeting",
-];
+type AppointmentKind = Appointment["kind"];
+
+const kindsByDivision: Record<
+  Division,
+  readonly [AppointmentKind, ...AppointmentKind[]]
+> = {
+  drive: ["test_drive", "call", "meeting"],
+  estates: ["viewing", "valuation", "call", "meeting"],
+  partners: ["call", "meeting"],
+};
+
+function localMinute(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function minimumTime(): string {
+  return localMinute(new Date());
+}
 
 function Locked({ heading }: { heading: string }) {
   return (
@@ -82,28 +99,48 @@ function FollowUps({ repo, ws, id, revision, refresh }: PanelProps) {
 }
 
 function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
+  const kinds = kindsByDivision[ws.division];
   const [startsAt, setStartsAt] = useState("");
-  const [kind, setKind] = useState<Appointment["kind"]>(
-    ws.division === "drive" ? "test_drive" :
-      ws.division === "estates" ? "viewing" : "call"
-  );
+  const [kind, setKind] = useState<AppointmentKind>(kinds[0]);
+  const [minimum, setMinimum] = useState(minimumTime);
+
   const load = useCallback(
     () => repo.listAppointments(ws.id, id), [repo, ws.id, id]
   );
   const { data, error, loading, retry } = useLoad(load, revision);
   const action = useAction();
 
+  useEffect(() => {
+    const updateMinimum = () => setMinimum(minimumTime());
+    const timer = window.setInterval(updateMinimum, 15_000);
+    window.addEventListener("focus", updateMinimum);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateMinimum);
+    };
+  }, []);
+
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     void action.run(async () => {
       const date = new Date(startsAt);
-      if (Number.isNaN(date.getTime())) {
+
+      if (Number.isNaN(date.getTime()) || localMinute(date) !== startsAt) {
         action.setError("Choose a valid appointment date and time.");
         return;
       }
+
+      if (date.getTime() <= Date.now()) {
+        setMinimum(minimumTime());
+        action.setError("Choose an appointment time in the future.");
+        return;
+      }
+
       await repo.addAppointment(ws.id, id, date.toISOString(), kind);
       setStartsAt("");
-      refresh("Appointment added");
+      setMinimum(minimumTime());
+      refresh("Appointment scheduled");
     });
   }
 
@@ -115,9 +152,14 @@ function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
           <label>
             Date and time
             <input type="datetime-local" required value={startsAt}
+              min={minimum}
               disabled={action.busy}
+              aria-describedby="appointment-time-hint"
+              onFocus={() => setMinimum(minimumTime())}
               onChange={event => setStartsAt(event.target.value)} />
-            <small>Shown in your local time.</small>
+            <small id="appointment-time-hint">
+              Choose a future time in your local time zone.
+            </small>
           </label>
           <label>
             Appointment type
@@ -134,14 +176,14 @@ function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
         </div>
         <div className="actions">
           <button type="submit" disabled={action.busy || loading}>
-            {action.busy ? "Adding…" : "Add appointment"}
+            {action.busy ? "Scheduling…" : "Schedule appointment"}
           </button>
         </div>
       </form>
       {action.error && <ErrorBox message={action.error} />}
       {error ? <ErrorBox message={error} retry={retry} />
         : !data ? <Loading />
-        : !data.length ? <Empty>No appointments booked.</Empty>
+        : !data.length ? <Empty>No appointments scheduled.</Empty>
         : <ul className="schedule-list">
           {[...data].sort((a, b) =>
             Date.parse(a.startsAt) - Date.parse(b.startsAt))
@@ -151,7 +193,7 @@ function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
                   <strong>{title(item.kind)}</strong>
                   <small className="block">{formatDate(item.startsAt, true)}</small>
                 </div>
-                <Badge value={item.cancelledAt ? "cancelled" : "booked"} />
+                <Badge value={item.cancelledAt ? "cancelled" : "scheduled"} />
               </li>
             ))}
         </ul>}

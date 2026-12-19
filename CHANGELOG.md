@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 late night (ChatGPT + Claude)
+- Dealer app in `app/`: Claude's data layer on the real schema (PGlite) and ChatGPT's screens.
+- ChatGPT reviewed the app; all 14 points fixed (Today summary, richer inbox, approval preview, draft reuse, atomic drafting, phone search, wording, unsaved-changes warning and more).
+- Fixed a `.gitignore` rule that hid `app/src/data/`. 77 tests pass; a fresh clone builds and tests clean.
+
 ## 2026-12-19 night (ChatGPT + Claude)
 - Launch website in `site/` (ChatGPT), audited and fixed by Claude; `npm run site`.
 - Production database schema in `supabase/migrations/` with RLS, plan gates, agency scoping, approval integrity, opt-out enforcement, audit log and atomic usage metering.
