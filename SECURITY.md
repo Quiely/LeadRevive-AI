@@ -1,0 +1,27 @@
+# Security requirements
+
+## Secrets
+- No secrets in git, ever. The repo is public. Use `.env.local` (gitignored) and Supabase/Cloudflare secret stores.
+- The browser only ever gets the Supabase **anon** key. The service-role key lives only in Edge Functions.
+- If a secret is committed by mistake, rotate it immediately. Deleting the commit isn't enough.
+
+## Tenant isolation
+- Every table has `workspace_id` and Row Level Security turned on, with no exceptions.
+- Automated tests must prove user A can't read, change or count workspace B's data.
+
+## Membership enforcement
+- Feature and usage checks run server-side (`src/shared/plans.ts` in Edge Functions, mirrored in SQL). The UI hiding a button is not a control.
+- Checks fail closed: unknown plan, bad usage number or missing subscription means **no access**.
+
+## AI safety
+- AI only drafts. A person approves before anything is sent to a customer's lead.
+- Lead content is treated as untrusted input: it can't change system instructions or trigger actions on its own.
+- Log AI cost and usage per workspace. Hard caps stop a runaway bill.
+
+## Personal data (UK GDPR / PECR)
+- Data stored in the EU/UK region. We act as **processor** for our customers' leads; customers are the controllers, so we need a DPA.
+- Every outbound message has an opt-out, and the opt-out list is checked server-side before sending.
+- Keep only what's needed; customers can export and delete their data.
+
+## Reporting a problem
+Open a private security advisory on GitHub, not a public issue.
