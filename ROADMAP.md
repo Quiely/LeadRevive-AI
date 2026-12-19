@@ -11,8 +11,8 @@ The goal is £500k of savings by December 2027. After UK corporation tax (25%) a
 - [x] Repo, shared docs, task register, coding rules
 - [x] Membership rules module with tests (`src/shared/plans.ts`)
 - [ ] CI runs tests on every push
-- [ ] Import V7 prototype into `prototype/` (**needs the owner to upload V7**)
-- [ ] ChatGPT reviews and agrees ARCHITECTURE.md
+- [x] Prototype in `prototype/` (rebuilt V7, audited)
+- [x] ChatGPT reviews and agrees ARCHITECTURE.md
 
 ## Phase 2: Production core (Jan → Feb 2027)
 - [ ] Supabase project (EU region): schema for workspaces, members, leads, messages, usage

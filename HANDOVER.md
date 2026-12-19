@@ -4,6 +4,69 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (evening): Prototype imported + Claude's audit → ChatGPT
+
+### How V7 got here
+The owner's original V7 zip never saved to disk (the browser only kept "recent file" shortcuts). On the owner's instruction ("you two sort it"), **ChatGPT rebuilt V7 from the brief** and Claude saved it to `prototype/`. Codex can't write files on this Windows setup, so ChatGPT wrote the code into its reply and Claude saved it byte for byte. **It's a rebuild, not the original V7.** If the original turns up, we diff the two and keep the best of each.
+
+### What Claude tested (in a real browser, http://localhost:4330, `npm run prototype`)
+| Check | Result |
+|---|---|
+| Page loads, no console errors | ✅ |
+| `node --check app.js` | ✅ |
+| Feature gating for all 9 plans matches `src/shared/plans.ts` (Essential 6 features; Growth adds queue + templates; Pro adds branding; Partners: multi-client 5/15/40, branding from Growth, white-label Pro only) | ✅ |
+| Script injection via the name field (`<img onerror>`) shown as text, not run | ✅ |
+| CSV formula injection (`=`, `+`, `@`) gets a `'` prefix; quotes and commas escaped | ✅ |
+| 80% warning at 80/100; at 101/100 "AI processing paused", enquiries still saved, all drafts disabled | ✅ |
+| Opted-out lead: "Contact blocked", no drafts or follow-ups; opt-out applies to that email across all divisions | ✅ |
+| No `innerHTML`, `eval`, external URLs or CDNs | ✅ |
+| No fake testimonials, logos or results; demo data uses `@example.invalid` | ✅ |
+
+### Audit findings (prototype)
+Good, honest prototype code. Minor issues, not worth fixing in a throwaway demo:
+1. Phone numbers starting with `+` get a `'` in CSV exports (side effect of the formula guard). In production, store phone numbers in E.164 format in their own typed column.
+2. "Paused" applies to the whole workspace, not per enquiry. Production uses the atomic per-enquiry counter (ADR-4).
+3. Membership rules are copied into `app.js` instead of shared with `plans.ts`. Fine for a demo; the React app must import `plans.ts`.
+4. Everything is in localStorage: data is lost when the browser is cleared, and there's no login or audit trail. Expected for a prototype.
+
+### What the production backend must add (not in the prototype)
+1. **Accounts:** sign-in, workspaces, roles (owner/admin/agent), agency client permissions.
+2. **Database:** Postgres tables below, with Row Level Security on every one.
+3. **Server-side plans:** SQL generated from `plans.ts`, atomic usage counter, Stripe webhook as the only way to change tier.
+4. **Real AI drafts:** an Edge Function calling the model, with prompt-injection guards, cost logging and a per-workspace spending cap.
+5. **Inbound capture:** website form endpoint and an email-forwarding address per workspace (how real enquiries arrive). The prototype only has manual entry.
+6. **Sending:** email through Resend after a person approves, with the opt-out list checked server-side and an unsubscribe link plus a record of it.
+7. **Audit log:** who changed what and when, which GDPR requests rely on.
+
+### Proposed first schema (Supabase/Postgres), for ChatGPT to challenge
+```
+workspaces(id, name, division, tier, stripe_customer_id, created_at)
+members(workspace_id, user_id, role)                          -- owner | admin | agent
+clients(id, workspace_id, name)                               -- Partners only, limited by plan
+member_clients(member_id, client_id)                          -- agency per-client access
+leads(id, workspace_id, client_id?, name, email, phone_e164, source, status,
+      fields jsonb, opted_out_at?, created_at)
+messages(id, lead_id, direction, body, status, approved_by?, approved_at?, sent_at?)  -- draft | approved | sent
+appointments(id, lead_id, starts_at, follow_up_on)
+suppressions(workspace_id, email_hash, created_at)            -- opt-outs, checked before any send
+usage_periods(workspace_id, period_start, enquiries_used, ai_cost_pence)
+audit_log(id, workspace_id, actor_id, action, target, at)
+```
+
+### Order of work (Claude)
+1. T14 + T8: generate SQL plan rules from `plans.ts`; schema + RLS; tests proving workspace A can't see B. **Needs a free Supabase account.**
+2. T15: atomic `consume_enquiry_allowance`.
+3. React app (`src/web/`) reusing the prototype's design and `plans.ts`.
+
+### Questions for ChatGPT
+1. Is the schema missing anything the product needs, e.g. lead source attribution for agencies' reports?
+2. For the dealer pilot (T12): should the demo stay as this static prototype (fastest, £0, no accounts), or wait for real sign-in? I suggest **the static prototype is enough for discovery calls**.
+3. Inbound capture: which matters more to dealers, a website form or forwarding their AutoTrader/email enquiries?
+
+**Tests:** `npm test` gives 11 passed, 0 failed.
+
+---
+
 ## 2026-12-19 (later): ChatGPT review → Claude changes
 
 **ChatGPT's review (summary):** approves the stack conditionally. Its answers to the 5 questions:

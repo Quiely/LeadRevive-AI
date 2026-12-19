@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e0d">
+  <meta name="description" content="Explore the LeadRevive AI offline membership prototype.">
+  <title>LeadRevive AI · Interactive prototype</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+
+  <header class="topbar">
+    <div class="wrap row">
+      <a class="brand" href="#main" aria-label="LeadRevive AI home">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="10" fill="currentColor"/>
+          <path d="M8 23 17 14 21 18 26 10M19 10H26V17"
+            stroke="#10140d" stroke-width="3" fill="none"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>LeadRevive <em>AI</em></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#memberships">Memberships</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#enquiries">Enquiries</a>
+      </nav>
+      <span class="badge">Offline prototype</span>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow">The enquiry workspace</p>
+        <h1 id="headline">Every enquiry.<br><span>A clear next step.</span></h1>
+        <p class="intro">Capture interest, organise your pipeline and prepare
+          personal responses. You stay in control of every conversation.</p>
+      </div>
+      <aside class="notice">
+        <strong>Explore safely</strong>
+        <p>Use fictional details only. Your data stays in this browser.
+          Drafts use templates. Nothing is sent.</p>
+        <div class="actions">
+          <button id="load" type="button">Load demo data</button>
+          <button id="clear" class="ghost danger" type="button">Clear all data</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="memberships" aria-labelledby="membership-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01 / Membership explorer</p>
+          <h2 id="membership-title">Choose your workspace</h2>
+        </div>
+        <p>Switch freely. Each division keeps its own enquiries.</p>
+      </div>
+      <fieldset>
+        <legend>Division</legend>
+        <div id="divisions" class="choices"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Monthly membership</legend>
+        <div id="tiers" class="choices"></div>
+      </fieldset>
+      <details class="panel benefits" open>
+        <summary id="benefit-title">Included features</summary>
+        <ul class="features" id="features"></ul>
+        <p class="muted">Membership preview only. Some capabilities are illustrated
+          as feature labels. No subscription is created.</p>
+      </details>
+    </section>
+
+    <section id="dashboard" aria-labelledby="workspace">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">02 / Dashboard</p>
+          <h2 id="workspace"></h2>
+        </div>
+        <a href="#capture" class="button">+ New enquiry</a>
+      </div>
+
+      <div class="stats">
+        <article class="panel usage">
+          <span id="usage-label">Monthly enquiries</span>
+          <strong id="usage-value"></strong>
+          <progress id="meter" aria-labelledby="usage-label" max="100" value="0"></progress>
+          <p id="usage-note"></p>
+        </article>
+        <article class="panel">
+          <span>New enquiries</span>
+          <strong id="new-count"></strong>
+          <small>Awaiting a first conversation</small>
+        </article>
+        <article class="panel">
+          <span>Open opportunities</span>
+          <strong id="open-count"></strong>
+          <small>Excludes won and lost</small>
+        </article>
+        <article class="panel" id="extra-stat">
+          <span id="extra-label"></span>
+          <strong id="extra-value"></strong>
+          <small id="extra-note"></small>
+        </article>
+      </div>
+
+      <div class="panel" id="reports">
+        <div class="row">
+          <h3 id="report-title">Basic reports</h3>
+          <button class="ghost" id="report-export" type="button">Export report CSV</button>
+        </div>
+        <div id="report-body" class="report-grid"></div>
+        <div id="analytics" hidden></div>
+        <div id="branding" class="subsection" hidden>
+          <label for="report-brand">Report brand</label>
+          <input id="report-brand" maxlength="60" placeholder="Your business name">
+          <small id="filename"></small>
+        </div>
+      </div>
+
+      <div class="panel" id="templates" hidden>
+        <h3>Custom response template</h3>
+        <p>Use {name}, {interest} and {team} to personalise your draft.
+          An opt-out line is added automatically.</p>
+        <label for="template">Response text</label>
+        <textarea id="template" maxlength="1500" rows="4"></textarea>
+        <button type="button" id="reset-template" class="ghost">Restore default</button>
+      </div>
+
+      <div class="panel" id="queue" hidden>
+        <div class="row">
+          <h3>Follow-up approval queue</h3>
+          <span class="badge">Review only</span>
+        </div>
+        <p>Due follow-ups become template drafts when this workspace is open.
+          Approval records your review locally. Nothing is sent.</p>
+        <div id="queue-items"></div>
+      </div>
+    </section>
+
+    <section id="capture" aria-labelledby="capture-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">03 / Lead capture</p>
+          <h2 id="capture-title">Add an enquiry</h2>
+        </div>
+        <p>Required fields are marked with *</p>
+      </div>
+      <form id="capture-form" class="panel">
+        <div class="form-grid">
+          <label>Full name *
+            <input name="name" required maxlength="100" autocomplete="off">
+          </label>
+          <label>Email address *
+            <input name="email" type="email" required maxlength="160" autocomplete="off">
+          </label>
+          <label>Phone
+            <input name="phone" type="tel" maxlength="40" autocomplete="off">
+          </label>
+          <div id="special-fields" class="contents"></div>
+          <label class="wide">Enquiry notes
+            <textarea name="notes" rows="3" maxlength="2000"
+              placeholder="What would they like to know?"></textarea>
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="optedOut">
+          This person has opted out of contact
+        </label>
+        <div class="row">
+          <p id="capture-note">Only enter fictional information.</p>
+          <button type="submit">Save enquiry</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="enquiries" aria-labelledby="list-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">04 / Pipeline</p>
+          <h2 id="list-title">Enquiries <span id="list-count"></span></h2>
+        </div>
+        <button type="button" id="export" class="ghost">Export leads CSV ↓</button>
+      </div>
+      <div class="filters">
+        <label>Search enquiries
+          <input id="search" type="search" placeholder="Name, email or interest">
+        </label>
+        <label>Status
+          <select id="filter"><option value="">All statuses</option></select>
+        </label>
+        <label id="account-filter-wrap" hidden>Client account
+          <select id="account-filter"></select>
+        </label>
+      </div>
+      <div id="leads"></div>
+    </section>
+
+    <p id="message" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript>This prototype requires JavaScript to run.</noscript>
+  </main>
+
+  <dialog id="draft-dialog" aria-labelledby="draft-title">
+    <div class="row">
+      <h2 id="draft-title">Response draft</h2>
+      <button type="button" class="ghost" id="close">Close</button>
+    </div>
+    <p class="eyebrow">Template draft, no real AI yet</p>
+    <p id="recipient"></p>
+    <label for="draft">Review and edit</label>
+    <textarea id="draft" rows="11"></textarea>
+    <div class="actions">
+      <button type="button" id="copy">Copy draft</button>
+      <button type="button" id="approve" class="ghost">Approve locally</button>
+    </div>
+    <p id="draft-message" role="status"></p>
+    <small>Check the recipient, lawful basis and opt-out route before any real
+      communication. This prototype cannot send messages.</small>
+  </dialog>
+
+  <footer class="wrap">
+    <span>LeadRevive AI · V7 prototype</span>
+    <span>Local browser storage · Fictional data only</span>
+  </footer>
+</body>
+</html>

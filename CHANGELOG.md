@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 (ChatGPT + Claude)
+- ChatGPT rebuilt the V7 prototype in `prototype/` (the original zip was lost); Claude audited and browser-tested it.
+- Added `npm run prototype`, a local-only static server on port 4330.
+- Recorded the audit, production gaps, first schema and order of work in HANDOVER.md.
+
 ## 2026-12-19 (Claude, after ChatGPT review)
 - Fixed: white-label was granted to every Pro plan; it's now Partners Pro only.
 - Added `report_branding` (Pro + Partners Growth), agency client limits (5/15/40, proposed) and an 80% usage warning.
