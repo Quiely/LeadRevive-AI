@@ -1,0 +1,51 @@
+// The one interface the screens use. Every call runs as the signed-in user, so the database's
+// security rules (RLS, plan gates, approval integrity) apply. Two implementations:
+//   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
+//   - a Supabase implementation, added when the hosted project exists (same interface).
+import type {
+  Appointment, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, Usage, WorkspaceSummary,
+} from "./types.ts";
+
+export interface Repo {
+  readonly mode: "local" | "supabase";
+  readonly userId: string;
+
+  listWorkspaces(): Promise<WorkspaceSummary[]>;
+
+  listLeads(workspaceId: string, opts?: { status?: Lead["status"]; search?: string }): Promise<Lead[]>;
+  getLead(workspaceId: string, leadId: string): Promise<Lead | null>;
+  createLead(workspaceId: string, input: LeadInput): Promise<Lead>;
+  updateLead(workspaceId: string, leadId: string, patch: LeadPatch): Promise<Lead>;
+  /** Records an opt-out: flags the lead, suppresses its email/phone, cancels pending messages. */
+  optOut(workspaceId: string, leadId: string): Promise<void>;
+  history(workspaceId: string, leadId: string): Promise<HistoryEntry[]>;
+
+  listMessages(workspaceId: string, leadId: string): Promise<Message[]>;
+  /** Prepares a reply draft (template for now; AI later) and counts the enquiry against the allowance. */
+  draftReply(workspaceId: string, leadId: string): Promise<DraftResult>;
+  updateDraft(workspaceId: string, messageId: string, body: string): Promise<Message>;
+  approveMessage(workspaceId: string, messageId: string): Promise<Message>;
+  /** Back to draft (removes the approval). */
+  unapproveMessage(workspaceId: string, messageId: string): Promise<Message>;
+  cancelMessage(workspaceId: string, messageId: string): Promise<Message>;
+
+  listTasks(workspaceId: string, leadId?: string): Promise<Task[]>;
+  addFollowUp(workspaceId: string, leadId: string, dueOn: string): Promise<Task>;
+  completeTask(workspaceId: string, taskId: string): Promise<Task>;
+  listAppointments(workspaceId: string, leadId?: string): Promise<Appointment[]>;
+  addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment>;
+
+  usage(workspaceId: string): Promise<Usage>;
+}
+
+export type RepoErrorKind = "forbidden" | "plan" | "not_found" | "invalid" | "opted_out" | "unknown";
+
+/** Friendly error the screens can show as-is. */
+export class RepoError extends Error {
+  readonly kind: RepoErrorKind;
+  constructor(kind: RepoErrorKind, message: string) {
+    super(message);
+    this.kind = kind;
+    this.name = "RepoError";
+  }
+}

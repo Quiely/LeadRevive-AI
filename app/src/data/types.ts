@@ -1,0 +1,116 @@
+// Shapes the app works with. Mirrors supabase/migrations (snake_case there, camelCase here).
+import type { Division, Tier } from "../../../src/shared/plans.ts";
+export type { Division, Tier };
+
+export type Role = "owner" | "admin" | "agent";
+export type LeadStatus = "new" | "contacted" | "qualified" | "appointment" | "won" | "lost";
+export type MessageStatus = "draft" | "approved" | "sent" | "failed" | "cancelled";
+export type Channel = "email" | "sms" | "manual";
+
+export const LEAD_STATUSES: readonly LeadStatus[] = ["new", "contacted", "qualified", "appointment", "won", "lost"];
+
+export interface DemoUser {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  division: Division;
+  tier: Tier;
+  role: Role;
+}
+
+export interface Lead {
+  id: string;
+  workspaceId: string;
+  clientId: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  source: string;
+  campaign: string | null;
+  status: LeadStatus;
+  stockRef: string | null;
+  nextAction: string | null;
+  lostReason: string | null;
+  /** Division-specific fields, e.g. { vehicle, budget, partExchange, finance } for Drive. */
+  details: Record<string, string>;
+  optedOut: boolean;
+  receivedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadInput {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  source?: string;
+  campaign?: string | null;
+  stockRef?: string | null;
+  nextAction?: string | null;
+  details?: Record<string, string>;
+}
+
+export interface LeadPatch {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  status?: LeadStatus;
+  lostReason?: string | null;
+  nextAction?: string | null;
+  stockRef?: string | null;
+  details?: Record<string, string>;
+}
+
+export interface Message {
+  id: string;
+  leadId: string;
+  direction: "inbound" | "outbound";
+  channel: Channel;
+  recipient: string | null;
+  body: string;
+  status: MessageStatus;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  sentAt: string | null;
+  contentVersion: number;
+  createdAt: string;
+}
+
+export interface Task {
+  id: string;
+  leadId: string;
+  dueOn: string;
+  state: "pending" | "approved" | "done" | "cancelled";
+}
+
+export interface Appointment {
+  id: string;
+  leadId: string;
+  kind: "test_drive" | "viewing" | "valuation" | "call" | "meeting";
+  startsAt: string;
+  cancelledAt: string | null;
+}
+
+export interface HistoryEntry {
+  fromStatus: LeadStatus | null;
+  toStatus: LeadStatus;
+  changedAt: string;
+}
+
+export interface Usage {
+  periodStart: string;
+  used: number;
+  limit: number;
+  remaining: number;
+  /** true from 80% of the allowance */
+  warn: boolean;
+}
+
+export type DraftResult =
+  | { ok: true; message: Message }
+  | { ok: false; reason: "limit_reached" | "opted_out" | "no_address" };

@@ -7,7 +7,7 @@ dist/
 .DS_Store
 Thumbs.db
 supabase/.temp/
-# Never commit real customer or lead data
-data/
+# Never commit real customer or lead data (top-level data/ only; app/src/data is code)
+/data/
 *.leads.csv
 .review/
