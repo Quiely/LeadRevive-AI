@@ -1,0 +1,31 @@
+# Supabase project
+
+| | |
+|---|---|
+| Project ref | `hogsgwkwatvseqyfzzrw` |
+| API URL | `https://hogsgwkwatvseqyfzzrw.supabase.co` |
+| Region | Central EU (Frankfurt), `eu-central-1` (UK GDPR: the EU is adequate for UK transfers) |
+| Plan | Free (£0). Pauses after 7 days without activity; restore it from the dashboard |
+| Postgres | 17.12 |
+| Owner | Quiely (the owner's own Supabase account, organisation "leadrevive") |
+| Publishable key | `sb_publishable_3bzdDkGEeKbORyFNlcpgkg_8hXzMDay` (**public by design**: it ships to every browser and only has the rights RLS allows) |
+| Secret key | Never in this repo, chat or app. The owner's dashboard only |
+
+## How the schema was applied (2026-12-19)
+Windows **Smart App Control** blocks the Supabase CLI binary on the owner's PC ("An Application Control policy has blocked this file"). We did **not** turn that protection off. Instead:
+1. Pre-check in the SQL Editor: Postgres 17.12, 0 public tables, `auth.uid()` present.
+2. Applied `20261219000001_schema.sql` + `20261219000002_plans_data.sql` **from commit `f134fd2`** (fetched from GitHub, so exactly the tested files) in **one transaction** in the SQL Editor. Result: "Success".
+3. Verified that the live database matches the tested local copy **exactly**: 17 tables, 0 without RLS, 31 policies, 25 triggers, 9 plans, 107 plan features, 0 anon grants, 0 TRUNCATE/TRIGGER/REFERENCES grants to `authenticated`, users can't call `consume_enquiry_allowance`.
+4. Attacked it from outside with the publishable key (anonymous): all 12 attempts were refused with HTTP 401 / 42501 (reading leads, workspaces, members, plans, messages, suppressions, audit_log and usage_periods; creating a workspace or lead; calling `consume_enquiry_allowance` or `is_member`).
+
+Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is empty. **Future migrations:** apply each new file the same way (SQL Editor, one transaction, from a tested commit), then record it in the table below.
+
+| Migration | Applied | How |
+|---|---|---|
+| 20261219000001_schema.sql | 2026-12-19 | SQL Editor, commit f134fd2 |
+| 20261219000002_plans_data.sql | 2026-12-19 | SQL Editor, commit f134fd2 |
+
+## Still to do
+- **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).
+- **Email:** Supabase's built-in email sender only delivers to the team's own addresses and is rate-limited. That's fine for testing; real dealers need custom SMTP (e.g. Resend, free tier, the owner's account).
+- **Keep-alive:** before pilots, either upgrade (owner decision, costs money) or make sure the project is used weekly so it doesn't pause.

@@ -26,6 +26,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T9 | Dealer app (`app/`) | ChatGPT + Claude | done | Runs the real schema locally; ChatGPT reviewed it and every item is fixed. `npm run app` |
 | T24 | Paste an enquiry email → lead | ChatGPT + Claude | done | Parser matches all 10 fictional samples; duplicate-safe import |
 | T25 | Automatic forwarding address per workspace (same parser in an Edge Function) | Claude | todo | Needs an inbound email service account (free tier) |
+| T26 | Create the Supabase project and apply the schema | Owner + Claude | done | Ref `hogsgwkwatvseqyfzzrw` (Frankfurt, free). Live database verified identical to the tested one; 12/12 outside attacks refused. See `docs/supabase.md` |
 | T23 | Supabase `Repo` implementation + real sign-in (magic link) | Claude | todo | Needs a free Supabase project, which needs the owner's sign-up |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |
 | T11 | Draft privacy notice, DPA template, PECR checklist | ChatGPT | todo | Not legal advice. Owner may want a solicitor before launch |

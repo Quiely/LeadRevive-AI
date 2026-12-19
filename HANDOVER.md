@@ -4,6 +4,14 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-19 (overnight): Supabase is live (T26)
+
+The owner created the free Supabase project (ref `hogsgwkwatvseqyfzzrw`, Frankfurt). Windows Smart App Control blocks the Supabase CLI, and we left that protection on, so Claude applied the tested migrations through the dashboard SQL Editor in one transaction, from the exact commit. The live database matches the tested PGlite copy on every count (17 tables, all with RLS, 31 policies, 25 triggers, 9 plans / 107 features, no anon or risky grants). Claude also attacked it with the public key: 12/12 attempts refused. Details and the procedure for future migrations: [docs/supabase.md](docs/supabase.md).
+
+**Next (T23):** magic-link sign-in, a SECURITY DEFINER "create my workspace" function and a "draft reply" function (so the browser needs no secret key), then a Supabase `Repo` implementation behind the same interface the screens already use.
+
+---
+
 ## 2026-12-19 (overnight): Paste an enquiry email → lead (T24)
 
 The first inbound channel we agreed (forwarded enquiry emails), working locally with no account.
