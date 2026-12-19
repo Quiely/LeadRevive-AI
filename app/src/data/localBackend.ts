@@ -1,8 +1,9 @@
 // Browser-only: opens the local demo database (persisted in IndexedDB) with the real migrations.
 import { PGlite } from "@electric-sql/pglite";
 import { initLocalDatabase, LocalRepo, DEMO_USERS } from "./localRepo.ts";
-import type { Repo } from "./repo.ts";
-import type { DemoUser } from "./types.ts";
+import type { LocalBackend } from "./backend.ts";
+
+export type { Backend } from "./backend.ts";
 
 const DATA_DIR = "idb://leadrevive-local-v1";
 const migrationFiles = import.meta.glob("../../../supabase/migrations/*.sql", {
@@ -10,15 +11,7 @@ const migrationFiles = import.meta.glob("../../../supabase/migrations/*.sql", {
 }) as Record<string, string>;
 const migrations = Object.keys(migrationFiles).sort().map((k) => migrationFiles[k]);
 
-export interface Backend {
-  readonly mode: "local";
-  readonly demoUsers: readonly DemoUser[];
-  signIn(userId: string): Repo;
-  /** Wipes this browser's demo data and reloads the page. */
-  resetDemo(): Promise<void>;
-}
-
-export async function openLocalBackend(): Promise<Backend> {
+export async function openLocalBackend(): Promise<LocalBackend> {
   const db = await PGlite.create(DATA_DIR);
   await initLocalDatabase(db, migrations);
   return {

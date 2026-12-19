@@ -227,6 +227,38 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "Bad Date", receivedAt: "not a date" }), "invalid", /date/);
   });
 
+  test("first-time setup: a new user creates their business and becomes its owner (max 3)", async () => {
+    const newcomer = new LocalRepo(ctx.db, "e0000000-0000-4000-8000-000000000001");
+    assert.deepEqual(await newcomer.listWorkspaces(), []);
+    const ws = await newcomer.createWorkspace("  New Motors  ", "drive");
+    assert.deepEqual([ws.name, ws.division, ws.tier, ws.role], ["New Motors", "drive", "essential", "owner"]);
+    const lead = await newcomer.createLead(ws.id, { name: "First Customer", email: "first@example.invalid" });
+    assert.equal((await newcomer.listLeads(ws.id)).length, 1);
+    assert.equal((await ctx.agent.listLeads(ws.id)).length, 0, "other users can't see it");
+    assert.ok((await newcomer.draftReply(ws.id, lead.id)).ok);
+    await rejectsWith(newcomer.createWorkspace("   ", "drive"), "invalid", /business name/);
+    await newcomer.createWorkspace("Second", "estates");
+    await newcomer.createWorkspace("Third", "partners");
+    await rejectsWith(newcomer.createWorkspace("Fourth", "drive"), "invalid", /up to 3/);
+  });
+
+  test("the app functions refuse callers who aren't members", async () => {
+    const stranger = new LocalRepo(ctx.db, "e0000000-0000-4000-8000-0000000000ff");
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Quinn" });
+    await rejectsWith(stranger.draftReply(ctx.drive.id, lead.id), "not_found");
+    await rejectsWith(stranger.optOut(ctx.drive.id, lead.id), "not_found");
+    await rejectsWith(stranger.usage(ctx.drive.id), "forbidden");
+    assert.deepEqual(await stranger.today(ctx.drive.id),
+      { newEnquiries: 0, overdueFollowUps: 0, followUpsDueToday: 0, appointmentsToday: 0 });
+    // Calling draft_reply directly with someone else's lead is refused too.
+    await assert.rejects(ctx.db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claim.sub', $1, true)", ["e0000000-0000-4000-8000-0000000000ff"]);
+      await tx.exec("set local role authenticated");
+      await tx.query("select draft_reply($1, $2, 'hi')", [ctx.drive.id, lead.id]);
+    }), /couldn't be found/);
+    assert.equal((await ctx.owner.getLead(ctx.drive.id, lead.id))!.optedOut, false);
+  });
+
   test("leads without a contact can't be drafted", async () => {
     const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Walk In" });
     assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "no_address" });

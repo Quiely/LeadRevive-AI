@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Backend } from "./data/localBackend.ts";
+import type { Backend, CloudBackend, LocalBackend } from "./data/backend.ts";
 import type { Repo } from "./data/repo.ts";
 import type { WorkspaceSummary } from "./data/types.ts";
 import { getPlan } from "../../src/shared/plans.ts";
@@ -7,13 +7,14 @@ import { Inbox } from "./components/Inbox.tsx";
 import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
+import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
-  Brand, ErrorBox, Loading, errorText, useLoad,
+  Brand, ErrorBox, Loading, errorText, useAction, useLoad,
 } from "./components/UI.tsx";
 
 const SESSION_KEY = "leadrevive.demo.user";
 
-function rememberedUser(backend: Backend): Repo | null {
+function rememberedUser(backend: LocalBackend): Repo | null {
   try {
     const id = sessionStorage.getItem(SESSION_KEY);
     if (id && backend.demoUsers.some(user => user.id === id)) {
@@ -26,7 +27,7 @@ function rememberedUser(backend: Backend): Repo | null {
 }
 
 function SignIn({ backend, onSignIn }: {
-  backend: Backend;
+  backend: LocalBackend;
   onSignIn: (repo: Repo) => void;
 }) {
   const [error, setError] = useState("");
@@ -212,17 +213,50 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
   );
 }
 
-function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
+interface ShellProps {
+  repo: Repo;
+  signOut: () => void | Promise<void>;
+  cloud?: CloudBackend;
+}
+
+function Shell({ repo, signOut, cloud }: ShellProps) {
   const load = useCallback(() => repo.listWorkspaces(), [repo]);
   const { data, error, retry } = useLoad(load);
   const [selected, setSelected] = useState("");
+  const [created, setCreated] = useState<WorkspaceSummary | null>(null);
   const [dirty, setDirty] = useState(false);
-  const ws = data?.find(item => item.id === selected) ?? data?.[0];
+  const logout = useAction();
+
+  const loadEmail = useCallback(
+    () => cloud ? cloud.currentEmail() : Promise.resolve(null),
+    [cloud]
+  );
+  const email = useLoad(loadEmail);
+
+  const workspaces = created && !data?.some(item => item.id === created.id)
+    ? [...(data ?? []), created]
+    : data;
+
+  const ws = workspaces?.find(item => item.id === selected)
+    ?? workspaces?.[0];
 
   function canLeave() {
     return !dirty || window.confirm(
       "You have unsaved changes to this lead. Discard them and leave?"
     );
+  }
+
+  function handleSignOut() {
+    if (!canLeave()) return;
+
+    if (!cloud) {
+      void signOut();
+      return;
+    }
+
+    void logout.run(async () => {
+      await signOut();
+    });
   }
 
   useEffect(() => {
@@ -237,10 +271,31 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  useEffect(() => {
+    if (!cloud || !ws) return;
+    document.getElementById("screen")?.focus();
+  }, [cloud, ws?.id]);
+
+  if (cloud && data && !error && !ws) {
+    return (
+      <BusinessSetup
+        repo={repo}
+        email={email.data ?? null}
+        onCreated={workspace => {
+          setCreated(workspace);
+          setSelected(workspace.id);
+        }}
+        onSignOut={handleSignOut}
+        signingOut={logout.busy}
+        signOutError={logout.error}
+      />
+    );
+  }
+
   return (
     <>
       <a className="skip" href="#screen">Skip to content</a>
-      <header className="topbar">
+      <header className={`topbar${cloud ? " auth-topbar" : ""}`}>
         <div className="wrap row">
           <Brand />
           <div className="toolbar">
@@ -254,7 +309,7 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
                     setDirty(false);
                     setSelected(next);
                   }}>
-                  {data?.map(item => {
+                  {workspaces?.map(item => {
                     const plan = getPlan(item.division, item.tier);
                     return (
                       <option value={item.id} key={item.id}>
@@ -265,17 +320,38 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
                 </select>
               </label>
             )}
-            <button className="ghost" onClick={() => {
-              if (canLeave()) signOut();
-            }}>Sign out</button>
+            {cloud && email.data && (
+              <span className="auth-account">
+                <span className="sr-only">Signed in as </span>
+                {email.data}
+              </span>
+            )}
+            <button className="ghost" disabled={logout.busy}
+              onClick={handleSignOut}>
+              {logout.busy ? "Signing out…" : "Sign out"}
+            </button>
           </div>
         </div>
       </header>
       <div className="wrap">
-        <div className="demo-line">
-          <span className="dot" aria-hidden="true" />
-          Local demo: fictional data, stored only in this browser
-        </div>
+        {cloud ? (
+          <div className="demo-line auth-pilot" role="note">
+            <span className="dot" aria-hidden="true" />
+            <span>
+              Early access: please use test enquiries only for now.
+              Real customer data comes later.
+            </span>
+          </div>
+        ) : (
+          <div className="demo-line">
+            <span className="dot" aria-hidden="true" />
+            Local demo: fictional data, stored only in this browser
+          </div>
+        )}
+        {cloud && email.error && (
+          <ErrorBox message={email.error} retry={email.retry} />
+        )}
+        {logout.error && <ErrorBox message={logout.error} />}
         {error ? <ErrorBox message={error} retry={retry} />
           : !data ? <Loading label="Loading workspaces…" />
           : !ws ? <main id="screen" className="empty">
@@ -288,7 +364,7 @@ function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
   );
 }
 
-export default function App({ backend }: { backend: Backend }) {
+function LocalApp({ backend }: { backend: LocalBackend }) {
   const [repo, setRepo] = useState<Repo | null>(() => rememberedUser(backend));
 
   function signOut() {
@@ -303,4 +379,97 @@ export default function App({ backend }: { backend: Backend }) {
   return repo
     ? <Shell repo={repo} signOut={signOut} />
     : <SignIn backend={backend} onSignIn={setRepo} />;
+}
+
+function CloudApp({ backend }: { backend: CloudBackend }) {
+  const [repo, setRepo] = useState<Repo | null | undefined>(undefined);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let authChanged = false;
+    let unsubscribe: (() => void) | undefined;
+
+    function updateSession(next: Repo | null) {
+      if (!active) return;
+      setError("");
+      setRepo(previous => {
+        if (previous && next && previous.userId === next.userId) {
+          return previous;
+        }
+        return next;
+      });
+    }
+
+    async function checkSession() {
+      try {
+        unsubscribe = backend.onAuthChange(next => {
+          authChanged = true;
+          updateSession(next);
+        });
+
+        const current = await backend.currentRepo();
+
+        // A newer auth event takes precedence over the initial lookup.
+        if (!authChanged) updateSession(current);
+      } catch (err) {
+        if (active && !authChanged) setError(errorText(err));
+      }
+    }
+
+    void checkSession();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [backend, attempt]);
+
+  if (error) {
+    return (
+      <main className="signin auth-page">
+        <Brand />
+        <section className="panel stack auth-panel">
+          <h1>We couldn't check your sign-in</h1>
+          <ErrorBox message={error} retry={() => {
+            setError("");
+            setRepo(undefined);
+            setAttempt(value => value + 1);
+          }} />
+        </section>
+      </main>
+    );
+  }
+
+  if (repo === undefined) {
+    return (
+      <main className="signin auth-page">
+        <Brand />
+        <Loading label="Checking your sign-in…" />
+      </main>
+    );
+  }
+
+  if (!repo) return <CloudSignIn backend={backend} />;
+
+  const signedInRepo = repo;
+
+  async function signOut() {
+    await backend.signOut();
+
+    // Also handle backends where the signed-out event arrives later.
+    setRepo(current => current === signedInRepo ? null : current);
+  }
+
+  return (
+    <Shell key={repo.userId} repo={repo}
+      cloud={backend} signOut={signOut} />
+  );
+}
+
+export default function App({ backend }: { backend: Backend }) {
+  return backend.mode === "local"
+    ? <LocalApp backend={backend} />
+    : <CloudApp backend={backend} />;
 }

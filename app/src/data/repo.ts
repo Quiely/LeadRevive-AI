@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -12,6 +12,11 @@ export interface Repo {
   readonly userId: string;
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;
+  /**
+   * Creates a business on the Essential plan with the signed-in user as owner (first-time setup).
+   * Limited to 3 owned workspaces per user.
+   */
+  createWorkspace(name: string, division: Division): Promise<WorkspaceSummary>;
 
   /** search matches name, email, phone (any UK/international format), stock ref and details. */
   listLeads(workspaceId: string, opts?: { status?: Lead["status"]; search?: string }): Promise<Lead[]>;

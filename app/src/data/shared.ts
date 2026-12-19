@@ -1,0 +1,184 @@
+// Shared by the local (PGlite) and Supabase repos: row mapping, friendly errors and input tidying.
+import { RepoError } from "./repo.ts";
+import type {
+  Appointment, Division, DraftResult, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage, WorkspaceSummary,
+} from "./types.ts";
+
+export type Row = Record<string, unknown>;
+
+export const str = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v));
+export const strOrNull = (v: unknown): string | null => (v === null || v === undefined ? null : str(v));
+
+export function toLead(r: Row): Lead {
+  return {
+    id: str(r.id), workspaceId: str(r.workspace_id), clientId: strOrNull(r.client_id), name: str(r.name),
+    email: strOrNull(r.email), phone: strOrNull(r.phone_e164), source: str(r.source), campaign: strOrNull(r.campaign),
+    status: r.status as Lead["status"], stockRef: strOrNull(r.stock_ref), nextAction: strOrNull(r.next_action),
+    lostReason: strOrNull(r.lost_reason), details: (r.details ?? {}) as Record<string, string>,
+    optedOut: r.opted_out_at !== null && r.opted_out_at !== undefined, nextFollowUpOn: strOrNull(r.next_follow_up),
+    receivedAt: str(r.received_at), createdAt: str(r.created_at), updatedAt: str(r.updated_at),
+  };
+}
+
+export function toMessage(r: Row): Message {
+  return {
+    id: str(r.id), leadId: str(r.lead_id), direction: r.direction as Message["direction"],
+    channel: r.channel as Message["channel"], recipient: strOrNull(r.recipient), body: str(r.body),
+    status: r.status as Message["status"], approvedBy: strOrNull(r.approved_by), approvedAt: strOrNull(r.approved_at),
+    sentAt: strOrNull(r.sent_at), contentVersion: Number(r.content_version), createdAt: str(r.created_at),
+  };
+}
+
+/** due_on arrives as text from Supabase, and as `due_on_text` from the local queries (avoids time-zone shifts). */
+export const toTask = (r: Row): Task => ({
+  id: str(r.id), leadId: str(r.lead_id), dueOn: str(r.due_on_text ?? r.due_on).slice(0, 10), state: r.state as Task["state"],
+});
+
+export const toAppointment = (r: Row): Appointment => ({
+  id: str(r.id), leadId: str(r.lead_id), kind: r.kind as Appointment["kind"], startsAt: str(r.starts_at),
+  cancelledAt: strOrNull(r.cancelled_at),
+});
+
+export const toWorkspace = (r: Row): WorkspaceSummary => ({
+  id: str(r.id), name: str(r.name), division: r.division as Division, tier: r.tier as WorkspaceSummary["tier"],
+  role: r.role as WorkspaceSummary["role"],
+});
+
+/** From public.workspace_usage(). */
+export function usageFrom(json: Row | null): Usage {
+  if (!json) throw new RepoError("forbidden", "You don't have access to this workspace.");
+  const limit = Number(json.limit);
+  const used = Number(json.used);
+  return { periodStart: str(json.period_start), used, limit, remaining: Math.max(limit - used, 0), warn: used >= limit * 0.8 };
+}
+
+/** From public.today_summary(). */
+export function todayFrom(json: Row): TodaySummary {
+  return {
+    newEnquiries: Number(json.new_enquiries), overdueFollowUps: Number(json.overdue),
+    followUpsDueToday: Number(json.due_today), appointmentsToday: Number(json.appointments_today),
+  };
+}
+
+/** From public.draft_reply(); the caller loads the message by id. */
+export function draftOutcome(json: Row): { ok: true; messageId: string; reused: boolean } | Extract<DraftResult, { ok: false }> {
+  if (json.ok === true) return { ok: true, messageId: str(json.message_id), reused: json.reused === true };
+  return { ok: false, reason: json.reason as "limit_reached" | "opted_out" | "no_address" };
+}
+
+/** Our own RAISE messages are written for people; pass those through as-is. */
+const OWN_MESSAGE_RE = /^(?:please |only |you |your |a workspace|records cannot|this person|this lead|that lead|the lead|message status|a (?:sent|draft|approved|cancelled|failed) message|client limit|this plan|appointments)/i;
+
+/**
+ * Turns Postgres/PostgREST errors into messages a dealer can understand.
+ * Works with PGlite errors (Error with .code) and supabase-js errors ({ message, code }).
+ */
+export function friendly(error: unknown): RepoError {
+  if (error instanceof RepoError) return error;
+  const e = (error ?? {}) as { message?: unknown; code?: unknown };
+  const message = String(e.message ?? error ?? "").replace(/^error:\s*/i, "").trim();
+  const code = String(e.code ?? "");
+  if (/opted out/i.test(message)) return new RepoError("opted_out", "This person has opted out, so nothing can be sent to them.");
+  if (/leads_external_ref_uidx/.test(message) || (code === "23505" && /external_ref/.test(message))) {
+    return new RepoError("duplicate", "This enquiry has already been imported (same source and reference).");
+  }
+  if (/row-level security/i.test(message)) {
+    return new RepoError("plan", "That isn't available to you: your plan doesn't include it, or you don't have access.");
+  }
+  if (code === "P0002" || /couldn.t be found/i.test(message)) {
+    return new RepoError("not_found", OWN_MESSAGE_RE.test(message) ? message : "That couldn't be found.");
+  }
+  if (code === "42501" || /permission denied|insufficient/i.test(message)) {
+    return new RepoError("forbidden", OWN_MESSAGE_RE.test(message) ? message : "You don't have permission to do that.");
+  }
+  if (/leads_email_check/.test(message)) return new RepoError("invalid", "That email address doesn't look right.");
+  if (/leads_phone_e164_check/.test(message)) {
+    return new RepoError("invalid", "That phone number doesn't look right. UK numbers like 07700 900123 are fine; other countries start with +.");
+  }
+  if (/lost_reason|leads_check/.test(message)) return new RepoError("invalid", "Please give a reason when marking a lead as lost.");
+  if (OWN_MESSAGE_RE.test(message)) return new RepoError("invalid", message);
+  if (/^(?:23|22)/.test(code) || /check constraint|violates|invalid input/i.test(message)) {
+    return new RepoError("invalid", "Some of those details aren't valid. Please check and try again.");
+  }
+  if (/failed to fetch|network|timeout/i.test(message)) {
+    return new RepoError("unknown", "Couldn't reach LeadRevive. Check your connection and try again.");
+  }
+  return new RepoError("unknown", "Something went wrong. Please try again.");
+}
+
+export function blank(value: string | null | undefined): string | null {
+  const v = value?.trim();
+  return v ? v : null;
+}
+
+/**
+ * Accepts the ways UK users type numbers ("07700 900123", "+44 (0)7700-900123", "0044 7700…")
+ * and returns E.164 ("+447700900123"). Anything else is returned tidied, for the database to judge.
+ */
+export function normalisePhone(value: string | null | undefined): string | null {
+  const raw = blank(value);
+  if (!raw) return null;
+  let digits = raw.replace(/\(0\)/g, "").replace(/[\s\-().]/g, "");
+  if (digits.startsWith("00")) digits = "+" + digits.slice(2);
+  if (/^0\d{9,10}$/.test(digits)) digits = "+44" + digits.slice(1);
+  if (/^44\d{9,10}$/.test(digits)) digits = "+" + digits;
+  return digits;
+}
+
+/** Validates/normalises the received time of an imported enquiry (never in the future). */
+export function receivedAtOrNull(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const t = Date.parse(value);
+  if (Number.isNaN(t)) throw new RepoError("invalid", "The enquiry date isn't a valid date.");
+  return new Date(Math.min(t, Date.now())).toISOString();
+}
+
+/** Search text safe for both SQL ILIKE and PostgREST filters; plus a phone needle if it looks like a number. */
+export function searchTerms(search: string | undefined): { text: string | null; phone: string | null; matchesNothing: boolean } {
+  const raw = search?.trim() ?? "";
+  const text = raw.replace(/[%_*,()"\\]/g, " ").replace(/\s+/g, " ").trim() || null;
+  const phone = /^[\d\s+()\-.]{4,}$/.test(raw) ? normalisePhone(raw)?.replace(/^\+?/, "") ?? null : null;
+  // Someone searched only for symbols (e.g. "%"): that matches no lead rather than every lead.
+  return { text, phone, matchesNothing: raw.length > 0 && !text && !phone };
+}
+
+/** Database columns for a new lead, validated and tidied. */
+export function leadInsertRow(workspaceId: string, input: LeadInput): Row {
+  const name = input.name?.trim();
+  if (!name) throw new RepoError("invalid", "Please enter the customer's name.");
+  return {
+    workspace_id: workspaceId, name, email: blank(input.email), phone_e164: normalisePhone(input.phone),
+    source: input.source?.trim() || "manual", campaign: blank(input.campaign), stock_ref: blank(input.stockRef),
+    next_action: blank(input.nextAction), details: input.details ?? {}, external_ref: blank(input.externalRef),
+    received_at: receivedAtOrNull(input.receivedAt),
+  };
+}
+
+/** Database columns to update for a lead patch, validated and tidied. */
+export function leadPatchColumns(patch: LeadPatch): Row {
+  const columns: Row = {};
+  if (patch.name !== undefined) {
+    if (!patch.name.trim()) throw new RepoError("invalid", "Please enter the customer's name.");
+    columns.name = patch.name.trim();
+  }
+  if (patch.email !== undefined) columns.email = blank(patch.email);
+  if (patch.phone !== undefined) columns.phone_e164 = normalisePhone(patch.phone);
+  if (patch.status !== undefined) columns.status = patch.status;
+  if (patch.lostReason !== undefined) columns.lost_reason = blank(patch.lostReason);
+  if (patch.nextAction !== undefined) columns.next_action = blank(patch.nextAction);
+  if (patch.stockRef !== undefined) columns.stock_ref = blank(patch.stockRef);
+  if (patch.details !== undefined) columns.details = patch.details;
+  return columns;
+}
+
+export function validateAppointment(startsAt: string): string {
+  const t = Date.parse(startsAt);
+  if (Number.isNaN(t)) throw new RepoError("invalid", "Please choose a date and time.");
+  if (t < Date.now() - 60_000) throw new RepoError("invalid", "Appointments need to be in the future.");
+  return new Date(t).toISOString();
+}
+
+export function validateFollowUp(dueOn: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) throw new RepoError("invalid", "Please choose a date.");
+  return dueOn;
+}
