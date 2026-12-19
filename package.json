@@ -11,9 +11,21 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "prototype": "node scripts/serve-prototype.mjs",
     "site": "node scripts/serve-site.mjs",
-    "gen:plans-sql": "node scripts/gen-plans-sql.ts"
+    "gen:plans-sql": "node scripts/gen-plans-sql.ts",
+    "app": "vite --config app/vite.config.ts",
+    "app:build": "vite build --config app/vite.config.ts",
+    "typecheck": "tsc -p app/tsconfig.json"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3"
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

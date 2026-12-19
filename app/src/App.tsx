@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Backend } from "./data/localBackend.ts";
+import type { Repo } from "./data/repo.ts";
+import type { WorkspaceSummary } from "./data/types.ts";
+import { getPlan } from "../../src/shared/plans.ts";
+import { Inbox } from "./components/Inbox.tsx";
+import { NewLead } from "./components/NewLead.tsx";
+import { LeadDetail } from "./components/LeadDetail.tsx";
+import {
+  Brand, ErrorBox, Loading, errorText, useLoad,
+} from "./components/UI.tsx";
+
+const SESSION_KEY = "leadrevive.demo.user";
+
+function rememberedUser(backend: Backend): Repo | null {
+  try {
+    const id = sessionStorage.getItem(SESSION_KEY);
+    if (id && backend.demoUsers.some(user => user.id === id)) {
+      return backend.signIn(id);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function SignIn({ backend, onSignIn }: {
+  backend: Backend;
+  onSignIn: (repo: Repo) => void;
+}) {
+  const [error, setError] = useState("");
+  const [resetting, setResetting] = useState(false);
+
+  function choose(id: string) {
+    try {
+      const repo = backend.signIn(id);
+      try {
+        sessionStorage.setItem(SESSION_KEY, id);
+      } catch {
+        // The demo remains usable when browser storage is restricted.
+      }
+      onSignIn(repo);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function reset() {
+    if (!window.confirm(
+      "Reset all demo workspaces in this browser? Your demo changes will be permanently deleted."
+    )) return;
+
+    setResetting(true);
+    setError("");
+    try {
+      await backend.resetDemo();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  return (
+    <main className="signin">
+      <Brand />
+      <section className="panel stack">
+        <div>
+          <p className="eyebrow">Dealer workspace</p>
+          <h1>Welcome back</h1>
+          <p>Choose a demo user to explore their workspace.</p>
+        </div>
+        <div className="notice">
+          Local demo: fictional data, stored only in this browser
+        </div>
+        {error && <ErrorBox message={error} />}
+        {backend.demoUsers.map(user => (
+          <button className="user-choice" key={user.id}
+            disabled={resetting} onClick={() => choose(user.id)}>
+            <span className="avatar" aria-hidden="true">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span>
+              <strong>{user.name}</strong>
+              <small>{user.description}</small>
+            </span>
+            <span className="arrow" aria-hidden="true">→</span>
+          </button>
+        ))}
+        {!backend.demoUsers.length && <p>No demo users are available.</p>}
+        <div className="divider row">
+          <small>Use fictional enquiries only.</small>
+          <button className="ghost" disabled={resetting}
+            onClick={() => void reset()}>
+            {resetting ? "Resetting…" : "Reset demo data"}
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Meter({ repo, id, revision }: {
+  repo: Repo;
+  id: string;
+  revision: number;
+}) {
+  const load = useCallback(() => repo.usage(id), [repo, id]);
+  const { data, error, retry } = useLoad(load, revision);
+
+  if (error) return <ErrorBox message={error} retry={retry} />;
+  if (!data) return <Loading label="Loading usage…" />;
+
+  return (
+    <div className={`meter ${data.warn ? "warning" : ""} ${
+      data.remaining === 0 ? "paused" : ""
+    }`}>
+      <div className="row">
+        <small>Monthly enquiries</small>
+        <strong>{data.used} / {data.limit}</strong>
+      </div>
+      <progress aria-label="Monthly enquiry allowance used"
+        value={Math.min(data.used, data.limit)} max={data.limit} />
+      {data.remaining === 0
+        ? <small>AI drafting paused for new enquiries</small>
+        : data.warn && <small>{data.remaining} enquiries remaining</small>}
+    </div>
+  );
+}
+
+type Screen = { page: "inbox" } | { page: "new" } |
+  { page: "lead"; id: string };
+
+function Workspace({ repo, ws }: { repo: Repo; ws: WorkspaceSummary }) {
+  const [screen, setScreen] = useState<Screen>({ page: "inbox" });
+  const [revision, setRevision] = useState(0);
+  const [toast, setToast] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+
+  function refresh(message: string) {
+    setRevision(value => value + 1);
+    setToast(message);
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast, revision]);
+
+  function navigate(next: Screen) {
+    setScreen(next);
+    window.requestAnimationFrame(() => {
+      document.getElementById("screen")?.focus();
+    });
+  }
+
+  const back = () => navigate({ page: "inbox" });
+  const open = (id: string) => navigate({ page: "lead", id });
+
+  return (
+    <>
+      <div className="workspace-strip row">
+        <div>
+          <p className="eyebrow">{ws.division} workspace</p>
+          <strong>{ws.name}</strong>
+        </div>
+        <Meter repo={repo} id={ws.id} revision={revision} />
+      </div>
+      <main id="screen" tabIndex={-1}>
+        {screen.page === "inbox" && (
+          <Inbox repo={repo} ws={ws} open={open}
+            create={() => navigate({ page: "new" })}
+            search={search} setSearch={setSearch}
+            status={status} setStatus={setStatus} />
+        )}
+        {screen.page === "new" && (
+          <NewLead repo={repo} ws={ws} back={back}
+            created={id => {
+              refresh("Enquiry created");
+              open(id);
+            }} />
+        )}
+        {screen.page === "lead" && (
+          <LeadDetail key={screen.id} repo={repo} ws={ws}
+            id={screen.id} back={back} revision={revision}
+            refresh={refresh} />
+        )}
+      </main>
+      <div className="toast" role="status" aria-live="polite"
+        aria-atomic="true">{toast}</div>
+    </>
+  );
+}
+
+function Shell({ repo, signOut }: { repo: Repo; signOut: () => void }) {
+  const load = useCallback(() => repo.listWorkspaces(), [repo]);
+  const { data, error, retry } = useLoad(load);
+  const [selected, setSelected] = useState("");
+  const ws = data?.find(item => item.id === selected) ?? data?.[0];
+
+  return (
+    <>
+      <a className="skip" href="#screen">Skip to content</a>
+      <header className="topbar">
+        <div className="wrap row">
+          <Brand />
+          <div className="toolbar">
+            {ws && (
+              <label className="switcher">
+                <span className="sr-only">Workspace and role</span>
+                <select value={ws.id}
+                  onChange={event => setSelected(event.target.value)}>
+                  {data?.map(item => {
+                    const plan = getPlan(item.division, item.tier);
+                    return (
+                      <option value={item.id} key={item.id}>
+                        {item.name} · {plan.name.replace("LeadRevive ", "")} · {item.role}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            )}
+            <button className="ghost" onClick={signOut}>Sign out</button>
+          </div>
+        </div>
+      </header>
+      <div className="wrap">
+        <div className="demo-line">
+          <span className="dot" aria-hidden="true" />
+          Local demo: fictional data, stored only in this browser
+        </div>
+        {error ? <ErrorBox message={error} retry={retry} />
+          : !data ? <Loading label="Loading workspaces…" />
+          : !ws ? <main id="screen" className="empty">
+            No workspaces are available for this user.
+          </main>
+          : <Workspace key={ws.id} repo={repo} ws={ws} />}
+      </div>
+    </>
+  );
+}
+
+export default function App({ backend }: { backend: Backend }) {
+  const [repo, setRepo] = useState<Repo | null>(() => rememberedUser(backend));
+
+  function signOut() {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // Signing out in memory still works.
+    }
+    setRepo(null);
+  }
+
+  return repo
+    ? <Shell repo={repo} signOut={signOut} />
+    : <SignIn backend={backend} onSignIn={setRepo} />;
+}

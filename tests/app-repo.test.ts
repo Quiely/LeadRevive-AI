@@ -1,0 +1,160 @@
+import { describe, test, before } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { DEMO_USERS, LocalRepo, initLocalDatabase, normalisePhone } from "../app/src/data/localRepo.ts";
+import { RepoError } from "../app/src/data/repo.ts";
+import { OPT_OUT_LINE } from "../app/src/data/drafts.ts";
+
+const dir = fileURLToPath(new URL("../supabase/migrations/", import.meta.url));
+const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(dir + f, "utf8"));
+const [OWNER, AGENT] = DEMO_USERS.map((u) => u.id);
+
+async function setup() {
+  const db = new PGlite();
+  await initLocalDatabase(db, migrations);
+  const owner = new LocalRepo(db, OWNER);
+  const agent = new LocalRepo(db, AGENT);
+  const workspaces = await owner.listWorkspaces();
+  const drive = workspaces.find((w) => w.division === "drive")!;
+  const estates = workspaces.find((w) => w.division === "estates")!;
+  return { db, owner, agent, drive, estates };
+}
+
+async function rejectsWith(promise: Promise<unknown>, kind: RepoError["kind"], text?: RegExp) {
+  try {
+    await promise;
+  } catch (error) {
+    assert.ok(error instanceof RepoError, `expected a RepoError, got ${String(error)}`);
+    assert.equal(error.kind, kind, error.message);
+    if (text) assert.match(error.message, text);
+    return;
+  }
+  assert.fail("expected the call to fail");
+}
+
+describe("local data layer (real schema + RLS in PGlite)", () => {
+  let ctx: Awaited<ReturnType<typeof setup>>;
+  before(async () => { ctx = await setup(); });
+
+  test("init is idempotent and seeds the demo", async () => {
+    await initLocalDatabase(ctx.db, migrations);
+    assert.deepEqual((await ctx.owner.listWorkspaces()).map((w) => `${w.name}:${w.tier}:${w.role}`),
+      ["Demo Prestige Cars:growth:owner", "Example Estates:essential:owner"]);
+    assert.deepEqual((await ctx.agent.listWorkspaces()).map((w) => `${w.name}:${w.role}`), ["Demo Prestige Cars:agent"]);
+  });
+
+  test("lists, searches and filters leads; agents can't see other workspaces", async () => {
+    assert.equal((await ctx.owner.listLeads(ctx.drive.id)).length, 6);
+    assert.deepEqual((await ctx.owner.listLeads(ctx.drive.id, { search: "casey" })).map((l) => l.name), ["Casey Sample"]);
+    assert.deepEqual((await ctx.owner.listLeads(ctx.drive.id, { search: "DEMO-087" })).map((l) => l.name), ["Morgan Fiction"]);
+    assert.equal((await ctx.owner.listLeads(ctx.drive.id, { status: "new" })).length, 2);
+    assert.equal((await ctx.owner.listLeads(ctx.drive.id, { search: "%" })).length, 0, "wildcards are escaped");
+    assert.equal((await ctx.agent.listLeads(ctx.estates.id)).length, 0);
+  });
+
+  test("creates leads with friendly validation errors", async () => {
+    const lead = await ctx.agent.createLead(ctx.drive.id, {
+      name: "  New Buyer ", email: "buyer@example.invalid", details: { vehicle: "Demo Saloon" },
+    });
+    assert.equal(lead.name, "New Buyer");
+    assert.equal(lead.status, "new");
+    await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "x", email: "not-an-email" }), "invalid", /email/);
+    await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "x", phone: "12345" }), "invalid", /phone number/);
+    const uk = await ctx.agent.createLead(ctx.drive.id, { name: "UK Number", phone: "07700 900123" });
+    assert.equal(uk.phone, "+447700900123", "UK-style numbers are converted");
+    await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "  " }), "invalid", /name/);
+    await rejectsWith(ctx.agent.createLead(ctx.estates.id, { name: "sneaky" }), "plan");
+  });
+
+  test("status changes need a reason when lost, and are recorded", async () => {
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Quinn" });
+    await rejectsWith(ctx.agent.updateLead(ctx.drive.id, lead.id, { status: "lost" }), "invalid", /reason/);
+    await ctx.agent.updateLead(ctx.drive.id, lead.id, { status: "contacted" });
+    const updated = await ctx.agent.updateLead(ctx.drive.id, lead.id, { status: "lost", lostReason: "Changed their mind" });
+    assert.equal(updated.status, "lost");
+    assert.deepEqual((await ctx.agent.history(ctx.drive.id, lead.id)).map((h) => h.toStatus), ["new", "contacted", "lost"]);
+  });
+
+  test("draft → approve flow: template draft, counted once, approval bound to the address", async () => {
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Jordan" });
+    const before = await ctx.owner.usage(ctx.drive.id);
+    const first = await ctx.agent.draftReply(ctx.drive.id, lead.id);
+    assert.ok(first.ok);
+    assert.match(first.message.body, /^Hi Jordan,/);
+    assert.match(first.message.body, /Demo GT Coupé/);
+    assert.ok(first.message.body.endsWith(OPT_OUT_LINE));
+    const again = await ctx.agent.draftReply(ctx.drive.id, lead.id);
+    assert.ok(again.ok);
+    assert.equal((await ctx.owner.usage(ctx.drive.id)).used, before.used + 1, "redrafting the same enquiry isn't counted twice");
+
+    const edited = await ctx.agent.updateDraft(ctx.drive.id, first.message.id, "Hi Jordan, the car is available. " + OPT_OUT_LINE);
+    assert.equal(edited.contentVersion, 2);
+    const approved = await ctx.agent.approveMessage(ctx.drive.id, first.message.id);
+    assert.equal(approved.status, "approved");
+    assert.equal(approved.approvedBy, AGENT);
+    assert.equal(approved.recipient, lead.email);
+    const back = await ctx.agent.updateDraft(ctx.drive.id, first.message.id, "Changed after approval");
+    assert.equal(back.status, "draft", "editing voids the approval");
+    const cancelled = await ctx.agent.cancelMessage(ctx.drive.id, again.message.id);
+    assert.equal(cancelled.status, "cancelled");
+    await rejectsWith(ctx.agent.approveMessage(ctx.drive.id, again.message.id), "not_found");
+  });
+
+  test("opting out cancels pending messages and blocks new drafts and approvals", async () => {
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Riley" });
+    const draft = await ctx.agent.draftReply(ctx.drive.id, lead.id);
+    assert.ok(draft.ok);
+    await ctx.agent.optOut(ctx.drive.id, lead.id);
+    assert.equal((await ctx.agent.getLead(ctx.drive.id, lead.id))!.optedOut, true);
+    assert.deepEqual((await ctx.agent.listMessages(ctx.drive.id, lead.id)).map((m) => m.status), ["cancelled"]);
+    assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "opted_out" });
+    await rejectsWith(ctx.agent.updateLead(ctx.drive.id, lead.id, { status: "new" }).then(() =>
+      ctx.db.query("update leads set opted_out_at = null where id = $1", [lead.id])).then(() =>
+      ctx.agent.draftReply(ctx.drive.id, lead.id)).then((r) => {
+      if (!r.ok) throw new Error("draft refused");
+      return ctx.agent.approveMessage(ctx.drive.id, r.message.id);
+    }), "opted_out");
+  });
+
+  test("Growth can schedule follow-ups and appointments; Essential can't", async () => {
+    const [lead] = await ctx.owner.listLeads(ctx.drive.id, { search: "Casey" });
+    const task = await ctx.agent.addFollowUp(ctx.drive.id, lead.id, "2027-01-05");
+    assert.equal(task.dueOn, "2027-01-05");
+    assert.equal((await ctx.agent.completeTask(ctx.drive.id, task.id)).state, "done");
+    const appt = await ctx.agent.addAppointment(ctx.drive.id, lead.id, "2027-01-06T11:00", "test_drive");
+    assert.equal(appt.kind, "test_drive");
+    assert.ok((await ctx.agent.listAppointments(ctx.drive.id)).length >= 2);
+
+    const [estatesLead] = await ctx.owner.listLeads(ctx.estates.id);
+    await rejectsWith(ctx.owner.addFollowUp(ctx.estates.id, estatesLead.id, "2027-01-05"), "plan");
+    await rejectsWith(ctx.owner.addAppointment(ctx.estates.id, estatesLead.id, "2027-01-06T11:00", "viewing"), "plan");
+  });
+
+  test("at the allowance, new enquiries can't be drafted but existing ones can", async () => {
+    const [estatesLead] = await ctx.owner.listLeads(ctx.estates.id);
+    assert.ok((await ctx.owner.draftReply(ctx.estates.id, estatesLead.id)).ok);
+    const usage = await ctx.owner.usage(ctx.estates.id);
+    await ctx.db.query("update usage_periods set enquiries_used = 100 where workspace_id = $1", [ctx.estates.id]);
+    const fresh = await ctx.owner.createLead(ctx.estates.id, { name: "Late Lead", email: "late@example.invalid" });
+    assert.deepEqual(await ctx.owner.draftReply(ctx.estates.id, fresh.id), { ok: false, reason: "limit_reached" });
+    assert.ok((await ctx.owner.draftReply(ctx.estates.id, estatesLead.id)).ok, "already-counted enquiry still works");
+    const full = await ctx.owner.usage(ctx.estates.id);
+    assert.deepEqual([full.used, full.limit, full.remaining, full.warn], [100, 100, 0, true]);
+    assert.match(usage.periodStart, /^\d{4}-\d{2}-01$/);
+  });
+
+  test("leads without a contact can't be drafted", async () => {
+    const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Walk In" });
+    assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "no_address" });
+  });
+});
+
+test("normalisePhone accepts the ways UK users type numbers", () => {
+  const cases: Array<[string | null, string | null]> = [
+    ["07700 900123", "+447700900123"], ["+44 (0)7700-900123", "+447700900123"], ["0044 7700 900123", "+447700900123"],
+    ["447700900123", "+447700900123"], ["+33 1 23 45 67 89", "+33123456789"], ["  ", null], [null, null], ["12345", "12345"],
+  ];
+  for (const [input, expected] of cases) assert.equal(normalisePhone(input), expected, String(input));
+});
