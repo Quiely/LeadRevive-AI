@@ -31,6 +31,13 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 - Redirect URLs: `http://localhost:4332/**`
 - Sign-in method: email magic link (passwordless, implicit flow: the link works in any browser on the same device). The link redirects to localhost, so it must be opened on the PC running the app until the app is published. The built-in sender only delivers to the project team's addresses and is rate-limited to **2 emails per hour (locked)**, so real dealers need custom SMTP first (T27).
 
+## Email sending (2026-12-19)
+- **Custom SMTP: the owner's Gmail.** Host `smtp.gmail.com`, port 465, user and sender `wgwwells1@gmail.com`, sender name "LeadRevive AI". The password is a **Google app password** ("Supabase LeadRevive"), which needs 2-Step Verification on. The owner created and pasted it; it's not stored anywhere else.
+- With custom SMTP the auth email limit is **30/hour** (editable).
+- Templates with the 6-digit code: [email-templates.md](email-templates.md).
+- **Before dealer pilots:** move to a proper sender on our own domain (Resend; Gmail is meant for personal mail, and Supabase warns that deliverability may suffer). The Resend account exists (wells.warrenhmrc1@gmail.com), and both LeadRevive keys in it were deleted (one was screenshotted). Resend's own "Onboarding" key remains.
+- To revoke Gmail sending: myaccount.google.com/apppasswords → remove "Supabase LeadRevive".
+
 ## Still to do
 - **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).
 - **Email:** Supabase's built-in email sender only delivers to the team's own addresses and is rate-limited. That's fine for testing; real dealers need custom SMTP (e.g. Resend, free tier, the owner's account).
