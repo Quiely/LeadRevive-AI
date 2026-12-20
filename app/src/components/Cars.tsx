@@ -118,7 +118,7 @@ function CarGroup({ car, people, focused, initiallyOpen, open }: {
           {car.stockRef && <small>Stock ref {car.stockRef}</small>}
         </div>
       )}
-      {car.matchedBy === "name" && (
+      {car.matchedBy === "name" && people.length > 1 && (
         <small className="block car-match">
           Matches by name only. Check these enquiries are for the same car.
         </small>
