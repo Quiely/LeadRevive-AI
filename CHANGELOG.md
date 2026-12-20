@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 (ChatGPT + Claude)
+- Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
+- "Needs attention" queue, contact log, "I've sent it" and appointment outcomes (ChatGPT's spec, Claude's build). 122 tests pass.
+
 ## 2026-12-19 overnight (ChatGPT + Claude)
 - Paste a forwarded enquiry email to create a lead: Claude's parser (`src/shared/inbound.ts`) and ChatGPT's review-and-create screen.
 - Leads keep the source reference and original received time; duplicate imports are refused with a clear message. 94 tests pass.
