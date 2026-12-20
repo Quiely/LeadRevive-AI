@@ -38,6 +38,11 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 - **Before dealer pilots:** move to a proper sender on our own domain (Resend; Gmail is meant for personal mail, and Supabase warns that deliverability may suffer). The Resend account exists (wells.warrenhmrc1@gmail.com), and both LeadRevive keys in it were deleted (one was screenshotted). Resend's own "Onboarding" key remains.
 - To revoke Gmail sending: myaccount.google.com/apppasswords → remove "Supabase LeadRevive".
 
+## Domain (2026-12-20)
+- **leadrevive.uk**, registered by the owner at **Cloudflare Registrar** ($5.30/yr at cost; auto-renews at $5.30). Registrant type: UK Individual (no company yet; transfer it to a Ltd later if one is formed). Expires 2027-12-20. Cloudflare nameservers; transfer lock on. Verified with the Nominet RDAP and the Cloudflare dashboard.
+- Name check: leadrevive.com and leadrevive.co.uk are owned by others, and a US business "Lead Revive" (useleadrevive.com) serves estate-agent brokerages. No UK trademark for "LeadRevive" was found in a web search. **Before spending on branding, search the UK IPO register and consider filing.**
+- Next: a `hello@leadrevive.uk` sender (Resend domain verification through Cloudflare DNS), then publish the site and app on Cloudflare Pages (e.g. `leadrevive.uk` and `app.leadrevive.uk`), then point Supabase's Site URL and redirect URLs at the app.
+
 ## Still to do
 - **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).
 - **Email:** Supabase's built-in email sender only delivers to the team's own addresses and is rate-limited. That's fine for testing; real dealers need custom SMTP (e.g. Resend, free tier, the owner's account).
