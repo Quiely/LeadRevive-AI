@@ -1,0 +1,127 @@
+// Checks the public marketing site (site/) against the app's single source of truth and the launch checklist.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { PLANS, DIVISIONS, TIERS, type Feature } from "../src/shared/plans.ts";
+
+const SITE = join(import.meta.dirname, "..", "site");
+const read = (f: string): string => readFileSync(join(SITE, f), "utf8");
+const pages = readdirSync(SITE).filter((f) => f.endsWith(".html"));
+const index = read("index.html");
+
+const LABELS: Record<string, Feature> = {
+  "Enquiry dashboard": "enquiry_dashboard",
+  "Lead capture": "lead_capture",
+  "AI response drafts": "ai_response_drafts",
+  "Lead status tracking": "lead_status_tracking",
+  "Basic reports": "basic_reports",
+  "CSV export": "csv_export",
+  "Lead prioritisation": "lead_prioritisation",
+  "Automated follow-ups": "automated_followups",
+  "Appointment scheduling": "appointment_scheduling",
+  "Advanced reports": "advanced_reports",
+  "Custom templates": "custom_templates",
+  "Advanced AI workflows": "advanced_ai_workflows",
+  "Custom automation": "custom_automation",
+  "Premium integrations": "premium_integrations",
+  "Advanced analytics": "advanced_analytics",
+  "Priority support": "priority_support",
+  "Report branding": "report_branding",
+  "Multi-client management": "multi_client",
+  "Full white-label with a custom domain and no LeadRevive branding": "white_label",
+};
+
+const CADENCE = { monthly: "Monthly", fortnightly: "Fortnightly", weekly: "Weekly" } as const;
+
+test("the site shows exactly the nine memberships, matching src/shared/plans.ts", () => {
+  let shown = 0;
+  for (const division of DIVISIONS) {
+    const group = index.match(new RegExp(`<div class="plan-group" id="${division}-plans">([\\s\\S]*?)\\n      </div>\\n`))?.[1];
+    assert.ok(group, `missing plan group for ${division}`);
+    const cards = [...group.matchAll(/<article class="panel plan">([\s\S]*?)<\/article>/g)].map((m) => m[1]!);
+    assert.equal(cards.length, 3, `${division} should show 3 plans`);
+    const inherited = new Set<Feature>();
+    TIERS.forEach((tier, i) => {
+      const plan = PLANS.find((p) => p.division === division && p.tier === tier)!;
+      const card = cards[i]!;
+      const where = `${division} ${tier}`;
+      assert.match(card, new RegExp(`<h4>${tier[0]!.toUpperCase()}${tier.slice(1)}</h4>`), where);
+      assert.ok(card.includes(`£${plan.pricePencePerMonth / 100}<small>/month</small>`), `${where} price`);
+      assert.ok(card.includes(`${plan.enquiriesPerMonth} enquiries per month`), `${where} allowance`);
+      assert.ok(card.includes(`${CADENCE[plan.reviewCadence]} performance report`), `${where} report cadence`);
+      if (plan.clientLimit === null) assert.ok(!card.includes("client accounts"), `${where} shows no client limit`);
+      else assert.ok(card.includes(`Up to ${plan.clientLimit} client accounts`), `${where} client limit`);
+      for (const li of card.matchAll(/<li>([^<]+)<\/li>/g)) {
+        const feature = LABELS[li[1]!];
+        assert.ok(feature, `${where}: unknown feature label "${li[1]}"`);
+        inherited.add(feature);
+      }
+      assert.deepEqual([...inherited].sort(), [...plan.features].sort(), `${where} features`);
+      shown++;
+    });
+  }
+  assert.equal(shown, PLANS.length);
+  assert.equal(PLANS.length, 9);
+});
+
+test("every internal link and anchor resolves", () => {
+  for (const page of pages) {
+    const html = read(page);
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+      if (/^(https?:|mailto:)/.test(href!)) continue;
+      if (href!.startsWith("#")) assert.ok(ids.has(href!.slice(1)), `${page}: broken anchor ${href}`);
+      else assert.ok(existsSync(join(SITE, href!.split("#")[0]!)), `${page}: missing file ${href}`);
+    }
+    for (const [, src] of html.matchAll(/src="([^":]+)"/g)) assert.ok(existsSync(join(SITE, src!)), `${page}: missing ${src}`);
+  }
+});
+
+test("external links point only at our own domains or the ICO", () => {
+  for (const page of pages) {
+    for (const [, href] of read(page).matchAll(/href="(https?:[^"]+)"/g)) {
+      assert.match(href!, /^https:\/\/(leadrevive\.uk|app\.leadrevive\.uk|ico\.org\.uk)\//, `${page}: ${href}`);
+    }
+  }
+});
+
+test("contact details use the business address, not a personal inbox", () => {
+  for (const page of pages) {
+    const html = read(page);
+    assert.ok(!/gmail\.com/i.test(html), `${page} still shows a Gmail address`);
+    assert.ok(html.includes("hello@leadrevive.uk"), `${page} should show hello@leadrevive.uk`);
+  }
+});
+
+test("each page has search and social-sharing metadata", () => {
+  for (const page of pages) {
+    const html = read(page);
+    for (const needle of [
+      '<meta name="description"',
+      '<link rel="canonical" href="https://leadrevive.uk/',
+      '<meta property="og:title"',
+      '<meta property="og:description"',
+      '<meta property="og:url" content="https://leadrevive.uk/',
+      '<meta property="og:image" content="https://leadrevive.uk/og-image.png"',
+      '<meta name="twitter:card" content="summary_large_image"',
+      '<link rel="icon"',
+    ]) assert.ok(html.includes(needle), `${page} is missing ${needle}`);
+  }
+  for (const f of ["robots.txt", "sitemap.xml", "og-image.png", "favicon.svg"]) assert.ok(existsSync(join(SITE, f)), `missing ${f}`);
+  assert.match(read("robots.txt"), /Sitemap: https:\/\/leadrevive\.uk\/sitemap\.xml/);
+});
+
+test("no secrets in anything that gets published", () => {
+  const roots = [SITE, join(import.meta.dirname, "..", "app")];
+  // Real key shapes only (the sb_publishable_ key in app/src/config.ts is public by design).
+  const secret = /(sb_secret_|eyJhbGciOi[A-Za-z0-9_-]{10,}\.eyJ|re_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|postgres(ql)?:\/\/[^\s"']*:[^\s"'@]+@)/;
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.name === "node_modules" ? [] : e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+    );
+  for (const file of roots.flatMap(walk)) {
+    if (!/\.(html|css|js|ts|tsx|json|txt|xml|svg)$|_headers$/.test(file)) continue;
+    assert.ok(!secret.test(readFileSync(file, "utf8")), `possible secret in ${file}`);
+  }
+});
