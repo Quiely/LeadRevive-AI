@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { LEAD_STATUSES } from "../data/types.ts";
 import type { Lead, LeadStatus } from "../data/types.ts";
 import { ContactLog } from "./ContactLog.tsx";
+import { CustomerData } from "./CustomerData.tsx";
 import { Messages } from "./Messages.tsx";
 import { Schedule } from "./Schedule.tsx";
 import { VehicleCard } from "./VehicleCard.tsx";
@@ -14,6 +15,7 @@ import type { PanelProps } from "./UI.tsx";
 interface DetailProps extends PanelProps {
   back: () => void;
   openCar: (key: string) => void;
+  deleted: () => void;
   setDirty: (dirty: boolean) => void;
 }
 
@@ -263,6 +265,7 @@ export function LeadDetail(props: DetailProps) {
               <ProgressForm {...props} lead={lead}
                 key={lead.id} setDirty={setProgressDirty} />
               <History {...props} />
+              <CustomerData {...props} lead={lead} key={`data-${lead.id}`} />
             </div>
             <div className="stack">
               <VehicleCard {...props} lead={lead} setDirty={setVehicleDirty} />

@@ -142,7 +142,7 @@ Current measures include:
 
 The current free database plan has no automatic backups. Lost data may be unrecoverable. [AGREE AND TEST RECOVERY ARRANGEMENTS BEFORE LIVE DATA.]
 
-Customer export and deletion controls [TO BUILD BEFORE LIVE DATA]. Retention is currently manual. Concurrency testing [OUTSTANDING].
+Owners and admins can export and permanently delete customer records in the app, and the owner can export or delete the whole business. Retention is currently manual. Concurrency testing [OUTSTANDING].
 
 LeadRevive has no independent security certification, penetration test, 24-hour support or uptime guarantee.
 

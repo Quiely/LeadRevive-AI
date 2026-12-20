@@ -379,6 +379,26 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     assert.ok((await ctx.owner.listTemplates(ctx.estates.id)).length >= 2, "Essential still gets the starters");
   });
 
+  test("export and delete a customer, then the whole business", async () => {
+    const lead = await ctx.owner.createLead(ctx.drive.id, { name: "Dana Delete", email: "dana@example.invalid" });
+    const again = await ctx.owner.createLead(ctx.drive.id, { name: "Dana Again", email: "Dana@example.invalid" });
+    assert.deepEqual((await ctx.owner.relatedEnquiries(ctx.drive.id, lead.id)).map((x) => x.id), [again.id]);
+    assert.ok(JSON.stringify(await ctx.owner.customerData(ctx.drive.id, lead.id, [again.id])).includes("Dana Again"));
+    await rejectsWith(ctx.agent.customerData(ctx.drive.id, lead.id, []), "forbidden", /Only an owner or admin/);
+    await rejectsWith(ctx.agent.deleteCustomer(ctx.drive.id, lead.id, { alsoIds: [], stopContact: false }), "forbidden");
+    assert.equal(await ctx.owner.deleteCustomer(ctx.drive.id, lead.id, { alsoIds: [again.id], stopContact: true }), 2);
+    assert.equal(await ctx.owner.getLead(ctx.drive.id, lead.id), null);
+    assert.ok(Array.isArray((await ctx.owner.businessData(ctx.estates.id)).enquiries));
+
+    const mine = new LocalRepo(ctx.db, "e0000000-0000-4000-8000-0000000000cc");
+    const ws = await mine.createWorkspace("Short Lived Motors", "drive");
+    await mine.createLead(ws.id, { name: "Someone", email: "someone@example.invalid" });
+    await rejectsWith(mine.deleteBusiness(ws.id, "short lived"), "invalid", /exactly/);
+    await mine.deleteBusiness(ws.id, "Short Lived Motors");
+    assert.deepEqual(await mine.listWorkspaces(), []);
+    assert.equal((await ctx.owner.listWorkspaces()).length, 2);
+  });
+
   test("leads without a contact can't be drafted", async () => {
     const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Walk In" });
     assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "no_address" });

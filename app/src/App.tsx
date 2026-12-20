@@ -10,6 +10,7 @@ import { LeadDetail } from "./components/LeadDetail.tsx";
 import { Report } from "./components/Report.tsx";
 import { Cars } from "./components/Cars.tsx";
 import { Templates } from "./components/Templates.tsx";
+import { BusinessData } from "./components/BusinessData.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, ErrorBox, Loading, errorText, useAction, useLoad,
@@ -138,7 +139,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } |
   { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
@@ -147,9 +148,10 @@ interface WorkspaceProps {
   ws: WorkspaceSummary;
   setDirty: (dirty: boolean) => void;
   canLeave: () => boolean;
+  businessDeleted: () => void;
 }
 
-function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
+function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceProps) {
   const [screen, setScreen] = useState<Screen>({ page: "inbox" });
   const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState("");
@@ -196,6 +198,7 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
             report={() => navigate({ page: "report" })}
+            businessData={() => navigate({ page: "data" })}
             templates={() => navigate({ page: "templates" })}
             cars={() => navigate({ page: "cars", key: null })}
             search={search} setSearch={setSearch}
@@ -213,6 +216,9 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
         {screen.page === "report" && (
           <Report repo={repo} ws={ws} back={back} revision={revision} />
         )}
+        {screen.page === "data" && (
+          <BusinessData repo={repo} ws={ws} back={back} deleted={businessDeleted} />
+        )}
         {screen.page === "templates" && (
           <Templates repo={repo} ws={ws} back={back} setDirty={setDirty} />
         )}
@@ -223,6 +229,11 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
         {screen.page === "lead" && (
           <LeadDetail key={screen.id} repo={repo} ws={ws}
             id={screen.id} back={back} revision={revision}
+            deleted={() => {
+              setDirty(false);
+              refresh("Customer data permanently deleted");
+              setScreen({ page: "inbox" });
+            }}
             openCar={key => navigate({ page: "cars", key })}
             refresh={refresh} setDirty={setDirty} />
         )}
@@ -378,7 +389,13 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
             No workspaces are available for this user.
           </main>
           : <Workspace key={ws.id} repo={repo} ws={ws}
-              setDirty={setDirty} canLeave={canLeave} />}
+              setDirty={setDirty} canLeave={canLeave}
+              businessDeleted={() => {
+                setDirty(false);
+                setCreated(null);
+                setSelected("");
+                retry();
+              }} />}
       </div>
     </>
   );

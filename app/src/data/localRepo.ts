@@ -8,12 +8,12 @@ import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -373,6 +373,23 @@ export class LocalRepo implements Repo {
       if (!r) throw new RepoError("not_found", "That appointment couldn't be found.");
       return toAppointment(r);
     });
+  }
+
+  async relatedEnquiries(workspaceId: string, leadId: string): Promise<RelatedEnquiry[]> {
+    return this.asUser(async (tx) => (await tx.query<Row>(
+      "select * from related_enquiries($1, $2)", [workspaceId, leadId])).rows.map(toRelated));
+  }
+  async customerData(workspaceId: string, leadId: string, alsoIds: readonly string[]): Promise<Row> {
+    return this.rpc<Row>("customer_data", [workspaceId, leadId, [leadId, ...alsoIds]]);
+  }
+  async deleteCustomer(workspaceId: string, leadId: string, opts: { alsoIds: readonly string[]; stopContact: boolean }): Promise<number> {
+    return Number(await this.rpc<unknown>("delete_customer", [workspaceId, leadId, [leadId, ...opts.alsoIds], opts.stopContact]));
+  }
+  async businessData(workspaceId: string): Promise<Row> {
+    return this.rpc<Row>("business_data", [workspaceId]);
+  }
+  async deleteBusiness(workspaceId: string, confirmName: string): Promise<void> {
+    await this.rpc<unknown>("delete_business", [workspaceId, confirmName]);
   }
 
   async usage(workspaceId: string): Promise<Usage> {

@@ -19,6 +19,7 @@ interface Props {
   report: () => void;
   cars: () => void;
   templates: () => void;
+  businessData: () => void;
   search: string;
   setSearch: (value: string) => void;
   status: string;
@@ -126,7 +127,7 @@ function matchesToday(
 }
 
 export function Inbox({
-  repo, ws, open, create, report, cars, templates, search, setSearch, status, setStatus,
+  repo, ws, open, create, report, cars, templates, businessData, search, setSearch, status, setStatus,
   todayFilter, setTodayFilter, revision,
 }: Props) {
   const [query, setQuery] = useState(search);
@@ -416,6 +417,9 @@ export function Inbox({
               </>}
         </div>
       </div>
+      {ws.role === "owner" && (
+        <button className="back" onClick={businessData}>Export or delete your business data</button>
+      )}
     </section>
   );
 }

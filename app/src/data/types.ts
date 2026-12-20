@@ -156,6 +156,16 @@ export interface TemplateInput {
   body: string;
 }
 
+/** Another enquiry with the same email or phone: possibly the same person, possibly not. */
+export interface RelatedEnquiry {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  interest: string | null;
+  receivedAt: string;
+}
+
 export interface HistoryEntry {
   fromStatus: LeadStatus | null;
   toStatus: LeadStatus;

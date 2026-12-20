@@ -2,7 +2,7 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, PerformanceReport, PeriodFigures, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
+  Message, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
 import { templateProblem, type SavedTemplate } from "../../../src/shared/templates.ts";
@@ -122,6 +122,11 @@ export function reportFrom(json: Row): PerformanceReport {
     lostReasons: (json.lost_reasons ?? null) as PerformanceReport["lostReasons"],
   };
 }
+
+export const toRelated = (r: Row): RelatedEnquiry => ({
+  id: str(r.id), name: str(r.name), email: strOrNull(r.email), phone: strOrNull(r.phone_e164),
+  interest: strOrNull(r.interest), receivedAt: str(r.received_at),
+});
 
 export const toSavedTemplate = (r: Row): SavedTemplate => ({
   id: str(r.id), version: str(r.version ?? r.updated_at), starterKey: strOrNull(r.starter_key), name: str(r.name), body: str(r.body),

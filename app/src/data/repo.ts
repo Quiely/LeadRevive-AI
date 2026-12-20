@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task,
   TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -66,6 +66,17 @@ export interface Repo {
   addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment>;
   /** After the appointment: attended (counts as contact) or no-show. Recorded once. */
   recordOutcome(workspaceId: string, appointmentId: string, outcome: AppointmentOutcome): Promise<Appointment>;
+
+  /** Other enquiries with the same email or phone. Owners and admins only, like the two below. */
+  relatedEnquiries(workspaceId: string, leadId: string): Promise<RelatedEnquiry[]>;
+  /** Everything held in the chosen enquiries: leadId plus any related ones someone has checked. Logged. */
+  customerData(workspaceId: string, leadId: string, alsoIds: readonly string[]): Promise<Record<string, unknown>>;
+  /** Permanent. Returns how many enquiries were deleted. */
+  deleteCustomer(workspaceId: string, leadId: string, opts: { alsoIds: readonly string[]; stopContact: boolean }): Promise<number>;
+  /** Everything the business holds. Owner only. Logged. */
+  businessData(workspaceId: string): Promise<Record<string, unknown>>;
+  /** Permanent, for the whole team. Owner only; confirmName must be the business's exact name. */
+  deleteBusiness(workspaceId: string, confirmName: string): Promise<void>;
 
   usage(workspaceId: string): Promise<Usage>;
   today(workspaceId: string): Promise<TodaySummary>;

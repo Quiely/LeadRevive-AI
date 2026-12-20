@@ -6,12 +6,12 @@ import { RepoError, type Repo } from "./repo.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -226,6 +226,22 @@ export class SupabaseRepo implements Repo {
       .eq("workspace_id", workspaceId).eq("id", appointmentId).select("*"));
     if (rows.length === 0) throw new RepoError("not_found", "That appointment couldn't be found.");
     return toAppointment(rows[0]);
+  }
+
+  async relatedEnquiries(workspaceId: string, leadId: string): Promise<RelatedEnquiry[]> {
+    return (await this.rpc<Row[]>("related_enquiries", { p_workspace: workspaceId, p_lead: leadId })).map(toRelated);
+  }
+  async customerData(workspaceId: string, leadId: string, alsoIds: readonly string[]): Promise<Row> {
+    return this.rpc<Row>("customer_data", { p_workspace: workspaceId, p_lead: leadId, p_leads: [leadId, ...alsoIds] });
+  }
+  async deleteCustomer(workspaceId: string, leadId: string, opts: { alsoIds: readonly string[]; stopContact: boolean }): Promise<number> {
+    return Number(await this.rpc<unknown>("delete_customer", { p_workspace: workspaceId, p_lead: leadId, p_leads: [leadId, ...opts.alsoIds], p_stop_contact: opts.stopContact }));
+  }
+  async businessData(workspaceId: string): Promise<Row> {
+    return this.rpc<Row>("business_data", { p_workspace: workspaceId });
+  }
+  async deleteBusiness(workspaceId: string, confirmName: string): Promise<void> {
+    await this.rpc<unknown>("delete_business", { p_workspace: workspaceId, p_confirm_name: confirmName });
   }
 
   async usage(workspaceId: string): Promise<Usage> {

@@ -4,6 +4,15 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Export and delete (T34), and no selling of customer data
+
+- **Built** (migration `20261220000005_data_controls.sql`): export or permanently delete a customer (owners, admins) or a whole business (owner, exact name typed). An opt-out survives as a hash. Tests search every table for leftovers.
+- **ChatGPT's review found 7 real problems, all fixed.** The main one: a shared household email could have exported or deleted someone else's records. Matches are now listed by name, unticked, and the database refuses if anything changed since they were shown or crosses agency clients.
+- **Decision for both assistants:** the owner asked about a private area that collects customers' data for sale. Claude declined: dealers are the controllers, buyers never agreed to it, and our live notice and draft agreement say we don't. Don't build it in any form. Lawful alternatives (the owner's own business dashboard, public or licensed data, opt-in research) stay under T30.
+- CSV protects against formula injection. 174 tests pass.
+
+---
+
 ## 2026-12-20: Privacy and data pack drafted (T11)
 
 Claude wrote [docs/legal/facts.md](docs/legal/facts.md) from the code and official pages; ChatGPT drafted the data agreement, app privacy notice, dealer guide and procedures from it; Claude checked the drafts against the app. **Drafts only, not legal advice, not in use.**

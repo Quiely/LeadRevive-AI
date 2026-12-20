@@ -51,7 +51,7 @@ Use the [ICO breach reporting service](https://ico.org.uk/for-organisations/repo
 
 1. Verify the authorised dealer contact and obtain written return or deletion instructions.
 2. Agree the closure date and stop new processing.
-3. Return requested records securely [BUILD AND TEST EXPORT].
+3. Ask the owner to use **Export or delete your business data** in the app and check the files open.
 4. Revoke staff access and active sessions [VERIFY REVOCATION].
 5. Delete dealer records, associated logs, suppression entries and remaining copies as instructed within [30 days]. Check provider retention and any lawful exceptions.
 6. Verify deletion, document exceptions and confirm completion in writing.
