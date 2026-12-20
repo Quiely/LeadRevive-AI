@@ -2,6 +2,7 @@
 
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
+- Dealer performance report: replies within two business hours, appointments, sales, activity, sources and lost reasons; printable on one A4 page.
 - "Needs attention" queue, contact log, "I've sent it" and appointment outcomes (ChatGPT's spec, Claude's build). 122 tests pass.
 
 ## 2026-12-19 overnight (ChatGPT + Claude)

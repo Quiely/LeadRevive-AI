@@ -5,11 +5,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { RepoError, type Repo } from "./repo.ts";
 import { templateDraft } from "./drafts.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -206,5 +206,9 @@ export class SupabaseRepo implements Repo {
 
   async today(workspaceId: string): Promise<TodaySummary> {
     return todayFrom(await this.rpc<Row>("today_summary", { p_workspace: workspaceId }));
+  }
+
+  async report(workspaceId: string, from: string, to: string): Promise<PerformanceReport> {
+    return reportFrom(await this.rpc<Row>("performance_report", { p_workspace: workspaceId, p_from: from, p_to: to }));
   }
 }

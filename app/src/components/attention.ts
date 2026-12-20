@@ -32,8 +32,9 @@ export function waited(sinceIso: string, now = Date.now()): string {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return `${hours} ${hours === 1 ? "hr" : "hrs"}`;
-  const days = Math.floor(hours / 24);
-  return `${days} days`;
+  // From two days on, count calendar days like the rest of the inbox ("Received 4 days ago").
+  const day = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  return `${Math.round((day(now) - day(Date.parse(sinceIso))) / 86_400_000)} days`;
 }
 
 /** " · enquired 3 hrs ago" / " · 3 hrs ago" for the reasons where the clock matters. */

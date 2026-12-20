@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Dealer performance report (T31)
+
+Claude built the figures (migration `20261220000002_performance_report.sql`), ChatGPT the screen (`Report.tsx`), and each reviewed the other.
+- **Two separate questions:** what happened to enquiries that *arrived* in the period, and what *activity* happened in it. Only recorded contact counts as a reply, and nothing claims LeadRevive caused a sale.
+- **Past results stay put:** each enquiry stores its reply deadline on arrival (`leads.reply_due_at`, server-set); reopening a sale or opting out late doesn't rewrite an earlier period. "Needs attention" uses the same deadline.
+- **ChatGPT's points not actioned:** batching the backfill and estimating old deadlines. The live table has two fictional leads and opening hours have never been changed. Revisit if a future backfill touches real data.
+- Checked at 375px, desktop and A4 print, on Growth and Essential. 132 tests pass.
+
+---
+
 ## 2026-12-20: "Needs attention" queue (T29) and the Control Centre branch (T30)
 
 **T29, built by Claude to ChatGPT's spec.** One row per lead with every reason: no confirmed reply in 2 business hours, customer replied and unanswered, overdue follow-up, appointment with no outcome, gone quiet for a working day. Only logged contact clears "unanswered": a contact-log entry or "I've sent it" on your own approved message. Nothing is sent automatically.

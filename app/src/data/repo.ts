@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -60,6 +60,8 @@ export interface Repo {
 
   usage(workspaceId: string): Promise<Usage>;
   today(workspaceId: string): Promise<TodaySummary>;
+  /** Dealer performance for UK calendar days from..to inclusive (YYYY-MM-DD), up to a year. */
+  report(workspaceId: string, from: string, to: string): Promise<PerformanceReport>;
 }
 
 export type RepoErrorKind = "forbidden" | "plan" | "not_found" | "invalid" | "opted_out" | "duplicate" | "unknown";

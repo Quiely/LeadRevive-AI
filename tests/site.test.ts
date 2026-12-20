@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { PLANS, DIVISIONS, TIERS, type Feature } from "../src/shared/plans.ts";
 
 const SITE = join(import.meta.dirname, "..", "site");
-const read = (f: string): string => readFileSync(join(SITE, f), "utf8");
+const read = (f: string): string => readFileSync(join(SITE, f), "utf8").replace(/\r\n/g, "\n"); // Git may check out CRLF on Windows
 const pages = readdirSync(SITE).filter((f) => f.endsWith(".html"));
 const index = read("index.html");
 

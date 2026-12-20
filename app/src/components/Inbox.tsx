@@ -16,6 +16,7 @@ interface Props {
   ws: WorkspaceSummary;
   open: (id: string) => void;
   create: () => void;
+  report: () => void;
   search: string;
   setSearch: (value: string) => void;
   status: string;
@@ -123,7 +124,7 @@ function matchesToday(
 }
 
 export function Inbox({
-  repo, ws, open, create, search, setSearch, status, setStatus,
+  repo, ws, open, create, report, search, setSearch, status, setStatus,
   todayFilter, setTodayFilter, revision,
 }: Props) {
   const [query, setQuery] = useState(search);
@@ -252,9 +253,12 @@ export function Inbox({
             ? "Overdue and due follow-ups first, then new enquiries."
             : "Manage enquiries and keep track of next steps."}</p>
         </div>
-        <button onClick={create}>
-          <span aria-hidden="true">＋</span> New enquiry
-        </button>
+        <div className="actions">
+          <button className="ghost" onClick={report}>Performance report</button>
+          <button onClick={create}>
+            <span aria-hidden="true">＋</span> New enquiry
+          </button>
+        </div>
       </div>
 
       <section className="today-summary" aria-labelledby="today-heading"

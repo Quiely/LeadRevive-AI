@@ -2,7 +2,7 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, Task, TodaySummary, Usage, WorkspaceSummary,
+  Message, PerformanceReport, PeriodFigures, Task, TodaySummary, Usage, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
 
@@ -92,6 +92,32 @@ export function todayFrom(json: Row): TodaySummary {
     newEnquiries: Number(json.new_enquiries), overdueFollowUps: Number(json.overdue),
     followUpsDueToday: Number(json.due_today), appointmentsToday: Number(json.appointments_today),
     needsAttention: Number(json.needs_attention ?? 0),
+  };
+}
+
+function periodFrom(json: Row): PeriodFigures {
+  const r = json.received as Row;
+  const a = json.activity as Row;
+  return {
+    from: str(json.from), to: str(json.to),
+    received: {
+      enquiries: Number(r.enquiries), replied: Number(r.replied), replyDue: Number(r.reply_due),
+      repliedInTime: Number(r.replied_in_time), awaitingReply: Number(r.awaiting_reply),
+      appointments: Number(r.appointments), won: Number(r.won), lost: Number(r.lost),
+    },
+    activity: {
+      contactsMade: Number(a.contacts_made), attended: Number(a.attended), noShow: Number(a.no_show),
+      won: Number(a.won), lost: Number(a.lost),
+    },
+  };
+}
+
+/** From public.performance_report(). */
+export function reportFrom(json: Row): PerformanceReport {
+  return {
+    ...periodFrom(json), previous: periodFrom(json.previous as Row),
+    bySource: (json.by_source ?? null) as PerformanceReport["bySource"],
+    lostReasons: (json.lost_reasons ?? null) as PerformanceReport["lostReasons"],
   };
 }
 

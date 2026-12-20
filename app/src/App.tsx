@@ -7,6 +7,7 @@ import { Inbox } from "./components/Inbox.tsx";
 import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
+import { Report } from "./components/Report.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, ErrorBox, Loading, errorText, useAction, useLoad,
@@ -135,7 +136,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } |
   { page: "lead"; id: string };
 
 interface WorkspaceProps {
@@ -189,6 +190,7 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
         {screen.page === "inbox" && (
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
+            report={() => navigate({ page: "report" })}
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
             todayFilter={todayFilter} setTodayFilter={setTodayFilter}
@@ -200,6 +202,9 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
               refresh("Enquiry created");
               open(id);
             }} />
+        )}
+        {screen.page === "report" && (
+          <Report repo={repo} ws={ws} back={back} revision={revision} />
         )}
         {screen.page === "lead" && (
           <LeadDetail key={screen.id} repo={repo} ws={ws}

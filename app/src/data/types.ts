@@ -175,3 +175,44 @@ export interface TodaySummary {
   /** Leads in the "Needs attention" queue. */
   needsAttention: number;
 }
+
+/** Enquiries that ARRIVED in the period, and what has happened to them so far. */
+export interface ReceivedFigures {
+  enquiries: number;
+  /** Confirmed contact only: never drafts or approvals. */
+  replied: number;
+  /** Enquiries whose two-business-hour reply time has passed, or that were answered. The base for replyInTime %. */
+  replyDue: number;
+  repliedInTime: number;
+  /** Still open with no confirmed reply (including ones still within the two hours). */
+  awaitingReply: number;
+  /** Enquiries with at least one appointment that wasn't cancelled. */
+  appointments: number;
+  won: number;
+  lost: number;
+}
+
+/** What was RECORDED in the period, whenever the enquiry arrived. */
+export interface ActivityFigures {
+  contactsMade: number;
+  attended: number;
+  noShow: number;
+  won: number;
+  lost: number;
+}
+
+export interface PeriodFigures {
+  /** UK calendar days, inclusive (YYYY-MM-DD). */
+  from: string;
+  to: string;
+  received: ReceivedFigures;
+  activity: ActivityFigures;
+}
+
+export interface PerformanceReport extends PeriodFigures {
+  /** The same number of days immediately before. */
+  previous: PeriodFigures;
+  /** Growth and Pro only (advanced_reports); null on Essential. */
+  bySource: { source: string; enquiries: number; replied: number; won: number }[] | null;
+  lostReasons: { reason: string; count: number }[] | null;
+}
