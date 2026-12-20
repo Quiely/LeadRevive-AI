@@ -30,6 +30,7 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 | 20261220000003_vehicle_interest.sql | 2026-12-20 | SQL Editor, commit 5421657 (SHA-256 checked first). Verified: all 36 functions identical to the tested copy, none executable by anon, the three per-person duplicate indexes in place |
 | 20261220000004_reply_templates.sql | 2026-12-20 | SQL Editor, commit aa628d3 (SHA-256 checked first). Verified: all 38 functions and the four template policies identical to the tested copy, none executable by anon |
 | 20261220000005_data_controls.sql | 2026-12-20 | SQL Editor, commit 91b337a (SHA-256 checked first). Verified: all 45 functions identical to the tested copy, none executable by anon, the two internal ones not executable by users |
+| 20261220000006_owner_dashboard.sql | 2026-12-20 | SQL Editor, commit 3ecde86 (SHA-256 checked first). Verified: all 48 functions identical to the tested copy, none executable by anon, `private` schema closed to users. Then the owner was added to `private.platform_owners` by hand (1 row) and the test dealership marked as a test |
 
 **Dashboard sign-in:** use **Continue with ChatGPT** (the owner's wgwwells1 account). "Continue with GitHub" opens a different, empty account.
 
