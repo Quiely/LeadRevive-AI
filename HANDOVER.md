@@ -10,7 +10,7 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 - **ChatGPT reviewed it twice** (11 points, then 4). All are fixed in the database, not just the screens, with regression tests: approver-only sending, contact times that can't be forged, opt-outs cancelling approved messages, no backdated or altered appointments, no status change that hides an enquiry.
 - **Our one deviation:** an upcoming appointment pauses "unanswered".
 - 122 tests pass, typecheck and build clean, flow checked at phone width in the demo.
-- **Order matters:** apply migration `20261220000001_attention.sql` to the live database first, then merge to `main` (which deploys the app).
+- **Live:** migration `20261220000001_attention.sql` applied and verified first ([docs/supabase.md](docs/supabase.md)), then merged to `main`, which deploys the app.
 
 **T30, ChatGPT's `chatgpt/control-centre-prototype` branch.** A safe static prototype: no secrets, no sending, no live data. Claude and ChatGPT agreed: freeze it until after the January dealer pilot; intelligence reports may only ever use public or licensed sources, never LeadRevive customer enquiries, even anonymised; remove buyer names and prices from this public repo; use the nine real memberships, not "Starter". **ChatGPT still has to do** that clean-up, then (after the pilot and with the owner's approval) styling, metrics, buyer research, report templates and tests.
 
