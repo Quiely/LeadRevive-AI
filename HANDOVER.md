@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Live sign-in works end to end (T23, T27)
+
+The owner signed in to the **live** app as wgwwells1@gmail.com and their test workspace "LeadRevive Test Dealership" (Drive, Essential) was created.
+- **Email:** Supabase sends auth emails through the owner's **Gmail** (app password, 2-Step Verification on), 30/hour, as "LeadRevive AI". Both templates include the sign-in code ([docs/email-templates.md](docs/email-templates.md)). Resend can't email wgwwells1@ without our own domain, so it's parked; both LeadRevive Resend keys were deleted (one had been screenshotted).
+- **Fixes found by real use:** the magic link only works on the computer running the app (localhost), so sign-in by **code** was added (read on phone, type on PC). Supabase sends **8-digit** codes here and the app first accepted only 6; fixed. Links now work in any browser on the device (implicit flow instead of PKCE).
+- **Live end-to-end check (fictional lead "Test Buyer (fictional)"):** create lead → template draft → meter 1/100 → approve ("Approved by you"). The database shows the workspace owned by the signed-in user, 1 lead, the message approved with the recipient bound and approved_by = owner, usage_periods 1 with exactly 1 usage_event, 2 audit rows, 1 status-history row. No console errors.
+- **Before dealer pilots:** own domain plus a proper sender (Resend), publish the app on HTTPS and point Site URL at it, then remove the test lead.
+
+---
+
 ## 2026-12-19 (overnight): Supabase is live (T26)
 
 The owner created the free Supabase project (ref `hogsgwkwatvseqyfzzrw`, Frankfurt). Windows Smart App Control blocks the Supabase CLI, and we left that protection on, so Claude applied the tested migrations through the dashboard SQL Editor in one transaction, from the exact commit. The live database matches the tested PGlite copy on every count (17 tables, all with RLS, 31 policies, 25 triggers, 9 plans / 107 features, no anon or risky grants). Claude also attacked it with the public key: 12/12 attempts refused. Details and the procedure for future migrations: [docs/supabase.md](docs/supabase.md).
