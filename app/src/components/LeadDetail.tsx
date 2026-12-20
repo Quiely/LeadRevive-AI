@@ -5,6 +5,7 @@ import type { Lead, LeadStatus } from "../data/types.ts";
 import { ContactLog } from "./ContactLog.tsx";
 import { Messages } from "./Messages.tsx";
 import { Schedule } from "./Schedule.tsx";
+import { VehicleCard } from "./VehicleCard.tsx";
 import {
   Back, Badge, Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
@@ -12,6 +13,7 @@ import type { PanelProps } from "./UI.tsx";
 
 interface DetailProps extends PanelProps {
   back: () => void;
+  openCar: (key: string) => void;
   setDirty: (dirty: boolean) => void;
 }
 
@@ -20,10 +22,13 @@ interface ProgressProps extends PanelProps {
   setDirty: (dirty: boolean) => void;
 }
 
+/** Shown (and edited) in the vehicle panel for Drive. */
+const VEHICLE_KEYS = new Set(["vehicle", "registration", "askingPrice", "budget", "partExchange", "finance"]);
+
 function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
   const { error, busy, run } = useAction();
   const details = Object.entries(lead.details)
-    .filter(([key, value]) => key !== "message" && value);
+    .filter(([key, value]) => key !== "message" && value && !(ws.division === "drive" && VEHICLE_KEYS.has(key)));
   const message = lead.details.message;
 
   function optOut() {
@@ -45,7 +50,7 @@ function Contact({ lead, repo, ws, refresh }: PanelProps & { lead: Lead }) {
         <dt>Phone</dt><dd>{lead.phone || "Not provided"}</dd>
         <dt>Source</dt><dd>{title(lead.source)}</dd>
         <dt>Received</dt><dd>{formatDate(lead.receivedAt, true)}</dd>
-        {lead.stockRef && <><dt>Stock ref</dt><dd>{lead.stockRef}</dd></>}
+        {lead.stockRef && ws.division !== "drive" && <><dt>Stock ref</dt><dd>{lead.stockRef}</dd></>}
         {details.map(([key, value]) => (
           <div className="contents" key={key}>
             <dt>{title(key)}</dt><dd>{value}</dd>
@@ -224,6 +229,11 @@ function History({ repo, ws, id, revision }: PanelProps) {
 
 export function LeadDetail(props: DetailProps) {
   const { repo, ws, id, revision, back, setDirty } = props;
+  // Two forms can be open at once: leaving is only safe when neither has unsaved changes.
+  const [progressDirty, setProgressDirty] = useState(false);
+  const [vehicleDirty, setVehicleDirty] = useState(false);
+  useEffect(() => setDirty(progressDirty || vehicleDirty), [progressDirty, vehicleDirty, setDirty]);
+  useEffect(() => () => setDirty(false), [setDirty]);
   const load = useCallback(() => repo.getLead(ws.id, id), [repo, ws.id, id]);
   const { data: lead, error, retry, loading } = useLoad(load, revision);
 
@@ -251,10 +261,11 @@ export function LeadDetail(props: DetailProps) {
             <div className="stack">
               <Contact {...props} lead={lead} />
               <ProgressForm {...props} lead={lead}
-                key={lead.id} setDirty={setDirty} />
+                key={lead.id} setDirty={setProgressDirty} />
               <History {...props} />
             </div>
             <div className="stack">
+              <VehicleCard {...props} lead={lead} setDirty={setVehicleDirty} />
               <ContactLog {...props} lead={lead} />
               <Messages {...props} lead={lead} leadLoading={loading || Boolean(error)} />
               <Schedule {...props} />

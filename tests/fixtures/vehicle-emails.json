@@ -1,0 +1,90 @@
+[
+  {
+    "id": "labelled-complete-enquiry",
+    "raw": "Subject: Vehicle enquiry - Volkswagen Golf 1.5 TSI\nFrom: enquiries@example.invalid\n\nVehicle: Volkswagen Golf 1.5 TSI\nRegistration: ab12 cde\nAsking price: £14,995\nStock ref: VW-4821\nPart exchange: Yes\nFinance: Yes\n\nName: Alice Mercer\nEmail: alice.mercer@example.invalid\nPhone: 07700 900101\nMessage: Could I arrange a test drive on Saturday morning?",
+    "expected": {
+      "registration": "AB12CDE",
+      "askingPrice": "14995",
+      "stockRef": "VW-4821",
+      "partExchange": "Yes",
+      "finance": "Yes"
+    }
+  },
+  {
+    "id": "negative-part-exchange-cash-buyer",
+    "raw": "Subject: Ford Fiesta - availability\nFrom: ben.holt@example.invalid\n\nVehicle: Ford Fiesta Zetec\nRegistration: YK19 LMP\nPrice: £8,450\nStock ref: F-0082\n\nName: Ben Holt\nTelephone: 07700 900102\nMessage: I'm a cash buyer, no part exchange. Can I collect this week if it's still available?",
+    "expected": {
+      "registration": "YK19LMP",
+      "askingPrice": "8450",
+      "stockRef": "F-0082",
+      "partExchange": "No",
+      "finance": "No"
+    }
+  },
+  {
+    "id": "customer-price-is-not-asking-price",
+    "raw": "Subject: Enquiry about your Mazda CX-5\nFrom: clara.reed@example.invalid\n\nVehicle: Mazda CX-5 Sport\nRegistration: LM21 FGH\nStock ref: MZ301\nName: Clara Reed\nEmail: clara.reed@example.invalid\nMobile: 07700 900103\n\nMessage: Would you take £16,250 if I came down tomorrow? I've seen a similar one for £15,995 elsewhere.",
+    "expected": {
+      "registration": "LM21FGH",
+      "askingPrice": null,
+      "stockRef": "MZ301",
+      "partExchange": null,
+      "finance": null
+    }
+  },
+  {
+    "id": "part-exchange-registration-only",
+    "raw": "Subject: Kia Sportage enquiry\nFrom: daniel.shaw@example.invalid\n\nVehicle: Kia Sportage GT-Line\nAsking price: £19,750\nStock ref: KS-771\nName: Daniel Shaw\nPhone: 07700 900104\nEmail: daniel.shaw@example.invalid\n\nMessage: I'd like to part exchange my old Corsa. Its registration is PL15 XYZ and it's done 62,000 miles. Could you give me a valuation?",
+    "expected": {
+      "registration": null,
+      "askingPrice": "19750",
+      "stockRef": "KS-771",
+      "partExchange": "Yes",
+      "finance": null
+    }
+  },
+  {
+    "id": "outstanding-finance-question",
+    "raw": "Subject: BMW 320i history check\nFrom: elena.price@example.invalid\n\nVehicle: BMW 320i M Sport\nRegistration: RK20 BCD\nPrice: £21,500.00\nStock ref: BM-902\n\nCustomer: Elena Price\nEmail: elena.price@example.invalid\nPhone: 07700 900105\nMessage: Is there outstanding finance on it? Has the car had an insurance write-off check?",
+    "expected": {
+      "registration": "RK20BCD",
+      "askingPrice": "21500",
+      "stockRef": "BM-902",
+      "partExchange": null,
+      "finance": null
+    }
+  },
+  {
+    "id": "unlabelled-budget-and-no-vehicle-identifiers",
+    "raw": "Subject: Looking at your Toyota Yaris\nFrom: farah.bell@example.invalid\n\nHi, I'm interested in the blue Toyota Yaris you advertised yesterday. I've got about £9,000 to spend and could stretch to £9,500 for the right car. Is it still available?\n\nFarah Bell\nfarah.bell@example.invalid\n07700 900106",
+    "expected": {
+      "registration": null,
+      "askingPrice": null,
+      "stockRef": null,
+      "partExchange": null,
+      "finance": null
+    }
+  },
+  {
+    "id": "advertised-car-versus-trade-in",
+    "raw": "Subject: Audi A3 enquiry\nFrom: leads@example.invalid\n\nVehicle: Audi A3 Sportback\nRegistration: dv70 pqr\nAsking price: £17,995\nStock ref: 00427\nPart exchange: Yes\nFinance: No\n\nName: George Lane\nEmail: george.lane@example.invalid\nTelephone: 07700 900107\nMessage: My current car is a Peugeot 208, registration HG16 TUV. Another dealer valued it at £4,200. Would you match that towards the Audi?",
+    "expected": {
+      "registration": "DV70PQR",
+      "askingPrice": "17995",
+      "stockRef": "00427",
+      "partExchange": "Yes",
+      "finance": "No"
+    }
+  },
+  {
+    "id": "unclear-labels-and-explicit-finance-request",
+    "raw": "Subject: Nissan Qashqai - monthly payments\nFrom: hannah.wells@example.invalid\n\nVehicle: Nissan Qashqai Tekna\nRegistration: Not supplied\nAsking price: POA\nStock ref: N/A\nPart exchange: Undecided\n\nName: Hannah Wells\nEmail: hannah.wells@example.invalid\nPhone: 07700 900108\nMessage: I'd like to buy this on finance. Could you quote monthly payments with a £2,000 deposit over 48 months? I'm still deciding whether to keep my old car.",
+    "expected": {
+      "registration": null,
+      "askingPrice": null,
+      "stockRef": null,
+      "partExchange": null,
+      "finance": "Yes"
+    }
+  }
+]

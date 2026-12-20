@@ -2,6 +2,8 @@
 
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
+- Vehicle details on each enquiry, read from pasted emails and editable later; "Interested buyers" lists everyone after the same car and flags price drops and cars already sold.
+- Fixed: a second buyer quoting the same listing or stock reference was refused as a duplicate.
 - Dealer performance report: replies within two business hours, appointments, sales, activity, sources and lost reasons; printable on one A4 page.
 - "Needs attention" queue, contact log, "I've sent it" and appointment outcomes (ChatGPT's spec, Claude's build). 122 tests pass.
 

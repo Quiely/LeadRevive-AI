@@ -17,6 +17,7 @@ interface Props {
   open: (id: string) => void;
   create: () => void;
   report: () => void;
+  cars: () => void;
   search: string;
   setSearch: (value: string) => void;
   status: string;
@@ -124,7 +125,7 @@ function matchesToday(
 }
 
 export function Inbox({
-  repo, ws, open, create, report, search, setSearch, status, setStatus,
+  repo, ws, open, create, report, cars, search, setSearch, status, setStatus,
   todayFilter, setTodayFilter, revision,
 }: Props) {
   const [query, setQuery] = useState(search);
@@ -254,6 +255,9 @@ export function Inbox({
             : "Manage enquiries and keep track of next steps."}</p>
         </div>
         <div className="actions">
+          {ws.division === "drive" && (
+            <button className="ghost" onClick={cars}>Interested buyers</button>
+          )}
           <button className="ghost" onClick={report}>Performance report</button>
           <button onClick={create}>
             <span aria-hidden="true">＋</span> New enquiry

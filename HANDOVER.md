@@ -4,6 +4,18 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Vehicle details and Interested buyers (T32)
+
+Claude built matching, price tracking and email reading; ChatGPT built the screens (`VehicleCard.tsx`, `Cars.tsx`), wrote 8 adversarial sample emails without seeing the reader (all passed first time) and reviewed the result.
+- **Matching** (`vehicles_of_interest`): registration, then stock reference, then name. Name-only groups say so and show no shared price. Placeholders like UNKNOWN or N/A never match. Won, lost and opted-out people aren't listed.
+- **Prices:** the newest price entered on any enquiry is the car's price; each enquiry remembers the price when it came in, so buyers show "Price down £X since they enquired". Changes within ten minutes count as typo corrections.
+- **Bug fixed:** imports were de-duplicated on the reference alone, so a second buyer for the same listing was refused. It's now per person (email or phone).
+- **ChatGPT's point not taken:** an old email pasted in today keeps its arrival time for its price, so it can't undo a newer one.
+- **Known limit:** two people editing the same enquiry in the same second can still overwrite each other; the form re-reads before saving and only changes edited fields.
+- 149 tests pass.
+
+---
+
 ## 2026-12-20: Dealer performance report (T31)
 
 Claude built the figures (migration `20261220000002_performance_report.sql`), ChatGPT the screen (`Report.tsx`), and each reviewed the other.

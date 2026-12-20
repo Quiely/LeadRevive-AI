@@ -2,9 +2,10 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, PerformanceReport, PeriodFigures, Task, TodaySummary, Usage, WorkspaceSummary,
+  Message, PerformanceReport, PeriodFigures, Task, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
+import { normaliseRegistration, parsePounds } from "../../../src/shared/vehicle.ts";
 
 export type Row = Record<string, unknown>;
 
@@ -203,6 +204,34 @@ export function searchTerms(search: string | undefined): { text: string | null; 
   return { text, phone, matchesNothing: raw.length > 0 && !text && !phone };
 }
 
+export const toVehicle = (r: Row): VehicleInterest => ({
+  key: str(r.key), matchedBy: r.matched_by as VehicleInterest["matchedBy"], vehicle: strOrNull(r.vehicle),
+  stockRef: strOrNull(r.stock_ref), registration: strOrNull(r.registration), askingPrice: strOrNull(r.asking_price),
+  enquiryPrices: (r.enquiry_prices ?? {}) as Record<string, string>,
+  sold: r.sold === true, leadIds: (r.lead_ids as unknown[]).map(str),
+});
+
+/** Trims details, drops blanks, and stores registrations and prices in one form so matching works. */
+export function tidyDetails(details: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(details)) {
+    const v = blank(value);
+    if (!v) continue;
+    if (key === "registration") {
+      const reg = normaliseRegistration(v);
+      if (!reg) throw new RepoError("invalid", "That registration doesn't look right. Use letters and numbers only, like AB12 CDE.");
+      out[key] = reg;
+    } else if (key === "askingPrice") {
+      const amount = parsePounds(v);
+      if (amount === null) throw new RepoError("invalid", "Enter the asking price as a number, like £14,995.");
+      out[key] = String(amount);
+    } else {
+      out[key] = v;
+    }
+  }
+  return out;
+}
+
 /** Database columns for a new lead, validated and tidied. */
 export function leadInsertRow(workspaceId: string, input: LeadInput): Row {
   const name = input.name?.trim();
@@ -210,7 +239,7 @@ export function leadInsertRow(workspaceId: string, input: LeadInput): Row {
   return {
     workspace_id: workspaceId, name, email: blank(input.email), phone_e164: normalisePhone(input.phone),
     source: input.source?.trim() || "manual", campaign: blank(input.campaign), stock_ref: blank(input.stockRef),
-    next_action: blank(input.nextAction), details: input.details ?? {}, external_ref: blank(input.externalRef),
+    next_action: blank(input.nextAction), details: tidyDetails(input.details ?? {}), external_ref: blank(input.externalRef),
     received_at: receivedAtOrNull(input.receivedAt),
   };
 }
@@ -228,7 +257,7 @@ export function leadPatchColumns(patch: LeadPatch): Row {
   if (patch.lostReason !== undefined) columns.lost_reason = blank(patch.lostReason);
   if (patch.nextAction !== undefined) columns.next_action = blank(patch.nextAction);
   if (patch.stockRef !== undefined) columns.stock_ref = blank(patch.stockRef);
-  if (patch.details !== undefined) columns.details = patch.details;
+  if (patch.details !== undefined) columns.details = tidyDetails(patch.details);
   return columns;
 }
 

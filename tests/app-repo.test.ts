@@ -219,13 +219,28 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     });
     assert.equal(new Date(lead.receivedAt).toISOString(), "2026-12-01T20:15:00.000Z");
     await rejectsWith(ctx.agent.createLead(ctx.drive.id, {
-      name: "Imported Again", source: "marketplace", externalRef: "REF-9001",
+      name: "Imported Again", email: "imported@example.invalid", source: "marketplace", externalRef: "REF-9001",
     }), "duplicate", /already been imported/);
     // Same reference from a different source is a different enquiry.
     await ctx.agent.createLead(ctx.drive.id, { name: "Other Source", source: "website", externalRef: "REF-9001" });
     const future = await ctx.agent.createLead(ctx.drive.id, { name: "Clock Skew", receivedAt: "2999-01-01T00:00:00Z" });
     assert.ok(Date.parse(future.receivedAt) <= Date.now() + 1000, "future dates are capped at now");
     await rejectsWith(ctx.agent.createLead(ctx.drive.id, { name: "Bad Date", receivedAt: "not a date" }), "invalid", /date/);
+  });
+
+  test("two buyers can enquire about the same listing; the same person importing twice is refused", async () => {
+    const enquiry = (email: string) => ctx.agent.createLead(ctx.drive.id,
+      { name: "Listing Buyer", email, source: "marketplace", externalRef: "LISTING-77", stockRef: "LISTING-77" });
+    await enquiry("first@example.invalid");
+    const second = await enquiry("second@example.invalid");
+    assert.equal(second.stockRef, "LISTING-77");
+    await rejectsWith(enquiry("First@example.invalid"), "duplicate");
+    const byPhone = (email?: string) => ctx.agent.createLead(ctx.drive.id,
+      { name: "Phone Buyer", phone: "07700 900555", email, source: "marketplace", externalRef: "LISTING-77" });
+    await byPhone();
+    await rejectsWith(byPhone("phone@example.invalid"), "duplicate");
+    const car = (await ctx.agent.vehicles(ctx.drive.id)).find((c) => c.stockRef === "LISTING-77");
+    assert.equal(car!.leadIds.length, 2); // the phone buyer gave no stock ref
   });
 
   test("first-time setup: a new user creates their business and becomes its owner (max 3)", async () => {

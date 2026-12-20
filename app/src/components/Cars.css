@@ -1,0 +1,188 @@
+.vehicle-panel {
+  container-type: inline-size;
+}
+
+.vehicle-panel .facts dd,
+.car-group h3,
+.car-identifiers span,
+.buyer-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-interest {
+  gap: .55rem;
+}
+
+.vehicle-interest button {
+  align-self: flex-start;
+  margin-top: .25rem;
+}
+
+.vehicle-fields input,
+.vehicle-fields select {
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 360px) {
+  .vehicle-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cars-page {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.cars-page > label {
+  max-width: 640px;
+}
+
+.car-group {
+  min-width: 0;
+}
+
+.car-focused {
+  border-color: var(--lime);
+}
+
+.car-heading h2 {
+  scroll-margin-top: 1.5rem;
+  border-radius: 4px;
+}
+
+.car-heading h2:focus {
+  outline: 3px solid var(--lime);
+  outline-offset: 5px;
+}
+
+.car-price {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.car-price small {
+  margin-right: .25rem;
+}
+
+.car-identifiers,
+.car-match,
+.car-group .notice {
+  margin-top: .8rem;
+}
+
+.car-registration {
+  display: inline-block;
+  padding: .18rem .55rem;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--raised);
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .065em;
+  font-variant-numeric: tabular-nums;
+}
+
+.car-match {
+  color: var(--amber);
+}
+
+.car-group details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.car-group summary {
+  padding-block: .85rem;
+  min-height: 44px;
+  font-size: .95rem;
+}
+
+.car-group summary::marker {
+  color: var(--lime);
+}
+
+.car-group details:not([open]) summary {
+  padding-bottom: .15rem;
+}
+
+.car-buyer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.car-buyer:last-child {
+  padding-bottom: 0;
+}
+
+.buyer-info {
+  gap: .4rem;
+}
+
+.buyer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem 1.6rem;
+  margin-top: .35rem;
+  font-size: .9rem;
+}
+
+.buyer-facts > div {
+  max-width: 100%;
+}
+
+.buyer-facts dt {
+  font-size: .8rem;
+}
+
+.buyer-facts dd {
+  margin-top: .12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-drop {
+  color: var(--lime);
+  font-size: .9rem;
+}
+
+.budget-match {
+  display: block;
+  color: var(--lime);
+  margin-top: .15rem;
+}
+
+@media (max-width: 680px) {
+  .car-heading {
+    align-items: flex-start;
+    gap: .6rem;
+  }
+
+  .car-buyer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .85rem;
+  }
+
+  .car-buyer button,
+  .vehicle-interest button {
+    width: 100%;
+  }
+
+  .buyer-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+
+  .buyer-facts dd {
+    margin-bottom: 0;
+  }
+
+  .buyer-facts > div:first-child:has(.budget-match) {
+    grid-column: 1 / -1;
+  }
+}

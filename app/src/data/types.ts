@@ -36,7 +36,7 @@ export interface Lead {
   stockRef: string | null;
   nextAction: string | null;
   lostReason: string | null;
-  /** Division-specific fields, e.g. { vehicle, budget, partExchange, finance } for Drive. */
+  /** Division-specific fields, e.g. { vehicle, registration, askingPrice, budget, partExchange, finance } for Drive. */
   details: Record<string, string>;
   optedOut: boolean;
   /** Earliest pending follow-up date (YYYY-MM-DD), if any. */
@@ -215,4 +215,24 @@ export interface PerformanceReport extends PeriodFigures {
   /** Growth and Pro only (advanced_reports); null on Essential. */
   bySource: { source: string; enquiries: number; replied: number; won: number }[] | null;
   lostReasons: { reason: string; count: number }[] | null;
+}
+
+/** One car and the open enquiries about it. Won, lost and opted-out people are left out. */
+export interface VehicleInterest {
+  /** Stable id for this car, e.g. "registration:AB12CDE". */
+  key: string;
+  /** "name" = only the vehicle's name matches, so it could be two similar cars. */
+  matchedBy: "registration" | "stock" | "name";
+  vehicle: string | null;
+  stockRef: string | null;
+  /** No spaces; show with formatRegistration. */
+  registration: string | null;
+  /** The most recently entered price on any of this car's enquiries. */
+  askingPrice: string | null;
+  /** Lead id -> the asking price when that person enquired, where known. */
+  enquiryPrices: Record<string, string>;
+  /** An enquiry about this exact car has been marked won. */
+  sold: boolean;
+  /** Longest-waiting first; never empty. */
+  leadIds: string[];
 }

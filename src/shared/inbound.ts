@@ -3,6 +3,8 @@
 // It never guesses silently: anything uncertain is left null and reported in `warnings`, and the
 // user always reviews the result before a lead is created.
 
+import { normaliseRegistration, parsePounds } from "./vehicle.ts";
+
 export type InboundSource = "marketplace" | "website" | "email" | "portal" | "other";
 
 export interface ParsedEnquiry {
@@ -15,6 +17,12 @@ export interface ParsedEnquiry {
   message: string | null;
   subject: string | null;
   receivedAt: string | null;
+  /** Vehicle facts (Drive). Only from labelled lines, or clear wording for the yes/no ones. */
+  stockRef: string | null;
+  registration: string | null;
+  askingPrice: string | null;
+  partExchange: "Yes" | "No" | null;
+  finance: "Yes" | "No" | null;
   warnings: string[];
 }
 
@@ -29,7 +37,7 @@ const PHONE_RE = /(?:\+44\s?\(?0?\)?\s?|\b0)(?:\d[\s-]?){9,10}\b|\+[1-9](?:[\s-]
 const SERVICE_EMAIL_RE = /no-?reply|do-?not-?reply|notifications?@|alerts?@|mailer|bounce|^(?:inbox|sales|info|office|enquiries|hello|admin|team|website|leads?|system|support)@/i;
 const SERVICE_NAME_RE = /\(fictional\)|no-?reply|notification|website|portal|marketplace|\bleads?\b|enquir|inbox|\bsales\b|\bteam\b|system|centre|motors|estates|agency|\bltd\b|limited/i;
 
-type Field = "name" | "firstName" | "lastName" | "email" | "phone" | "interest" | "ref" | "message";
+type Field = "name" | "firstName" | "lastName" | "email" | "phone" | "interest" | "ref" | "message" | "registration" | "price" | "partExchange" | "finance";
 const LABELS: Record<Field, RegExp> = {
   name: /^(?:full\s+name|customer(?:'s)?\s+name|your\s+name|contact\s+name|applicant(?:'s)?\s+name|buyer\s+name|name)$/i,
   firstName: /^(?:first\s+name|forename|given\s+name)$/i,
@@ -38,6 +46,10 @@ const LABELS: Record<Field, RegExp> = {
   phone: /^(?:phone(?:\s+number)?|telephone|tel|mobile(?:\s+number)?|contact\s+(?:number|phone)|phone\/mobile|m|t)$/i,
   interest: /^(?:vehicle(?:\s+of\s+interest)?|car|listing|advert|model|property(?:\s+address)?|property\s+of\s+interest|address\s+to\s+value|campaign|client\s+campaign|interested\s+in|enquiry\s+about|regarding)$/i,
   ref: /^(?:ref(?:erence)?(?:\s+(?:no\.?|number|id))?|(?:enquiry|lead|listing|advert|property|form\s+submission|stock)\s+(?:id|ref(?:erence)?|no\.?|number))$/i,
+  registration: /^(?:reg(?:istration)?(?:\s+(?:no\.?|number|mark|plate))?|number\s+plate|vrm|vehicle\s+reg(?:istration)?)$/i,
+  price: /^(?:(?:advertised|asking|listed|sale|retail|vehicle|advert)\s+price|price)$/i,
+  partExchange: /^(?:part[\s-]?ex(?:change)?|p\/?x|trade[\s-]?in)(?:\s+(?:required|wanted|interest|available|vehicle))?$/i,
+  finance: /^finance(?:\s+(?:required|wanted|interest|needed))?$/i,
   message: /^(?:message|comments?|enquiry|your\s+enquiry|customer\s+(?:message|comments?)|applicant(?:'s)?\s+message|buyer(?:'s)?\s+message|your\s+message|notes|question|additional\s+(?:information|comments)|details\s+of\s+(?:your\s+)?enquiry)$/i,
 };
 const LABEL_LINE_RE = /^\s*([A-Za-z][A-Za-z'’/ .-]{0,40}?)\s*:\s*(.*)$/;
@@ -177,6 +189,26 @@ function interestFromBody(text: string): string | null {
   return clean(m?.[1] ?? null);
 }
 
+const yesNo = (value: string | undefined): "Yes" | "No" | null =>
+  /^(?:yes|y|true|required|wanted|interested)\b/i.test(value ?? "") ? "Yes" : /^(?:no|n|false|none|not\b)/i.test(value ?? "") ? "No" : null;
+
+/**
+ * Clear wording only. "no finance", "don't need finance", "not looking to part exchange" are No; a plain
+ * mention is Yes; any other negative nearby ("not sure if you take part exchange") stays unknown.
+ */
+function wants(text: string, term: string): "Yes" | "No" | null {
+  const not = "(?:\\bnot|\\bnever|n['’]t)";
+  const direct = "(?:\\b(?:no|without|nothing\\s+to)|" + not + "\\s+(?:need(?:ing)?|want(?:ing)?|have|got|requir(?:e|ing)|after|bringing|looking\\s+(?:to|for|at)|interested\\s+in))";
+  if (new RegExp(direct + "\\s+(?:(?:a|any|to|on|have|do|use|get|the)\\s+){0,3}" + term + "\\b", "i").test(text)) return "No";
+  if (!new RegExp("\\b" + term + "\\b", "i").test(text)) return null;
+  return new RegExp(not + "\\b(?:[^.?!\\w]+\\w+){0,7}[^.?!\\w]+" + term + "\\b", "i").test(text) ? null : "Yes";
+}
+const wantsPartExchange = (text: string) => wants(text, "(?:part[\\s-]?ex(?:change)?|p\\/?x|trade[\\s-]?in)");
+function wantsFinance(text: string): "Yes" | "No" | null {
+  if (/\bcash\s+buyer\b|\bpaying\s+(?:in\s+)?cash\b/i.test(text) || wants(text, "finance") === "No") return "No";
+  return wants(text, "(?:monthly\\s+(?:payments?|cost)|pcp|hire\\s+purchase|(?:on|offer|arrange|need|want|about)\\s+finance|finance\\s+(?:options?|deals?|quotes?|examples?|packages?))");
+}
+
 export function parseEnquiryEmail(raw: string, options: ParseOptions = {}): ParsedEnquiry {
   const own = new Set((options.ownAddresses ?? []).map((a) => a.toLowerCase()));
   const warnings: string[] = [];
@@ -233,9 +265,16 @@ export function parseEnquiryEmail(raw: string, options: ParseOptions = {}): Pars
   const parsedDate = dateHeader ? Date.parse(dateHeader.replace(/\bat\b/i, "")) : Number.NaN;
   const receivedAt = Number.isNaN(parsedDate) ? null : new Date(parsedDate).toISOString();
 
+  const stockRef = body.map((l) => l.match(/^\s*stock\s+(?:id|ref(?:erence)?|no\.?|number)\s*:\s*(\S.*)$/i)?.[1]).map(clean).find((v) => v && !/^(?:n\/?a|none|unknown|tbc|not\s+(?:supplied|known|given))$/i.test(v)) ?? null;
+  const registration = normaliseRegistration(fields.registration);
+  const price = parsePounds(fields.price);
+  const words = [subject, message].filter(Boolean).join("\n");
+
   if (!name) warnings.push("Couldn't find the customer's name.");
   if (!email && !phone) warnings.push("Couldn't find an email address or phone number.");
   if (!interest) warnings.push("Couldn't tell what they're interested in.");
 
-  return { name, email, phone, interest, externalRef, source: detectSource(fullText), message, subject, receivedAt, warnings };
+  return { name, email, phone, interest, externalRef, source: detectSource(fullText), message, subject, receivedAt,
+    stockRef, registration, askingPrice: price === null ? null : String(price),
+    partExchange: yesNo(fields.partExchange) ?? wantsPartExchange(words), finance: yesNo(fields.finance) ?? wantsFinance(words), warnings };
 }

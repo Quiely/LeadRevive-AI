@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { parseEnquiryEmail } from "../../../src/shared/inbound.ts";
 import type { ParsedEnquiry } from "../../../src/shared/inbound.ts";
+import { formatPounds, formatRegistration } from "../../../src/shared/vehicle.ts";
 import { RepoError } from "../data/repo.ts";
 import type { Repo } from "../data/repo.ts";
 import type { WorkspaceSummary } from "../data/types.ts";
@@ -69,6 +70,35 @@ function Choice({ name, label, options, defaultValue }: {
         ))}
       </select>
     </label>
+  );
+}
+
+function VehicleFields({ parsed }: { parsed: ParsedEnquiry | null }) {
+  return (
+    <>
+      <label>
+        Registration
+        <input name="registration" autoComplete="off" placeholder="e.g. AB12 CDE"
+          defaultValue={parsed?.registration ? formatRegistration(parsed.registration) : ""} />
+      </label>
+      <label>
+        Stock reference
+        <input name="stockRef" autoComplete="off" defaultValue={parsed?.stockRef ?? ""} />
+      </label>
+      <label>
+        Asking price
+        <input name="askingPrice" autoComplete="off" placeholder="e.g. £18,000"
+          defaultValue={parsed?.askingPrice ? formatPounds(parsed.askingPrice) : ""} />
+      </label>
+      <label>
+        Their budget
+        <input name="budget" autoComplete="off" placeholder="e.g. £17,500" />
+      </label>
+      <Choice name="partExchange" label="Part exchange" options={choices}
+        defaultValue={parsed?.partExchange ?? "Unspecified"} />
+      <Choice name="finance" label="Finance" options={choices}
+        defaultValue={parsed?.finance ?? "Unspecified"} />
+    </>
   );
 }
 
@@ -164,6 +194,7 @@ function EnquiryForm({
                 <input name={interestField}
                   defaultValue={parsed.interest ?? ""} />
               </label>
+              {ws.division === "drive" && <VehicleFields parsed={parsed} />}
               <label>
                 External reference
                 <input name="externalRef" autoComplete="off"
@@ -218,10 +249,7 @@ function EnquiryForm({
                   Vehicle
                   <input name="vehicle" placeholder="Make and model" />
                 </label>
-                <label>Stock reference<input name="stockRef" /></label>
-                <label>Budget<input name="budget" placeholder="e.g. £18,000" /></label>
-                <Choice name="partExchange" label="Part exchange" options={choices} />
-                <Choice name="finance" label="Finance" options={choices} />
+                <VehicleFields parsed={null} />
               </>}
               {ws.division === "estates" && <>
                 <label>Property<input name="property" /></label>
@@ -310,10 +338,13 @@ export function NewLead({ repo, ws, back, created }: NewLeadProps) {
       return;
     }
 
+    const vehicleFields = ["vehicle", "registration", "askingPrice", "budget", "partExchange", "finance"];
     const fields = importing
-      ? [interestFields[ws.division], "message"]
+      ? ws.division === "drive"
+        ? [...vehicleFields, "message"]
+        : [interestFields[ws.division], "message"]
       : ws.division === "drive"
-        ? ["vehicle", "budget", "partExchange", "finance"]
+        ? vehicleFields
         : ws.division === "estates"
           ? ["property", "intent", "budget", "valuation"]
           : ["campaign"];
@@ -321,7 +352,7 @@ export function NewLead({ repo, ws, back, created }: NewLeadProps) {
     const details: Record<string, string> = {};
     for (const key of fields) {
       const value = read(key);
-      if (value) details[key] = value;
+      if (value && value !== "Unspecified") details[key] = value;
     }
 
     let receivedAt: string | null = null;
@@ -368,14 +399,13 @@ export function NewLead({ repo, ws, back, created }: NewLeadProps) {
           phone: read("phone") || null,
           source: read("source"),
           details,
+          stockRef: read("stockRef") || null,
           ...(importing
             ? {
                 externalRef: read("externalRef") || null,
                 receivedAt,
               }
-            : {
-                stockRef: read("stockRef") || null,
-              }),
+            : {}),
         });
         created(lead.id);
       } catch (err) {

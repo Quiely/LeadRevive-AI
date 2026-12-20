@@ -8,6 +8,7 @@ import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
 import { Report } from "./components/Report.tsx";
+import { Cars } from "./components/Cars.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, ErrorBox, Loading, errorText, useAction, useLoad,
@@ -137,6 +138,7 @@ function Meter({ repo, id, revision }: {
 }
 
 type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } |
+  { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
 interface WorkspaceProps {
@@ -169,6 +171,8 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
     if (screen.page === "lead" && !canLeave()) return;
     setDirty(false);
     setScreen(next);
+    // Opening a particular car moves focus to that car's heading instead.
+    if (next.page === "cars" && next.key) return;
     window.requestAnimationFrame(() => {
       document.getElementById("screen")?.focus();
     });
@@ -191,6 +195,7 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
             report={() => navigate({ page: "report" })}
+            cars={() => navigate({ page: "cars", key: null })}
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
             todayFilter={todayFilter} setTodayFilter={setTodayFilter}
@@ -206,9 +211,14 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
         {screen.page === "report" && (
           <Report repo={repo} ws={ws} back={back} revision={revision} />
         )}
+        {screen.page === "cars" && (
+          <Cars repo={repo} ws={ws} back={back} open={open}
+            revision={revision} focusKey={screen.key} />
+        )}
         {screen.page === "lead" && (
           <LeadDetail key={screen.id} repo={repo} ws={ws}
             id={screen.id} back={back} revision={revision}
+            openCar={key => navigate({ page: "cars", key })}
             refresh={refresh} setDirty={setDirty} />
         )}
       </main>

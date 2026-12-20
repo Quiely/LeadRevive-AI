@@ -7,11 +7,11 @@ import { RepoError, type Repo } from "./repo.ts";
 import { templateDraft } from "./drafts.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask, toVehicle,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -39,15 +39,15 @@ async function seedDemo(db: PGlite): Promise<void> {
     [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id]);
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
   const drive: Array<[string, string, string, Record<string, string>, string, number]> = [
-    ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", budget: "89500", partExchange: "Yes", finance: "Yes" },
+    ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "89500", partExchange: "Yes", finance: "Yes" },
       "Arrived 21:47 as a forwarded marketplace enquiry, after the showroom closed. No reply yet.", -1],
-    ["Casey Sample", "contacted", "DEMO-214", { vehicle: "Example Grand Tourer", budget: "112000", partExchange: "No", finance: "Unspecified" },
+    ["Casey Sample", "contacted", "DEMO-214", { vehicle: "Example Grand Tourer", registration: "DEMO2", askingPrice: "114950", budget: "112000", partExchange: "No", finance: "Unspecified" },
       "Brochure sent 9 days ago. No reply since. Follow-up due today.", -9],
     ["Morgan Fiction", "appointment", "DEMO-087", { vehicle: "Fictional Roadster", budget: "74000", partExchange: "Yes", finance: "No" },
       "Test drive booked for tomorrow at 11:00.", -4],
     ["Riley Demo", "qualified", "DEMO-330", { vehicle: "Example Touring SUV", budget: "68000", partExchange: "Unspecified", finance: "Yes" },
       "Finance pre-check requested. Prefers contact after 6pm.", -2],
-    ["Quinn Fiction", "new", "DEMO-102", { vehicle: "Demo GT Coupé", budget: "", partExchange: "Unspecified", finance: "Unspecified" },
+    ["Quinn Fiction", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "", partExchange: "Unspecified", finance: "Unspecified" },
       "Asked if the car is still available. Nobody has replied.", -4], // always overdue, whatever day the demo is opened
   ];
   let n = 0;
@@ -348,6 +348,11 @@ export class LocalRepo implements Repo {
 
   async today(workspaceId: string): Promise<TodaySummary> {
     return todayFrom(await this.rpc<Row>("today_summary", [workspaceId]));
+  }
+
+  async vehicles(workspaceId: string): Promise<VehicleInterest[]> {
+    return this.asUser(async (tx) => (await tx.query<Row>(
+      "select * from vehicles_of_interest($1)", [workspaceId])).rows.map(toVehicle));
   }
 
   async report(workspaceId: string, from: string, to: string): Promise<PerformanceReport> {
