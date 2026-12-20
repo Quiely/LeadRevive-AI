@@ -17,7 +17,7 @@ export interface CloudBackend {
   /** Emails a one-time sign-in link. Resolves when the email has been requested. */
   sendSignInLink(email: string): Promise<void>;
   /**
-   * Signs in with the 6-digit code from the same email (works across devices: read the email on a
+   * Signs in with the code from the same email (this project sends 8 digits) (works across devices: read the email on a
    * phone, type the code on the computer). On success the onAuthChange callback fires.
    */
   verifyCode(email: string, code: string): Promise<void>;

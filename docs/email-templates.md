@@ -1,6 +1,6 @@
 # Supabase auth email templates
 
-Set in the dashboard: Authentication → Emails → Templates. Both include the **6-digit code** (`{{ .Token }}`), so people can read the email on their phone and type the code into the app on another device (`CloudBackend.verifyCode`), as well as the link.
+Set in the dashboard: Authentication → Emails → Templates. Both include the **sign-in code** (8 digits on this project; Authentication → Providers → Email → OTP length) (`{{ .Token }}`), so people can read the email on their phone and type the code into the app on another device (`CloudBackend.verifyCode`), as well as the link.
 
 ## Magic link or OTP
 

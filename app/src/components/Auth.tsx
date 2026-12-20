@@ -117,8 +117,9 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
 
     setStatus("");
 
-    if (!/^[0-9]{6}$/.test(code)) {
-      setError("Enter the 6-digit code from the email.");
+    // Supabase's code length is a project setting (this project sends 8 digits), so accept 6-10.
+    if (!/^[0-9]{6,10}$/.test(code.replace(/\s+/g, ""))) {
+      setError("Enter the code from the email (numbers only).");
       codeInput.current?.focus();
       return;
     }
@@ -200,12 +201,12 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
               aria-busy={busy} noValidate>
               <div className="auth-field">
                 <label htmlFor="auth-code">
-                  Or enter the 6-digit code from the email
+                  Or enter the code from the email
                 </label>
                 <input id="auth-code" ref={codeInput}
                   name="code" type="text"
                   inputMode="numeric" autoComplete="one-time-code"
-                  pattern="[0-9]{6}" maxLength={10}
+                  pattern="[0-9 ]{6,12}" maxLength={12}
                   required spellCheck={false}
                   value={code} disabled={busy}
                   aria-describedby={error
