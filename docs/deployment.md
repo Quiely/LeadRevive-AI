@@ -44,6 +44,8 @@ Database changes are **not** automatic. Apply a new file from `supabase/migratio
 - Same repository. Project name `leadrevive-site`, no build command, output directory `site`.
 - Custom domains → `leadrevive.uk` and `www.leadrevive.uk`.
 
+Cloudflare serves pages without .html (`/privacy.html` redirects to `/privacy`), so canonical URLs and the sitemap use the clean form. Cloudflare also hides email addresses from bots (Email Address Obfuscation); a browser decodes them back to `mailto:hello@leadrevive.uk`.
+
 Security headers for both come from `site/_headers` and `app/public/_headers`. HTTP redirects to HTTPS automatically.
 
 ### Supabase
