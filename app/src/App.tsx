@@ -9,6 +9,7 @@ import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
 import { Report } from "./components/Report.tsx";
 import { Cars } from "./components/Cars.tsx";
+import { Templates } from "./components/Templates.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, ErrorBox, Loading, errorText, useAction, useLoad,
@@ -137,7 +138,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } |
   { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
@@ -195,6 +196,7 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
             report={() => navigate({ page: "report" })}
+            templates={() => navigate({ page: "templates" })}
             cars={() => navigate({ page: "cars", key: null })}
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
@@ -210,6 +212,9 @@ function Workspace({ repo, ws, setDirty, canLeave }: WorkspaceProps) {
         )}
         {screen.page === "report" && (
           <Report repo={repo} ws={ws} back={back} revision={revision} />
+        )}
+        {screen.page === "templates" && (
+          <Templates repo={repo} ws={ws} back={back} setDirty={setDirty} />
         )}
         {screen.page === "cars" && (
           <Cars repo={repo} ws={ws} back={back} open={open}
@@ -257,7 +262,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
 
   function canLeave() {
     return !dirty || window.confirm(
-      "You have unsaved changes to this lead. Discard them and leave?"
+      "You have unsaved changes. Discard them and leave?"
     );
   }
 

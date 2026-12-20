@@ -3,7 +3,8 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task,
+  TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -33,7 +34,15 @@ export interface Repo {
    * (once per enquiry, atomically with the draft). If an open draft/approved message exists, returns
    * it with reused: true instead of creating another.
    */
-  draftReply(workspaceId: string, leadId: string): Promise<DraftResult>;
+  draftReply(workspaceId: string, leadId: string, templateKey?: string): Promise<DraftResult>;
+  /** The filled-in wording for a lead, without saving anything (for previews and replacing an open draft). */
+  templateText(workspaceId: string, leadId: string, templateKey: string): Promise<string>;
+  /** Starter replies (with this business's versions in place), then its own. */
+  listTemplates(workspaceId: string): Promise<ReplyTemplate[]>;
+  /** Growth and Pro, owners and admins only. */
+  saveTemplate(workspaceId: string, input: TemplateInput): Promise<void>;
+  /** Removes a saved template. For a starter, that brings back the original wording. */
+  deleteTemplate(workspaceId: string, id: string): Promise<void>;
   updateDraft(workspaceId: string, messageId: string, body: string): Promise<Message>;
   approveMessage(workspaceId: string, messageId: string): Promise<Message>;
   /** Back to draft (removes the approval). */

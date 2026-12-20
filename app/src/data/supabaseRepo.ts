@@ -3,13 +3,15 @@
 // migration-3 functions, which the local test suite also exercises).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RepoError, type Repo } from "./repo.ts";
-import { templateDraft } from "./drafts.ts";
+import { draftText, templatesFor } from "./drafts.ts";
+import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toSavedTemplate, toTask, toVehicle,
+  templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -108,16 +110,42 @@ export class SupabaseRepo implements Repo {
       .order("created_at").order("id")).map(toMessage);
   }
 
-  async draftReply(workspaceId: string, leadId: string): Promise<DraftResult> {
-    const [lead, ws] = await Promise.all([
-      this.getLead(workspaceId, leadId),
-      this.listWorkspaces().then((all) => all.find((w) => w.id === workspaceId)),
-    ]);
-    if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
+  private async savedTemplates(workspaceId: string): Promise<SavedTemplate[]> {
+    return must<Row[]>(await this.sb.from("templates").select("*").eq("workspace_id", workspaceId)
+      .order("name").order("id")).map(toSavedTemplate);
+  }
+  private async workspace(workspaceId: string): Promise<WorkspaceSummary> {
+    const ws = (await this.listWorkspaces()).find((w) => w.id === workspaceId);
     if (!ws) throw new RepoError("forbidden", "You don't have access to this workspace.");
-    const outcome = draftOutcome(await this.rpc<Row>("draft_reply", {
-      p_workspace: workspaceId, p_lead: leadId, p_body: templateDraft(ws.division, lead.name, lead.details, ws.name),
-    }));
+    return ws;
+  }
+
+  async listTemplates(workspaceId: string): Promise<ReplyTemplate[]> {
+    const [ws, saved] = await Promise.all([this.workspace(workspaceId), this.savedTemplates(workspaceId)]);
+    return templatesFor(ws, saved);
+  }
+  async templateText(workspaceId: string, leadId: string, templateKey?: string): Promise<string> {
+    const lead = await this.getLead(workspaceId, leadId);
+    if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
+    const [ws, saved] = await Promise.all([this.workspace(workspaceId), this.savedTemplates(workspaceId)]);
+    return draftText(ws, lead, templatesFor(ws, saved), templateKey);
+  }
+  async saveTemplate(workspaceId: string, input: TemplateInput): Promise<void> {
+    const { name, body } = templateColumns(input);
+    const rows = must<Row[]>(input.id
+      ? await this.sb.from("templates").update({ name, body }).eq("workspace_id", workspaceId).eq("id", input.id).eq("updated_at", input.version ?? "").select("id")
+      : await this.sb.from("templates").insert({ workspace_id: workspaceId, starter_key: input.starterKey, name, body }).select("id"));
+    if (rows.length === 0) throw templateNotSaved((await this.savedTemplates(workspaceId)).find((t) => t.id === input.id), input.version);
+  }
+  async deleteTemplate(workspaceId: string, id: string): Promise<void> {
+    const rows = must<Row[]>(await this.sb.from("templates").delete().eq("workspace_id", workspaceId).eq("id", id).select("id"));
+    if (rows.length === 0) throw new RepoError("forbidden", "Only an owner or admin can change templates.");
+  }
+
+  async draftReply(workspaceId: string, leadId: string, templateKey?: string): Promise<DraftResult> {
+    const body = await this.templateText(workspaceId, leadId, templateKey);
+    // One database call: reuse an open draft, or count the enquiry and create the draft atomically.
+    const outcome = draftOutcome(await this.rpc<Row>("draft_reply", { p_workspace: workspaceId, p_lead: leadId, p_body: body }));
     if (!outcome.ok) return outcome;
     const message = (await this.listMessages(workspaceId, leadId)).find((m) => m.id === outcome.messageId);
     if (!message) throw new RepoError("unknown", "The draft was created but couldn't be loaded. Please reload.");

@@ -341,6 +341,44 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     await rejectsWith(ctx.agent.recordOutcome(ctx.drive.id, appt.id, "attended"), "invalid", /already been recorded/);
   });
 
+  test("templates: customise a starter, use it, go back to the original; agents and Essential can't edit", async () => {
+    const general = async (repo: LocalRepo, ws: string) => (await repo.listTemplates(ws)).find((x) => x.key === "general")!;
+    const before = await general(ctx.owner, ctx.drive.id);
+    await ctx.owner.saveTemplate(ctx.drive.id, { id: before.id, version: null, starterKey: "general", name: "House style", body: "Good day {first_name}, re {interest}. {business}" });
+    const mine = await general(ctx.agent, ctx.drive.id);
+    assert.deepEqual([mine.name, mine.original], ["House style", before.original], "the whole team gets it");
+    const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Terry Template", email: "terry@example.invalid", details: { vehicle: "Demo GT" } });
+    const draft = await ctx.agent.draftReply(ctx.drive.id, lead.id);
+    assert.ok(draft.ok);
+    assert.equal(draft.message.body, "Good day Terry, re the Demo GT. Demo Prestige Cars\n\n" + OPT_OUT_LINE);
+    assert.match(await ctx.agent.templateText(ctx.drive.id, lead.id, "sold"), /has now been sold/);
+    await rejectsWith(ctx.agent.templateText(ctx.drive.id, lead.id, "nonsense"), "not_found");
+
+    await rejectsWith(ctx.agent.saveTemplate(ctx.drive.id, { id: null, version: null, starterKey: null, name: "Mine", body: "Hi" }), "plan");
+    await rejectsWith(ctx.agent.saveTemplate(ctx.drive.id, { id: mine.id, version: mine.version, starterKey: "general", name: "Mine", body: "Hi" }), "forbidden");
+    await rejectsWith(ctx.agent.deleteTemplate(ctx.drive.id, mine.id!), "forbidden");
+    await rejectsWith(ctx.owner.saveTemplate(ctx.estates.id, { id: null, version: null, starterKey: null, name: "Mine", body: "Hi" }), "plan");
+    await rejectsWith(ctx.owner.saveTemplate(ctx.drive.id, { id: null, version: null, starterKey: "general", name: "Twice", body: "Hi" }), "duplicate", /Reload/);
+    await rejectsWith(ctx.owner.saveTemplate(ctx.drive.id, { id: null, version: null, starterKey: null, name: "Bad", body: "Hi {email}" }), "invalid", /placeholders/);
+
+    // Two admins with it open: the second save is refused instead of overwriting the first.
+    const edit = { id: mine.id, version: mine.version, starterKey: "general", name: "First save", body: "First" };
+    await ctx.owner.saveTemplate(ctx.drive.id, edit);
+    await rejectsWith(ctx.owner.saveTemplate(ctx.drive.id, { ...edit, name: "Second", body: "Second" }), "duplicate", /since you opened it/);
+    assert.equal((await general(ctx.owner, ctx.drive.id)).body, "First");
+
+    const other = await ctx.agent.createLead(ctx.drive.id, { name: "Nora Notes", email: "nora@example.invalid", details: { vehicle: "Demo GT" } });
+    const open = await ctx.agent.draftReply(ctx.drive.id, other.id, "available");
+    assert.ok(open.ok);
+    await rejectsWith(ctx.agent.approveMessage(ctx.drive.id, open.message.id), "invalid", /square brackets/);
+    await ctx.agent.updateDraft(ctx.drive.id, open.message.id, "Yes, it's available.");
+    assert.equal((await ctx.agent.approveMessage(ctx.drive.id, open.message.id)).status, "approved");
+
+    await ctx.owner.deleteTemplate(ctx.drive.id, mine.id!);
+    assert.equal((await general(ctx.agent, ctx.drive.id)).body, before.original);
+    assert.ok((await ctx.owner.listTemplates(ctx.estates.id)).length >= 2, "Essential still gets the starters");
+  });
+
   test("leads without a contact can't be drafted", async () => {
     const lead = await ctx.agent.createLead(ctx.drive.id, { name: "Walk In" });
     assert.deepEqual(await ctx.agent.draftReply(ctx.drive.id, lead.id), { ok: false, reason: "no_address" });

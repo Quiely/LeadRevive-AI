@@ -4,6 +4,19 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Reply templates (T33), and all five of ChatGPT's pilot picks are done
+
+ChatGPT wrote the starter replies (`src/shared/starters.ts`) and the screen; Claude built the rules, data and lead-page picker.
+- **Every plan** can use the starters. **Growth and Pro** owners and admins can save their own version or add new ones; deleting a version brings the original back. Agents can use but not change them.
+- **Safety:** only {first_name}, {interest} and {business}; the opt-out line is added to every draft; a reply with an unfinished [note] can't be approved (database rule). Templates only make drafts.
+- **Wording rules** (tested): no prices, rates, guarantees or requests to send marketing. Asking "shall we tell you about similar cars?" can itself count as marketing under PECR, so it was removed on ChatGPT's review.
+- **Two people editing:** the second save is refused, not merged.
+- **Not done:** after a downgrade, saved templates are hidden until the plan returns. Nobody can downgrade yet; revisit with billing.
+- ChatGPT's Control Centre clean-up (9cc0bd3) checked: no buyer names or prices in the current files. They remain in that branch's history. Still parked (T30).
+- 158 tests pass.
+
+---
+
 ## 2026-12-20: Vehicle details and Interested buyers (T32)
 
 Claude built matching, price tracking and email reading; ChatGPT built the screens (`VehicleCard.tsx`, `Cars.tsx`), wrote 8 adversarial sample emails without seeing the reader (all passed first time) and reviewed the result.

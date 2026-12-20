@@ -2,9 +2,10 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, PerformanceReport, PeriodFigures, Task, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
+  Message, PerformanceReport, PeriodFigures, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
+import { templateProblem, type SavedTemplate } from "../../../src/shared/templates.ts";
 import { normaliseRegistration, parsePounds } from "../../../src/shared/vehicle.ts";
 
 export type Row = Record<string, unknown>;
@@ -122,6 +123,25 @@ export function reportFrom(json: Row): PerformanceReport {
   };
 }
 
+export const toSavedTemplate = (r: Row): SavedTemplate => ({
+  id: str(r.id), version: str(r.version ?? r.updated_at), starterKey: strOrNull(r.starter_key), name: str(r.name), body: str(r.body),
+});
+
+/** Why a template save changed nothing: someone else saved first, or this person may not edit. */
+export function templateNotSaved(now: SavedTemplate | undefined, version: string | null): RepoError {
+  return now && now.version !== version
+    ? new RepoError("duplicate", "Someone on your team has changed this template since you opened it. Copy your wording, then reopen it.")
+    : new RepoError("forbidden", "Only an owner or admin can change templates.");
+}
+
+/** Checks a template before saving; throws words for the dealer. */
+export function templateColumns(input: TemplateInput): { name: string; body: string } {
+  const body = input.body.replace(/\r\n/g, "\n").trim();
+  const problem = templateProblem(input.name, body);
+  if (problem) throw new RepoError("invalid", problem);
+  return { name: input.name.trim(), body };
+}
+
 /** From public.draft_reply(); the caller loads the message by id. */
 export function draftOutcome(json: Row): { ok: true; messageId: string; reused: boolean } | Extract<DraftResult, { ok: false }> {
   if (json.ok === true) return { ok: true, messageId: str(json.message_id), reused: json.reused === true };
@@ -143,6 +163,9 @@ export function friendly(error: unknown): RepoError {
   if (/opted out/i.test(message)) return new RepoError("opted_out", "This person has opted out, so nothing can be sent to them.");
   if (/leads_external_ref_uidx/.test(message) || (code === "23505" && /external_ref/.test(message))) {
     return new RepoError("duplicate", "This enquiry has already been imported (same source and reference).");
+  }
+  if (/templates_starter_uidx/.test(message)) {
+    return new RepoError("duplicate", "Someone on your team has just saved their own version of this reply. Reload to see it.");
   }
   if (/row-level security/i.test(message)) {
     return new RepoError("plan", "That isn't available to you: your plan doesn't include it, or you don't have access.");

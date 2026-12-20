@@ -143,6 +143,19 @@ export interface AttentionItem {
   since: Partial<Record<AttentionReason, string>>;
 }
 
+export type { ReplyTemplate } from "../../../src/shared/templates.ts";
+
+export interface TemplateInput {
+  /** The saved row to change; null to create one. */
+  id: string | null;
+  /** The version being edited; the save is refused if someone changed it meanwhile. */
+  version: string | null;
+  /** Set when saving the business's own version of a starter. */
+  starterKey: string | null;
+  name: string;
+  body: string;
+}
+
 export interface HistoryEntry {
   fromStatus: LeadStatus | null;
   toStatus: LeadStatus;

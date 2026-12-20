@@ -4,14 +4,16 @@
 // database functions as the live app (migration 3), so one test suite covers both.
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { RepoError, type Repo } from "./repo.ts";
-import { templateDraft } from "./drafts.ts";
+import { draftText, templatesFor } from "./drafts.ts";
+import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toSavedTemplate, toTask, toVehicle,
+  templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, Task, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -242,16 +244,47 @@ export class LocalRepo implements Repo {
       "select * from messages where workspace_id = $1 and lead_id = $2 order by created_at, id", [workspaceId, leadId])).rows.map(toMessage));
   }
 
-  async draftReply(workspaceId: string, leadId: string): Promise<DraftResult> {
-    const [lead, ws] = await Promise.all([
-      this.getLead(workspaceId, leadId),
-      this.listWorkspaces().then((all) => all.find((w) => w.id === workspaceId)),
-    ]);
-    if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
+  private async savedTemplates(workspaceId: string): Promise<SavedTemplate[]> {
+    return this.asUser(async (tx) => (await tx.query<Row>(
+      "select *, updated_at::text as version from templates where workspace_id = $1 order by name, id", [workspaceId])).rows.map(toSavedTemplate));
+  }
+  private async workspace(workspaceId: string): Promise<WorkspaceSummary> {
+    const ws = (await this.listWorkspaces()).find((w) => w.id === workspaceId);
     if (!ws) throw new RepoError("forbidden", "You don't have access to this workspace.");
+    return ws;
+  }
+
+  async listTemplates(workspaceId: string): Promise<ReplyTemplate[]> {
+    const [ws, saved] = await Promise.all([this.workspace(workspaceId), this.savedTemplates(workspaceId)]);
+    return templatesFor(ws, saved);
+  }
+  async templateText(workspaceId: string, leadId: string, templateKey?: string): Promise<string> {
+    const lead = await this.getLead(workspaceId, leadId);
+    if (!lead) throw new RepoError("not_found", "That lead couldn't be found.");
+    const [ws, saved] = await Promise.all([this.workspace(workspaceId), this.savedTemplates(workspaceId)]);
+    return draftText(ws, lead, templatesFor(ws, saved), templateKey);
+  }
+  async saveTemplate(workspaceId: string, input: TemplateInput): Promise<void> {
+    const { name, body } = templateColumns(input);
+    const changed = await this.asUser(async (tx) => {
+      const done = input.id
+        ? await tx.query("update templates set name = $3, body = $4 where workspace_id = $1 and id = $2 and updated_at = $5::timestamptz", [workspaceId, input.id, name, body, input.version])
+        : await tx.query("insert into templates (workspace_id, starter_key, name, body) values ($1, $2, $3, $4)", [workspaceId, input.starterKey, name, body]);
+      return done.affectedRows;
+    });
+    if (!changed) throw templateNotSaved((await this.savedTemplates(workspaceId)).find((t) => t.id === input.id), input.version);
+  }
+  async deleteTemplate(workspaceId: string, id: string): Promise<void> {
+    await this.asUser(async (tx) => {
+      const done = await tx.query("delete from templates where workspace_id = $1 and id = $2", [workspaceId, id]);
+      if (!done.affectedRows) throw new RepoError("forbidden", "Only an owner or admin can change templates.");
+    });
+  }
+
+  async draftReply(workspaceId: string, leadId: string, templateKey?: string): Promise<DraftResult> {
+    const body = await this.templateText(workspaceId, leadId, templateKey);
     // One database call: reuse an open draft, or count the enquiry and create the draft atomically.
-    const outcome = draftOutcome(await this.rpc<Row>("draft_reply",
-      [workspaceId, leadId, templateDraft(ws.division, lead.name, lead.details, ws.name)]));
+    const outcome = draftOutcome(await this.rpc<Row>("draft_reply", [workspaceId, leadId, body]));
     if (!outcome.ok) return outcome;
     const message = (await this.listMessages(workspaceId, leadId)).find((m) => m.id === outcome.messageId);
     if (!message) throw new RepoError("unknown", "The draft was created but couldn't be loaded. Please reload.");

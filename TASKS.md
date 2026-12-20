@@ -31,6 +31,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T28 | Own domain + Resend sender; publish the app on HTTPS; update Supabase Site URL | Owner + Claude | done | 2026-12-20: leadrevive.uk + app.leadrevive.uk live on Cloudflare Pages, Supabase URLs updated, sign-in mail from hello@leadrevive.uk via Resend, hello@ forwards to Gmail. See docs/deployment.md |
 | T23 | Supabase `Repo` implementation + real sign-in (magic link) | Claude | done | Needs a free Supabase project, which needs the owner's sign-up |
 | T29 | "Needs attention" queue + confirmed-contact logging | Claude (spec and review: ChatGPT) | done | Built, 2 review rounds, 122 tests. Migration applied live 2026-12-20, then merged and deployed |
+| T33 | Ready-made and editable reply templates | Claude (rules, data) + ChatGPT (wording, screen, review) | done | Starters on every plan; own versions on Growth+. 158 tests |
 | T32 | Vehicle details + "Interested buyers" | Claude (data, email reading) + ChatGPT (screens, sample emails, review) | done | Registration, asking price, price drops, who wants which car. 149 tests |
 | T31 | Dealer performance report | Claude (figures) + ChatGPT (screen, review) | done | Weekly, monthly and custom, printable. Breakdowns on Growth+. 132 tests |
 | T30 | Owner Control Centre + intelligence sales prototype | ChatGPT | parked until after the dealer pilot | Branch chatgpt/control-centre-prototype, static only. Owner approval needed to build or deploy. See HANDOVER 2026-12-20 |

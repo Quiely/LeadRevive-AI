@@ -4,6 +4,7 @@ import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
 import type { PanelProps } from "./UI.tsx";
+import { unfinishedNotes } from "../../../src/shared/templates.ts";
 
 const reasons = {
   limit_reached: "Drafting allowance reached for new enquiries. You can still capture enquiries and redraft existing replies.",
@@ -47,6 +48,8 @@ function MessageCard({
   const approved = message.status === "approved";
   const outbound = message.direction === "outbound";
   const changed = body !== message.body;
+  const notes = draft && outbound ? unfinishedNotes(body) : [];
+  const [copied, setCopied] = useState("");
   const editable = draft && outbound && !lead.optedOut;
   const recipient = recipientFor(message, lead);
   const channel = channelName(message.channel);
@@ -69,6 +72,15 @@ function MessageCard({
       return;
     }
     mutate(() => repo.cancelMessage(ws.id, message.id), "Message cancelled");
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message.body);
+      setCopied("Copied. Nothing has been sent: paste it into your own email or phone.");
+    } catch {
+      setCopied("Couldn't copy. Select the text above and copy it yourself.");
+    }
   }
 
   function markSent() {
@@ -159,6 +171,12 @@ function MessageCard({
       {editable && changed && (
         <small>Save your changes before approving this reply.</small>
       )}
+      {editable && notes.length > 0 && (
+        <div className="notice attention">
+          Finish {notes.length === 1 ? "this note" : "these notes"} before approving: {notes.join(" ").slice(0, 300)}
+        </div>
+      )}
+      {copied && <small role="status">{copied}</small>}
 
       {outbound && (draft || approved) && (
         <div className="actions">
@@ -170,7 +188,7 @@ function MessageCard({
               Save
             </button>
             <button disabled={
-              busy || changed || !body.trim() || !recipient || leadLoading
+              busy || changed || !body.trim() || !recipient || leadLoading || notes.length > 0
             }
               onClick={() => mutate(
                 () => repo.approveMessage(ws.id, message.id),
@@ -179,6 +197,9 @@ function MessageCard({
               Approve
             </button>
           </>}
+          {approved && !lead.optedOut && (
+            <button className="ghost" disabled={busy} onClick={() => void copy()}>Copy text</button>
+          )}
           {approved && !lead.optedOut && (
             <button disabled={busy || leadLoading} onClick={markSent}>
               I've sent it
@@ -208,6 +229,10 @@ export function Messages(props: MessageProps) {
   const load = useCallback(() => repo.listMessages(ws.id, id), [repo, ws.id, id]);
   const { data, error, loading, retry } = useLoad(load, revision);
   const action = useAction();
+  const loadTemplates = useCallback(() => repo.listTemplates(ws.id), [repo, ws.id]);
+  const templates = useLoad(loadTemplates, revision);
+  const [choice, setChoice] = useState("general");
+  const chosen = templates.data?.find(item => item.key === choice) ?? templates.data?.[0];
   const [target, setTarget] = useState<{ id: string; request: number }>({
     id: "",
     request: 0,
@@ -215,19 +240,33 @@ export function Messages(props: MessageProps) {
 
   function draft() {
     void action.run(async () => {
-      const result = await repo.draftReply(ws.id, id);
+      const result = await repo.draftReply(ws.id, id, chosen?.key);
       if (!result.ok) {
         action.setError(reasons[result.reason]);
         return;
+      }
+
+      let replaced = false;
+      if (result.reused && chosen) {
+        // There's already an open reply: only swap its wording if the person says so.
+        const text = await repo.templateText(ws.id, id, chosen.key);
+        if (text !== result.message.body && window.confirm(
+          `This enquiry already has an open reply. Replace its wording with “${chosen.name}”? ` +
+          (result.message.status === "approved"
+            ? "The current wording will be lost and it will need approving again."
+            : "The current wording will be lost.")
+        )) {
+          await repo.updateDraft(ws.id, result.message.id, text);
+          replaced = true;
+        }
       }
 
       setTarget(current => ({
         id: result.message.id,
         request: current.request + 1,
       }));
-      refresh(result.reused
-        ? "Opened your existing draft"
-        : "Template draft created");
+      refresh(replaced ? `Reply changed to “${chosen?.name}”`
+        : result.reused ? "Opened your existing draft" : "Template draft created");
     });
   }
 
@@ -235,11 +274,26 @@ export function Messages(props: MessageProps) {
     <section className="panel stack" aria-busy={loading || action.busy}>
       <div className="row">
         <h2>Messages</h2>
-        <button disabled={action.busy || loading || lead.optedOut || leadLoading}
-          onClick={draft}>
-          {action.busy ? "Preparing…" : "Draft a reply"}
-        </button>
       </div>
+      {!lead.optedOut && (
+        <div className="inline-form">
+          <label>
+            Start from
+            <select value={chosen?.key ?? ""} disabled={action.busy || !templates.data}
+              onChange={event => setChoice(event.target.value)}>
+              {templates.data?.map(item => (
+                <option key={item.key} value={item.key}>{item.name}</option>
+              ))}
+            </select>
+          </label>
+          <button disabled={action.busy || loading || leadLoading || !chosen}
+            onClick={draft}>
+            {action.busy ? "Preparing…" : "Draft a reply"}
+          </button>
+        </div>
+      )}
+      {chosen?.when && !lead.optedOut && <small>{chosen.when}</small>}
+      {templates.error && <ErrorBox message={templates.error} retry={templates.retry} />}
       {lead.optedOut && <div className="notice danger">{reasons.opted_out}</div>}
       {action.error && <ErrorBox message={action.error} />}
       {error && <ErrorBox message={error} retry={retry} />}
