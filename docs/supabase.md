@@ -28,6 +28,7 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 | 20261220000001_attention.sql | 2026-12-20 | SQL Editor, commit e393497 (SHA-256 checked first). Verified: 18 tables all with RLS, 33 policies, 33 triggers, no anon grants or executable functions, and all 31 functions identical to the tested copy (`rls_auto_enable` is Supabase's own). Anonymous reads, writes and queue calls refused |
 | 20261220000002_performance_report.sql | 2026-12-20 | SQL Editor, commit 3186771 (SHA-256 checked first). Verified: all 34 functions identical to the tested copy, none executable by anon, every existing lead has a reply deadline |
 | 20261220000003_vehicle_interest.sql | 2026-12-20 | SQL Editor, commit 5421657 (SHA-256 checked first). Verified: all 36 functions identical to the tested copy, none executable by anon, the three per-person duplicate indexes in place |
+| 20261220000004_reply_templates.sql | 2026-12-20 | SQL Editor, commit aa628d3 (SHA-256 checked first). Verified: all 38 functions and the four template policies identical to the tested copy, none executable by anon |
 
 **Dashboard sign-in:** use **Continue with ChatGPT** (the owner's wgwwells1 account). "Continue with GitHub" opens a different, empty account.
 
