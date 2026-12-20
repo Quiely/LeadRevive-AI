@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import type { Backend, CloudBackend, LocalBackend } from "./data/backend.ts";
 import type { Repo } from "./data/repo.ts";
 import type { WorkspaceSummary } from "./data/types.ts";
@@ -15,6 +15,9 @@ import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, ErrorBox, Loading, errorText, useAction, useLoad,
 } from "./components/UI.tsx";
+
+// Loaded only when opened. The code is public; the figures aren't: the database refuses everyone but the owner.
+const OwnerDashboard = lazy(() => import("./components/OwnerDashboard.tsx"));
 
 const SESSION_KEY = "leadrevive.demo.user";
 
@@ -257,6 +260,9 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   const [created, setCreated] = useState<WorkspaceSummary | null>(null);
   const [dirty, setDirty] = useState(false);
   const logout = useAction();
+  const loadOwner = useCallback(() => repo.isPlatformOwner(), [repo]);
+  const platformOwner = useLoad(loadOwner).data === true;
+  const [ownerView, setOwnerView] = useState(false);
 
   const loadEmail = useCallback(
     () => cloud ? cloud.currentEmail() : Promise.resolve(null),
@@ -307,7 +313,8 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
     document.getElementById("screen")?.focus();
   }, [cloud, ws?.id]);
 
-  if (cloud && data && !error && !ws) {
+  // The platform owner may have no business of their own: don't make them create one to see their figures.
+  if (cloud && data && !error && !ws && !platformOwner) {
     return (
       <BusinessSetup
         repo={repo}
@@ -357,6 +364,13 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
                 {email.data}
               </span>
             )}
+            {platformOwner && !ownerView && (
+              <button className="ghost" onClick={() => {
+                if (!canLeave()) return;
+                setDirty(false);
+                setOwnerView(true);
+              }}>Your business</button>
+            )}
             <button className="ghost" disabled={logout.busy}
               onClick={handleSignOut}>
               {logout.busy ? "Signing out…" : "Sign out"}
@@ -383,7 +397,13 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
           <ErrorBox message={email.error} retry={email.retry} />
         )}
         {logout.error && <ErrorBox message={logout.error} />}
-        {error ? <ErrorBox message={error} retry={retry} />
+        {ownerView && platformOwner ? (
+          <main id="screen" tabIndex={-1}>
+            <Suspense fallback={<Loading label="Opening your figures…" />}>
+              <OwnerDashboard repo={repo} back={() => setOwnerView(false)} />
+            </Suspense>
+          </main>
+        ) : error ? <ErrorBox message={error} retry={retry} />
           : !data ? <Loading label="Loading workspaces…" />
           : !ws ? <main id="screen" className="empty">
             No workspaces are available for this user.

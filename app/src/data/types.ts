@@ -259,3 +259,44 @@ export interface VehicleInterest {
   /** Longest-waiting first; never empty. */
   leadIds: string[];
 }
+
+/** The platform owner's private figures. Business names, plans and counts only: never customer details. */
+export interface OwnerDashboard {
+  producedAt: string;
+  totals: {
+    dealers: number;
+    newThisMonth: number;
+    /** Has enquiries, and something changed in the last 7 days. */
+    active7d: number;
+    paying: number;
+    trialing: number;
+    pastDue: number;
+    /** Active subscriptions valued at LIST price, in pence, before VAT, discounts and fees. Not money received. */
+    payingPence: number;
+    /** What every dealer would pay at list price, in pence. Not income. */
+    listPence: number;
+    enquiries30d: number;
+  };
+  /** The last six months, oldest first. */
+  months: { month: string; joined: number }[];
+  byPlan: { division: Division; tier: Tier; listPence: number; dealers: number }[];
+  /** Newest first; test businesses last and left out of every total. */
+  businesses: {
+    id: string;
+    name: string;
+    division: Division;
+    tier: Tier;
+    isTest: boolean;
+    createdAt: string;
+    listPence: number;
+    /** null = no subscription (billing isn't connected yet). */
+    subscription: "trialing" | "active" | "past_due" | "cancelled" | "incomplete" | null;
+    team: number;
+    enquiries: number;
+    enquiries30d: number;
+    draftedThisMonth: number;
+    enquiryLimit: number;
+    lastActive: string;
+  }[];
+  databaseBytes: number;
+}

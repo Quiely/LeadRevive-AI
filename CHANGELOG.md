@@ -2,6 +2,7 @@
 
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
+- Private dashboard for the platform owner: dealers, plans, usage and service health. No customer details.
 - Export or permanently delete a customer's data, or a whole business. Enquiries download as a spreadsheet.
 - Privacy notice corrected: Resend keeps its records in the US, Gmail's role is explained, and there's a complaints process. Draft data agreement, app notice, dealer guide and procedures in docs/legal.
 - Reply templates: ready-made replies for common enquiries on every plan; Growth and Pro can write their own. Copy button on approved replies.

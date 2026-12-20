@@ -1,0 +1,297 @@
+.owner-dashboard {
+  font-variant-numeric: tabular-nums;
+}
+
+.owner-overview {
+  display: grid;
+  gap: .65rem;
+}
+
+.owner-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .85rem;
+}
+
+.owner-figures > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.owner-figures dt {
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.owner-figures dd {
+  max-width: 100%;
+}
+
+.owner-figures dt + dd {
+  margin-top: auto;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+
+.owner-figures dd span {
+  color: var(--muted);
+  font-size: .55em;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+
+.owner-income {
+  background: linear-gradient(135deg, #20331c, var(--panel));
+  border-color: #49613d;
+}
+
+.owner-income dt + dd {
+  color: var(--lime);
+}
+
+.owner-list-price {
+  background: transparent;
+}
+
+.owner-list-price dt + dd {
+  color: var(--muted);
+  font-size: clamp(1.35rem, 2.3vw, 1.8rem);
+  font-weight: 600;
+}
+
+.owner-list-price small {
+  font-weight: 650;
+}
+
+.owner-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+.owner-chart {
+  display: grid;
+  gap: .8rem;
+}
+
+.owner-chart li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(2rem, auto);
+  align-items: center;
+  gap: .8rem;
+  font-size: .88rem;
+}
+
+.owner-chart li > span {
+  color: var(--muted);
+}
+
+.owner-chart strong {
+  text-align: right;
+}
+
+.owner-track {
+  height: .65rem;
+  border-radius: 100px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.owner-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+
+.owner-plans li {
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.owner-plans li:first-child {
+  padding-top: 0;
+}
+
+.owner-plans li:last-child {
+  border-bottom: 0;
+}
+
+.owner-plans span {
+  overflow-wrap: anywhere;
+}
+
+.owner-plans strong {
+  color: var(--lime);
+}
+
+.owner-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .86rem;
+}
+
+.owner-table th,
+.owner-table td {
+  padding: 1rem .6rem;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.owner-table thead th {
+  padding-block: .7rem;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.owner-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.owner-table tbody th {
+  width: 22%;
+  font-size: .92rem;
+  font-weight: 650;
+}
+
+.owner-table th:first-child {
+  padding-left: 0;
+}
+
+.owner-table .owner-action {
+  padding-right: 0;
+  text-align: right;
+}
+
+.owner-table .ghost {
+  min-height: 36px;
+  padding: .45rem .7rem;
+  white-space: nowrap;
+  font-size: .79rem;
+}
+
+.owner-table .badge {
+  text-align: left;
+  white-space: normal;
+}
+
+.owner-dashboard .warning,
+.owner-dashboard .owner-warning {
+  color: var(--amber);
+}
+
+.owner-dashboard progress {
+  margin-top: .7rem;
+}
+
+.owner-warning {
+  margin-top: .65rem;
+  font-size: .88rem;
+}
+
+@media (max-width: 1000px) {
+  .owner-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .owner-table,
+  .owner-table tbody,
+  .owner-table tbody tr {
+    display: block;
+    width: 100%;
+  }
+
+  .owner-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .owner-table tbody tr {
+    padding-block: 1rem;
+  }
+
+  .owner-table tbody tr:last-child {
+    padding-bottom: 0;
+  }
+
+  .owner-table tbody th {
+    display: block;
+    width: 100%;
+    padding: 0 0 .7rem;
+    font-size: 1rem;
+  }
+
+  .owner-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .4rem 0;
+    text-align: right;
+  }
+
+  .owner-table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 45%;
+    color: var(--muted);
+    text-align: left;
+    font-size: .82rem;
+  }
+
+  .owner-table .owner-action {
+    justify-content: flex-end;
+    padding: .75rem 0 0;
+  }
+
+  .owner-table .ghost {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 680px) {
+  .owner-breakdown {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-figures {
+    gap: .65rem;
+  }
+
+  .owner-figures > div {
+    padding: .9rem;
+  }
+
+  .owner-figures dt {
+    font-size: .83rem;
+  }
+
+  .owner-figures small {
+    display: block;
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+
+  .owner-chart li {
+    grid-template-columns: 5.5rem minmax(0, 1fr) minmax(1.5rem, auto);
+    gap: .55rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .owner-figures {
+    grid-template-columns: 1fr;
+  }
+}

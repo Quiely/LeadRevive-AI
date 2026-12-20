@@ -6,12 +6,12 @@ import { RepoError, type Repo } from "./repo.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -35,6 +35,16 @@ export class SupabaseRepo implements Repo {
 
   private async rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     return must<T>(await this.sb.rpc(fn, args));
+  }
+
+  async isPlatformOwner(): Promise<boolean> {
+    return (await this.rpc<unknown>("is_platform_owner", {})) === true;
+  }
+  async ownerDashboard(): Promise<OwnerDashboard> {
+    return ownerFrom(await this.rpc<Row>("owner_dashboard", {}));
+  }
+  async setTestBusiness(workspaceId: string, isTest: boolean): Promise<void> {
+    await this.rpc<unknown>("set_test_business", { p_workspace: workspaceId, p_is_test: isTest });
   }
 
   async listWorkspaces(): Promise<WorkspaceSummary[]> {

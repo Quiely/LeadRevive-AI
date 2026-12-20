@@ -4,6 +4,17 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: The owner's private dashboard (T30)
+
+Approved by the owner in place of the customer-data idea. Claude built the figures and lock, ChatGPT the screen and review.
+- **Lock:** `private.platform_owners` isn't served by the API, starts empty, and is filled by hand in the SQL editor. `owner_dashboard()` refuses everyone else. The button only shows for the owner.
+- **Simplified from ChatGPT's handover, with its agreement:** same app instead of a separate deployment, and no MFA yet, because it shows only names, plans and counts and its one write marks test businesses. **MFA is required before it shows customer data, moves money or changes an account.**
+- **Wording:** subscriptions are shown at list price and not called income until billing is connected.
+- The draft data agreement now allows counting records to run and bill the service, and nothing more.
+- 180 tests pass.
+
+---
+
 ## 2026-12-20: Export and delete (T34), and no selling of customer data
 
 - **Built** (migration `20261220000005_data_controls.sql`): export or permanently delete a customer (owners, admins) or a whole business (owner, exact name typed). An opt-out survives as a hash. Tests search every table for leftovers.

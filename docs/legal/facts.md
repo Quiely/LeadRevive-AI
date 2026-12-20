@@ -26,6 +26,9 @@ Dealers' customer data is held by Supabase and passes through Cloudflare only fo
 ## Security in place
 Encrypted connections; provider encryption at rest; each business's data separated by database rules that are automatically tested (158 tests); role-based access; server-enforced approval and opt-out rules; audit log of approvals and opt-outs; no secret keys in the app or public code. One person (the owner) has administrator access, plus AI coding assistants working under their direction that use fictional data only.
 
+## What the operator can see
+A private page, locked to one person in the database, shows each dealer's business name, plan, team size, number of enquiries and drafts, and last activity. No customer details. As database administrator the owner can technically reach all data; they shouldn't without a dealer's request or an incident.
+
 ## Export and deletion (since 20 December 2026)
 Owners and admins can save a readable copy or data file of a customer's records, and delete them permanently. Other enquiries with the same email or phone are listed, never included automatically. An opt-out survives as a hash. The owner can export everything (CSV and JSON) or delete the whole business. Exports and customer deletions are logged with the enquiry's random id only. A deleted user's sign-in account must still be removed by us on request. Correcting a record: name, email and phone can be edited; a logged contact note can't, only deleted with the enquiry.
 

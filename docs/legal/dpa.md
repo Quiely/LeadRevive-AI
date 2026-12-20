@@ -32,6 +32,8 @@ LeadRevive will immediately inform the dealer if it believes an instruction brea
 
 LeadRevive will not use customer data for its own purposes, including advertising, product training, benchmarking or market reports, even in anonymised form.
 
+The one exception is counting. LeadRevive may count records (for example, enquiries added or drafts prepared) and note when an account was last used, only to run, support, secure and bill the service for that dealer. These counts contain no customer details and are never sold, published or used for market reports.
+
 No AI will process customer data without prior written notice to the dealer and the dealer's written agreement. Current reply drafts use templates.
 
 ## 3. Confidentiality and security

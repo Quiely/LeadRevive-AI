@@ -34,7 +34,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T33 | Ready-made and editable reply templates | Claude (rules, data) + ChatGPT (wording, screen, review) | done | Starters on every plan; own versions on Growth+. 158 tests |
 | T32 | Vehicle details + "Interested buyers" | Claude (data, email reading) + ChatGPT (screens, sample emails, review) | done | Registration, asking price, price drops, who wants which car. 149 tests |
 | T31 | Dealer performance report | Claude (figures) + ChatGPT (screen, review) | done | Weekly, monthly and custom, printable. Breakdowns on Growth+. 132 tests |
-| T30 | Owner Control Centre + intelligence sales prototype | ChatGPT | parked until after the dealer pilot | Branch chatgpt/control-centre-prototype, static only. Owner approval needed to build or deploy. See HANDOVER 2026-12-20 |
+| T30 | Owner's private dashboard | Claude (figures, lock) + ChatGPT (screen, review) | done | Business names, plans and counts only. Required before it does more: MFA. Intelligence sales stays out: public or licensed data only, never customers' |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |
 | T11 | Draft privacy notice, DPA, dealer guide and procedures | ChatGPT (drafts) + Claude (facts, checks) | drafted | [docs/legal/](docs/legal/). Needs the owner's decisions and ideally a solicitor. Not in use |
 | T34 | Delete and export a customer's data; export or delete everything when a dealer leaves | Claude (review: ChatGPT) | done | Nothing extra is included unless someone ticks it. 174 tests |

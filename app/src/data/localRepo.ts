@@ -8,12 +8,12 @@ import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -164,6 +164,16 @@ export class LocalRepo implements Repo {
   private async rpc<T = Row>(fn: string, args: unknown[]): Promise<T> {
     const placeholders = args.map((_, i) => `$${i + 1}`).join(", ");
     return this.asUser(async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${placeholders}) as r`, args)).rows[0].r);
+  }
+
+  async isPlatformOwner(): Promise<boolean> {
+    return (await this.rpc<unknown>("is_platform_owner", [])) === true;
+  }
+  async ownerDashboard(): Promise<OwnerDashboard> {
+    return ownerFrom(await this.rpc<Row>("owner_dashboard", []));
+  }
+  async setTestBusiness(workspaceId: string, isTest: boolean): Promise<void> {
+    await this.rpc<unknown>("set_test_business", [workspaceId, isTest]);
   }
 
   async listWorkspaces(): Promise<WorkspaceSummary[]> {

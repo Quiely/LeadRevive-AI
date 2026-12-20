@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task,
   TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -11,6 +11,12 @@ import type {
 export interface Repo {
   readonly mode: "local" | "supabase";
   readonly userId: string;
+
+  /** True only for the person who runs LeadRevive. The database decides; this just shows or hides the button. */
+  isPlatformOwner(): Promise<boolean>;
+  /** Business names, plans and counts. Refused for everyone else. */
+  ownerDashboard(): Promise<OwnerDashboard>;
+  setTestBusiness(workspaceId: string, isTest: boolean): Promise<void>;
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;
   /**

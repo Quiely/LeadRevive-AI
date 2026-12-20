@@ -2,7 +2,7 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
+  Message, OwnerDashboard, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
 import { templateProblem, type SavedTemplate } from "../../../src/shared/templates.ts";
@@ -120,6 +120,30 @@ export function reportFrom(json: Row): PerformanceReport {
     ...periodFrom(json), previous: periodFrom(json.previous as Row),
     bySource: (json.by_source ?? null) as PerformanceReport["bySource"],
     lostReasons: (json.lost_reasons ?? null) as PerformanceReport["lostReasons"],
+  };
+}
+
+/** From public.owner_dashboard(). */
+export function ownerFrom(j: Row): OwnerDashboard {
+  const t = j.totals as Row;
+  return {
+    producedAt: str(j.produced_at),
+    totals: {
+      dealers: Number(t.dealers), newThisMonth: Number(t.new_this_month), active7d: Number(t.active_7d), paying: Number(t.paying),
+      trialing: Number(t.trialing), pastDue: Number(t.past_due), payingPence: Number(t.paying_pence), listPence: Number(t.list_pence),
+      enquiries30d: Number(t.enquiries_30d),
+    },
+    months: (j.months as Row[]).map((m) => ({ month: str(m.month), joined: Number(m.joined) })),
+    byPlan: (j.by_plan as Row[]).map((x) => ({ division: x.division as Division, tier: x.tier as WorkspaceSummary["tier"],
+      listPence: Number(x.list_pence), dealers: Number(x.dealers) })),
+    businesses: (j.businesses as Row[]).map((b) => ({
+      id: str(b.id), name: str(b.name), division: b.division as Division, tier: b.tier as WorkspaceSummary["tier"], isTest: b.is_test === true,
+      createdAt: str(b.created_at), listPence: Number(b.list_pence),
+      subscription: (b.subscription ?? null) as OwnerDashboard["businesses"][number]["subscription"], team: Number(b.team),
+      enquiries: Number(b.enquiries), enquiries30d: Number(b.enquiries_30d), draftedThisMonth: Number(b.drafted_this_month),
+      enquiryLimit: Number(b.enquiry_limit), lastActive: str(b.last_active),
+    })),
+    databaseBytes: Number(j.database_bytes),
   };
 }
 
