@@ -70,5 +70,6 @@ Security headers for both come from `site/_headers` and `app/public/_headers`. H
 - [x] Unfinished features are labelled: the pricing note lists what works today and what is planned, drafts are labelled as templates, and the demo is labelled as fictional.
 - [x] No secrets in the repo, its history or the live app bundle (`tests/site.test.ts` plus a history scan).
 - [x] This guide saved in GitHub.
+- [x] Sign-in email sent from the live app arrives in Gmail's Inbox (not spam) from `LeadRevive AI <hello@leadrevive.uk>` via Resend (20 December 2026).
 
 Regenerate the sharing image with `powershell -ExecutionPolicy Bypass -File scripts/make-og-image.ps1`.
