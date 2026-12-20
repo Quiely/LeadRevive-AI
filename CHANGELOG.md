@@ -2,6 +2,7 @@
 
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
+- Privacy notice corrected: Resend keeps its records in the US, Gmail's role is explained, and there's a complaints process. Draft data agreement, app notice, dealer guide and procedures in docs/legal.
 - Reply templates: ready-made replies for common enquiries on every plan; Growth and Pro can write their own. Copy button on approved replies.
 - Vehicle details on each enquiry, read from pasted emails and editable later; "Interested buyers" lists everyone after the same car and flags price drops and cars already sold.
 - Fixed: a second buyer quoting the same listing or stock reference was refused as a duplicate.

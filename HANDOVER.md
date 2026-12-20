@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-20: Privacy and data pack drafted (T11)
+
+Claude wrote [docs/legal/facts.md](docs/legal/facts.md) from the code and official pages; ChatGPT drafted the data agreement, app privacy notice, dealer guide and procedures from it; Claude checked the drafts against the app. **Drafts only, not legal advice, not in use.**
+- **Live website notice corrected:** it implied Resend keeps data in the EU (it's the US), said every provider acts on our instructions (not true of a personal Gmail), and had no complaints process (required since 19 June 2026).
+- **Gaps the drafts exposed:** no way to delete or export a customer's data in the app (T34), no automatic backups on the free database plan, the Supabase DPA not yet accepted, and no secure support route (T35).
+- **Price-drop messages can count as marketing**, so Interested buyers and the dealer guide now say so.
+- **Needs the owner:** legal name (own name or a limited company) and address, ICO registration, retention periods, and whether a solicitor reviews the agreement.
+
+---
+
 ## 2026-12-20: Reply templates (T33), and all five of ChatGPT's pilot picks are done
 
 ChatGPT wrote the starter replies (`src/shared/starters.ts`) and the screen; Claude built the rules, data and lead-page picker.

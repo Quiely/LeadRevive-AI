@@ -65,6 +65,14 @@ test("the site shows exactly the nine memberships, matching src/shared/plans.ts"
   assert.equal(PLANS.length, 9);
 });
 
+test("the privacy notice matches docs/legal/facts.md on the points we got wrong before", () => {
+  const notice = read("privacy.html");
+  assert.ok(!/Resend[^<]*EU region/i.test(notice), "Resend stores data in the US");
+  assert.match(notice, /Resend stores its records in the United States/);
+  assert.match(notice, /acknowledge your complaint within 30 days/, "required since 19 June 2026");
+  assert.ok(!/act on our instructions/.test(notice), "not true of a personal Gmail inbox");
+});
+
 test("every internal link and anchor resolves", () => {
   for (const page of pages) {
     const html = read(page);

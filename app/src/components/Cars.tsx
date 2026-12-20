@@ -201,7 +201,8 @@ export function Cars({ repo, ws, revision, back, open, focusKey }: CarsProps) {
       </label>
       <small>
         Only people with open enquiries who haven't opted out are shown.
-        Contact them about the car they asked about, not general marketing.
+        Contact them about the car they asked about, not general marketing. Telling someone about a
+        price drop can count as marketing, so check you have permission and include a way to opt out.
       </small>
       <div className="stack" aria-busy={loading}>
         {error && <ErrorBox message={error} retry={retry} />}

@@ -21,7 +21,7 @@
 ## Personal data (UK GDPR / PECR)
 - Data stored in the EU/UK region. We act as **processor** for our customers' leads; customers are the controllers, so we need a DPA.
 - Every outbound message has an opt-out, and the opt-out list is checked server-side before sending.
-- Keep only what's needed; customers can export and delete their data.
+- Keep only what's needed. Dealers must be able to export and delete their customers' data. **Not built yet (T34): required before real customer data.**
 
 ## Reporting a problem
 Open a private security advisory on GitHub, not a public issue.

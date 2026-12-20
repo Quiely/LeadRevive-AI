@@ -36,4 +36,6 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T31 | Dealer performance report | Claude (figures) + ChatGPT (screen, review) | done | Weekly, monthly and custom, printable. Breakdowns on Growth+. 132 tests |
 | T30 | Owner Control Centre + intelligence sales prototype | ChatGPT | parked until after the dealer pilot | Branch chatgpt/control-centre-prototype, static only. Owner approval needed to build or deploy. See HANDOVER 2026-12-20 |
 | T10 | Choose the AI model provider and cost per enquiry | Claude | todo | Owner approves any spend |
-| T11 | Draft privacy notice, DPA template, PECR checklist | ChatGPT | todo | Not legal advice. Owner may want a solicitor before launch |
+| T11 | Draft privacy notice, DPA, dealer guide and procedures | ChatGPT (drafts) + Claude (facts, checks) | drafted | [docs/legal/](docs/legal/). Needs the owner's decisions and ideally a solicitor. Not in use |
+| T34 | Delete and export a customer's data; export or delete everything when a dealer leaves | Claude | todo | **Required before real customer data.** The drafts promise it |
+| T35 | Before real data: accept the Supabase DPA, backups (paid plan or tested manual copy), secure support route that isn't Gmail | Owner + Claude | todo | Any spend needs the owner's approval |
