@@ -83,6 +83,8 @@ export interface Message {
   approvedBy: string | null;
   approvedAt: string | null;
   sentAt: string | null;
+  /** Set when a person recorded sending it themselves ("I've sent it"). */
+  sentBy: string | null;
   contentVersion: number;
   createdAt: string;
 }
@@ -100,6 +102,45 @@ export interface Appointment {
   kind: "test_drive" | "viewing" | "valuation" | "call" | "meeting";
   startsAt: string;
   cancelledAt: string | null;
+  outcome: AppointmentOutcome | null;
+}
+
+export type AppointmentOutcome = "attended" | "no_show";
+
+export type ContactChannel = "phone" | "email" | "sms" | "whatsapp" | "in_person" | "other";
+export const CONTACT_CHANNELS: readonly ContactChannel[] = ["phone", "email", "sms", "whatsapp", "in_person", "other"];
+
+/** A confirmed contact, logged by a person (or by "I've sent it" / an attended appointment). Append-only. */
+export interface ContactEvent {
+  id: string;
+  leadId: string;
+  /** outbound = we contacted them; inbound = they contacted us. */
+  direction: "outbound" | "inbound";
+  channel: ContactChannel;
+  note: string | null;
+  messageId: string | null;
+  occurredAt: string;
+  createdBy: string | null;
+}
+
+export interface ContactInput {
+  direction: ContactEvent["direction"];
+  channel: ContactChannel;
+  note?: string | null;
+  /** ISO time; defaults to now. Up to 30 days back, never in the future. */
+  occurredAt?: string | null;
+}
+
+export type AttentionReason = "unanswered" | "customer_replied" | "overdue_follow_up" | "appointment_outcome" | "gone_quiet";
+
+/** One lead in the "Needs attention" queue, with every reason it's there. */
+export interface AttentionItem {
+  leadId: string;
+  reasons: AttentionReason[];
+  /** When the oldest reason started (ISO). */
+  waitingSince: string;
+  /** When each reason started (ISO). */
+  since: Partial<Record<AttentionReason, string>>;
 }
 
 export interface HistoryEntry {
@@ -131,4 +172,6 @@ export interface TodaySummary {
   overdueFollowUps: number;
   followUpsDueToday: number;
   appointmentsToday: number;
+  /** Leads in the "Needs attention" queue. */
+  needsAttention: number;
 }

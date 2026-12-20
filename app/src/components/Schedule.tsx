@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { getPlan, hasFeature } from "../../../src/shared/plans.ts";
-import type { Appointment, Division } from "../data/types.ts";
+import type { Appointment, AppointmentOutcome, Division } from "../data/types.ts";
 import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, today, useAction, useLoad,
 } from "./UI.tsx";
@@ -144,6 +144,16 @@ function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
     });
   }
 
+  function outcome(appointmentId: string, value: AppointmentOutcome) {
+    if (!window.confirm(`Record this appointment as ${value === "attended" ? "attended" : "a no-show"}? This can't be changed afterwards.`)) {
+      return;
+    }
+    void action.run(async () => {
+      await repo.recordOutcome(ws.id, appointmentId, value);
+      refresh(value === "attended" ? "Marked as attended" : "Marked as a no-show");
+    });
+  }
+
   return (
     <section className="panel stack" aria-busy={loading || action.busy}>
       <h2>Appointments</h2>
@@ -193,7 +203,17 @@ function Appointments({ repo, ws, id, revision, refresh }: PanelProps) {
                   <strong>{title(item.kind)}</strong>
                   <small className="block">{formatDate(item.startsAt, true)}</small>
                 </div>
-                <Badge value={item.cancelledAt ? "cancelled" : "scheduled"} />
+                {item.cancelledAt ? <Badge value="cancelled" />
+                  : item.outcome ? <Badge value={item.outcome === "attended" ? "attended" : "no-show"} />
+                  : Date.parse(item.startsAt) <= Date.now()
+                    ? <div className="actions">
+                      <small>How did it go?</small>
+                      <button className="ghost" disabled={action.busy || loading}
+                        onClick={() => outcome(item.id, "attended")}>Attended</button>
+                      <button className="ghost" disabled={action.busy || loading}
+                        onClick={() => outcome(item.id, "no_show")}>No-show</button>
+                    </div>
+                    : <Badge value="scheduled" />}
               </li>
             ))}
         </ul>}

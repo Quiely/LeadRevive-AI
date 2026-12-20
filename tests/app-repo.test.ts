@@ -250,7 +250,9 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     await rejectsWith(stranger.optOut(ctx.drive.id, lead.id), "not_found");
     await rejectsWith(stranger.usage(ctx.drive.id), "forbidden");
     assert.deepEqual(await stranger.today(ctx.drive.id),
-      { newEnquiries: 0, overdueFollowUps: 0, followUpsDueToday: 0, appointmentsToday: 0 });
+      { newEnquiries: 0, overdueFollowUps: 0, followUpsDueToday: 0, appointmentsToday: 0, needsAttention: 0 });
+    assert.deepEqual(await stranger.attentionQueue(ctx.drive.id), []);
+    await rejectsWith(stranger.logContact(ctx.drive.id, lead.id, { direction: "outbound", channel: "phone" }), "plan");
     // Calling draft_reply directly with someone else's lead is refused too.
     await assert.rejects(ctx.db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claim.sub', $1, true)", ["e0000000-0000-4000-8000-0000000000ff"]);
@@ -280,6 +282,48 @@ describe("local data layer (real schema + RLS in PGlite)", () => {
     await initLocalDatabase(legacy, migrations); // running again changes nothing
     const applied = (await legacy.query<{ name: string }>("select name from local_meta.applied order by name")).rows.map((r) => r.name);
     assert.deepEqual(applied, migrations.map((m) => m.name));
+  });
+
+  test("needs attention: approve isn't contact, \"I've sent it\" and logged calls are, outcomes recorded once", async () => {
+    // Open around the clock so the two-business-hour rule is simple to reason about here.
+    await ctx.db.query("update workspaces set opening_hours = $1::jsonb where id = $2",
+      [JSON.stringify(Array(7).fill(["00:00", "23:59"])), ctx.drive.id]);
+    const lead = await ctx.agent.createLead(ctx.drive.id, {
+      name: "Attention Test", email: "attention@example.invalid", receivedAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+    });
+    const reasons = async () => (await ctx.agent.attentionQueue(ctx.drive.id)).find((i) => i.leadId === lead.id)?.reasons ?? [];
+    assert.deepEqual(await reasons(), ["unanswered"]);
+    assert.ok((await ctx.agent.today(ctx.drive.id)).needsAttention >= 1);
+
+    const draft = await ctx.agent.draftReply(ctx.drive.id, lead.id);
+    assert.ok(draft.ok);
+    const approved = await ctx.agent.approveMessage(ctx.drive.id, draft.message.id);
+    assert.deepEqual(await reasons(), ["unanswered"], "approving isn't contact");
+    const sent = await ctx.agent.markSent(ctx.drive.id, approved.id);
+    assert.equal(sent.status, "sent");
+    assert.equal(sent.sentBy, AGENT);
+    assert.deepEqual(await reasons(), []);
+    assert.equal((await ctx.agent.getLead(ctx.drive.id, lead.id))!.status, "contacted");
+    const log = await ctx.agent.listContacts(ctx.drive.id, lead.id);
+    assert.equal(log.length, 1);
+    assert.equal(log[0]!.messageId, sent.id);
+
+    const call = await ctx.owner.logContact(ctx.drive.id, lead.id, { direction: "inbound", channel: "phone", note: "  Asked about finance " });
+    assert.equal(call.note, "Asked about finance");
+    assert.equal(call.createdBy, OWNER);
+    assert.equal((await ctx.agent.listContacts(ctx.drive.id, lead.id))[0]!.id, call.id, "newest first");
+    await rejectsWith(ctx.agent.logContact(ctx.drive.id, lead.id, { direction: "outbound", channel: "phone",
+      occurredAt: new Date(Date.now() + 3600_000).toISOString() }), "invalid", /future/);
+    await rejectsWith(ctx.agent.logContact(ctx.drive.id, lead.id, { direction: "outbound", channel: "carrier pigeon" as "phone" }),
+      "invalid");
+
+    const appt = await ctx.agent.addAppointment(ctx.drive.id, lead.id, new Date(Date.now() + 3600_000).toISOString(), "test_drive");
+    await rejectsWith(ctx.agent.recordOutcome(ctx.drive.id, appt.id, "attended"), "invalid", /after the appointment/);
+    await ctx.db.query("update appointments set starts_at = now() - interval '2 hours' where id = $1", [appt.id]);
+    assert.ok((await reasons()).includes("appointment_outcome"));
+    assert.equal((await ctx.agent.recordOutcome(ctx.drive.id, appt.id, "no_show")).outcome, "no_show");
+    assert.ok(!(await reasons()).includes("appointment_outcome"));
+    await rejectsWith(ctx.agent.recordOutcome(ctx.drive.id, appt.id, "attended"), "invalid", /already been recorded/);
   });
 
   test("leads without a contact can't be drafted", async () => {

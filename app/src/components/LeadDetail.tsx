@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { LEAD_STATUSES } from "../data/types.ts";
 import type { Lead, LeadStatus } from "../data/types.ts";
+import { ContactLog } from "./ContactLog.tsx";
 import { Messages } from "./Messages.tsx";
 import { Schedule } from "./Schedule.tsx";
 import {
@@ -254,6 +255,7 @@ export function LeadDetail(props: DetailProps) {
               <History {...props} />
             </div>
             <div className="stack">
+              <ContactLog {...props} lead={lead} />
               <Messages {...props} lead={lead} leadLoading={loading || Boolean(error)} />
               <Schedule {...props} />
             </div>

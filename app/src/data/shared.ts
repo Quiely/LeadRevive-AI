@@ -1,8 +1,10 @@
 // Shared by the local (PGlite) and Supabase repos: row mapping, friendly errors and input tidying.
 import { RepoError } from "./repo.ts";
 import type {
-  Appointment, Division, DraftResult, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage, WorkspaceSummary,
+  Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
+  Message, Task, TodaySummary, Usage, WorkspaceSummary,
 } from "./types.ts";
+import { CONTACT_CHANNELS } from "./types.ts";
 
 export type Row = Record<string, unknown>;
 
@@ -25,7 +27,7 @@ export function toMessage(r: Row): Message {
     id: str(r.id), leadId: str(r.lead_id), direction: r.direction as Message["direction"],
     channel: r.channel as Message["channel"], recipient: strOrNull(r.recipient), body: str(r.body),
     status: r.status as Message["status"], approvedBy: strOrNull(r.approved_by), approvedAt: strOrNull(r.approved_at),
-    sentAt: strOrNull(r.sent_at), contentVersion: Number(r.content_version), createdAt: str(r.created_at),
+    sentAt: strOrNull(r.sent_at), sentBy: strOrNull(r.sent_by), contentVersion: Number(r.content_version), createdAt: str(r.created_at),
   };
 }
 
@@ -36,8 +38,40 @@ export const toTask = (r: Row): Task => ({
 
 export const toAppointment = (r: Row): Appointment => ({
   id: str(r.id), leadId: str(r.lead_id), kind: r.kind as Appointment["kind"], startsAt: str(r.starts_at),
-  cancelledAt: strOrNull(r.cancelled_at),
+  cancelledAt: strOrNull(r.cancelled_at), outcome: (r.outcome ?? null) as Appointment["outcome"],
 });
+
+export const toContact = (r: Row): ContactEvent => ({
+  id: str(r.id), leadId: str(r.lead_id), direction: r.direction as ContactEvent["direction"],
+  channel: r.channel as ContactEvent["channel"], note: strOrNull(r.note), messageId: strOrNull(r.message_id),
+  occurredAt: str(r.occurred_at), createdBy: strOrNull(r.created_by),
+});
+
+/** Postgres arrays arrive as JS arrays (PGlite, PostgREST) or, rarely, as '{a,b}' text. */
+export const toAttention = (r: Row): AttentionItem => ({
+  leadId: str(r.lead_id),
+  reasons: (Array.isArray(r.reasons) ? r.reasons : String(r.reasons ?? "").replace(/^{|}$/g, "").split(",").filter(Boolean)) as AttentionReason[],
+  waitingSince: str(r.waiting_since),
+  since: (r.reason_since ?? {}) as AttentionItem["since"],
+});
+
+const CHANNELS = new Set<string>(CONTACT_CHANNELS);
+/** Database columns for a contact log entry, validated. */
+export function contactInsertRow(workspaceId: string, leadId: string, input: ContactInput): Row {
+  if (input.direction !== "outbound" && input.direction !== "inbound") throw new RepoError("invalid", "Choose who contacted whom.");
+  if (!CHANNELS.has(input.channel)) throw new RepoError("invalid", "Choose how you were in touch.");
+  const note = blank(input.note);
+  if (note && note.length > 1000) throw new RepoError("invalid", "Notes can be up to 1,000 characters.");
+  let occurredAt: string | null = null;
+  if (input.occurredAt) {
+    const t = Date.parse(input.occurredAt);
+    if (Number.isNaN(t)) throw new RepoError("invalid", "That time isn't valid.");
+    if (t > Date.now() + 5 * 60_000) throw new RepoError("invalid", "Contact can't be logged in the future.");
+    occurredAt = new Date(t).toISOString();
+  }
+  return { workspace_id: workspaceId, lead_id: leadId, direction: input.direction, channel: input.channel, note,
+    ...(occurredAt ? { occurred_at: occurredAt } : {}) };
+}
 
 export const toWorkspace = (r: Row): WorkspaceSummary => ({
   id: str(r.id), name: str(r.name), division: r.division as Division, tier: r.tier as WorkspaceSummary["tier"],
@@ -57,6 +91,7 @@ export function todayFrom(json: Row): TodaySummary {
   return {
     newEnquiries: Number(json.new_enquiries), overdueFollowUps: Number(json.overdue),
     followUpsDueToday: Number(json.due_today), appointmentsToday: Number(json.appointments_today),
+    needsAttention: Number(json.needs_attention ?? 0),
   };
 }
 
@@ -67,7 +102,7 @@ export function draftOutcome(json: Row): { ok: true; messageId: string; reused: 
 }
 
 /** Our own RAISE messages are written for people; pass those through as-is. */
-const OWN_MESSAGE_RE = /^(?:please |only |you |your |a workspace|records cannot|this person|this lead|that lead|the lead|message status|a (?:sent|draft|approved|cancelled|failed) message|client limit|this plan|appointments)/i;
+const OWN_MESSAGE_RE = /^(?:please |only |you |your |a workspace|records cannot|this person|this lead|that lead|the lead|message status|a (?:sent|draft|approved|cancelled|failed) message|client limit|this plan|appointments|this appointment|contact can|use "i|record the outcome|the outcome has)/i;
 
 /**
  * Turns Postgres/PostgREST errors into messages a dealer can understand.

@@ -5,11 +5,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { RepoError, type Repo } from "./repo.ts";
 import { templateDraft } from "./drafts.ts";
 import {
-  draftOutcome, friendly, leadInsertRow, leadPatchColumns, searchTerms, str, toAppointment, toLead, toMessage, toTask,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -144,6 +144,28 @@ export class SupabaseRepo implements Repo {
   async cancelMessage(workspaceId: string, messageId: string): Promise<Message> {
     return this.setMessage(workspaceId, messageId, { status: "cancelled" });
   }
+  async markSent(workspaceId: string, messageId: string): Promise<Message> {
+    return this.setMessage(workspaceId, messageId, { status: "sent" });
+  }
+
+  async listContacts(workspaceId: string, leadId: string): Promise<ContactEvent[]> {
+    return must<Row[]>(await this.sb.from("lead_events").select("*").eq("workspace_id", workspaceId).eq("lead_id", leadId)
+      .order("occurred_at", { ascending: false }).order("created_at", { ascending: false })).map(toContact);
+  }
+  async logContact(workspaceId: string, leadId: string, input: ContactInput): Promise<ContactEvent> {
+    return toContact(must<Row>(await this.sb.from("lead_events")
+      .insert(contactInsertRow(workspaceId, leadId, input)).select("*").single()));
+  }
+  async attentionQueue(workspaceId: string): Promise<AttentionItem[]> {
+    // The hosted API returns at most 1,000 rows per request, so read the (ordered) queue in pages.
+    const size = 1000;
+    const items: AttentionItem[] = [];
+    for (let from = 0; ; from += size) {
+      const page = must<Row[]>(await this.sb.rpc("attention_queue", { p_workspace: workspaceId }).range(from, from + size - 1));
+      items.push(...page.map(toAttention));
+      if (page.length < size) return items;
+    }
+  }
 
   async listTasks(workspaceId: string, leadId?: string): Promise<Task[]> {
     let query = this.sb.from("tasks").select("*").eq("workspace_id", workspaceId).neq("state", "cancelled");
@@ -170,6 +192,12 @@ export class SupabaseRepo implements Repo {
     const at = validateAppointment(startsAt);
     return toAppointment(must<Row>(await this.sb.from("appointments")
       .insert({ workspace_id: workspaceId, lead_id: leadId, starts_at: at, kind }).select("*").single()));
+  }
+  async recordOutcome(workspaceId: string, appointmentId: string, outcome: AppointmentOutcome): Promise<Appointment> {
+    const rows = must<Row[]>(await this.sb.from("appointments").update({ outcome })
+      .eq("workspace_id", workspaceId).eq("id", appointmentId).select("*"));
+    if (rows.length === 0) throw new RepoError("not_found", "That appointment couldn't be found.");
+    return toAppointment(rows[0]);
   }
 
   async usage(workspaceId: string): Promise<Usage> {

@@ -178,6 +178,13 @@ fieldset + fieldset { margin-top: .6rem; }
   border-color: #794a48;
 }
 .error-box { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+.notice.attention {
+  color: var(--amber);
+  background: #2d2618;
+  border-color: #6d5a33;
+}
+.attention-reasons { margin: .45rem 0 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+.attention-reasons span { color: var(--muted); font-size: .88rem; }
 .error-box span { flex: 1 1 160px; }
 .empty {
   padding: 2rem 1rem;

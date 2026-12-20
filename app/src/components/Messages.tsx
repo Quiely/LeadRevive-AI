@@ -71,6 +71,16 @@ function MessageCard({
     mutate(() => repo.cancelMessage(ws.id, message.id), "Message cancelled");
   }
 
+  function markSent() {
+    if (!window.confirm(
+      `Only confirm if you have actually sent this exact message to ${message.recipient ?? "the customer"}. ` +
+      "It will be logged as contact and can't be undone."
+    )) {
+      return;
+    }
+    mutate(() => repo.markSent(ws.id, message.id), "Logged as sent. This enquiry has had a reply.");
+  }
+
   return (
     <article className="message stack" aria-busy={busy}
       ref={card} tabIndex={-1}
@@ -122,7 +132,16 @@ function MessageCard({
           </strong>
           {approved && (
             <span className="block">
-              Sending isn't switched on yet, so nothing has been sent.
+              LeadRevive doesn't send messages yet. Copy it into your own email or phone, send it, then click
+              “I've sent it” so we know the customer has had a reply.
+            </span>
+          )}
+          {message.status === "sent" && message.sentAt && (
+            <span className="block">
+              {message.sentBy
+                ? message.sentBy === repo.userId ? "Sent by you" : "Sent by a colleague"
+                : "Sent"}
+              {" · "}<time dateTime={message.sentAt}>{formatDate(message.sentAt, true)}</time>
             </span>
           )}
         </div>
@@ -160,6 +179,11 @@ function MessageCard({
               Approve
             </button>
           </>}
+          {approved && !lead.optedOut && (
+            <button disabled={busy || leadLoading} onClick={markSent}>
+              I've sent it
+            </button>
+          )}
           {approved && !lead.optedOut && (
             <button className="ghost" disabled={busy}
               onClick={() => mutate(
@@ -224,7 +248,7 @@ export function Messages(props: MessageProps) {
         : !data.length ? (
           <Empty>
             <strong>No messages yet</strong>
-            <p>Prepare a template reply here. Sending is currently unavailable.</p>
+            <p>Prepare a template reply here, approve it, send it yourself, then mark it as sent.</p>
           </Empty>
         ) : data.map(message => (
           <MessageCard {...props} message={message}

@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -39,6 +39,15 @@ export interface Repo {
   /** Back to draft (removes the approval). */
   unapproveMessage(workspaceId: string, messageId: string): Promise<Message>;
   cancelMessage(workspaceId: string, messageId: string): Promise<Message>;
+  /** "I've sent it": records that the signed-in user sent an APPROVED message themselves. Counts as contact. */
+  markSent(workspaceId: string, messageId: string): Promise<Message>;
+
+  /** Confirmed contact for a lead, newest first. */
+  listContacts(workspaceId: string, leadId: string): Promise<ContactEvent[]>;
+  /** Logs real contact (call, email, visit...). Outbound contact clears "unanswered"; refused for opt-outs. */
+  logContact(workspaceId: string, leadId: string, input: ContactInput): Promise<ContactEvent>;
+  /** Leads that need attention, oldest first (RLS decides which leads the user can see). */
+  attentionQueue(workspaceId: string): Promise<AttentionItem[]>;
 
   listTasks(workspaceId: string, leadId?: string): Promise<Task[]>;
   addFollowUp(workspaceId: string, leadId: string, dueOn: string): Promise<Task>;
@@ -46,6 +55,8 @@ export interface Repo {
   listAppointments(workspaceId: string, leadId?: string): Promise<Appointment[]>;
   /** Rejects times in the past. */
   addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment>;
+  /** After the appointment: attended (counts as contact) or no-show. Recorded once. */
+  recordOutcome(workspaceId: string, appointmentId: string, outcome: AppointmentOutcome): Promise<Appointment>;
 
   usage(workspaceId: string): Promise<Usage>;
   today(workspaceId: string): Promise<TodaySummary>;

@@ -254,12 +254,14 @@ describe("human approval and opt-outs", () => {
     await rejects(db.query("update messages set body = 'rewrite history' where id = $1", [m.id]), /cannot be edited/);
   });
 
-  test("users can't mark messages as sent; only the backend sends", async () => {
+  // Since migration 20261220000001 a user may record "I've sent it" on an APPROVED message
+  // (tests/attention.test.ts); creating sent messages or sending drafts is still refused.
+  test("users can't create sent messages or mark drafts as sent", async () => {
     await rejects(asUser(db, ids.ownerA, () => db.query(
       `insert into messages (workspace_id, lead_id, direction, channel, body, status, approved_by, approved_at, sent_at)
        values ($1, $2, 'outbound', 'email', 'hi', 'sent', $3, now(), now())`, [ids.wsA, leadA, ids.ownerA])), /Only drafts and approvals/);
     await rejects(asUser(db, ids.ownerA, () => db.query("update messages set status = 'sent', sent_at = now()")),
-      /cannot change from|row-level security/);
+      /cannot change from|row-level security|Only the person who approved/);
     // Only the message the backend sent in the previous test may be 'sent'.
     assert.equal((await rows(db, "select * from messages where status = 'sent' and body <> 'sent text'")).length, 0);
   });

@@ -38,6 +38,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.today-card.needsAttention > strong {
+  color: var(--red);
+}
+
 .today-card.newEnquiries > strong {
   color: var(--lime);
 }
@@ -90,6 +94,13 @@
   border-color: #71413e;
 }
 
+.lead-row .badge.attention {
+  color: var(--amber);
+  background: #2d2618;
+  border-color: #6d5a33;
+}
+
+.lead-row .badge.attention,
 .lead-row .badge.due,
 .lead-row .badge.overdue {
   white-space: normal;

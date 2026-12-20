@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getPlan, hasFeature } from "../../../src/shared/plans.ts";
 import type { Repo } from "../data/repo.ts";
 import { LEAD_STATUSES } from "../data/types.ts";
-import type { Lead, TodaySummary, WorkspaceSummary } from "../data/types.ts";
+import type { AttentionItem, Lead, TodaySummary, WorkspaceSummary } from "../data/types.ts";
+import { REASON_HELP, REASON_LABELS, attentionByLead, sinceText } from "./attention.ts";
 import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, today, useLoad,
 } from "./UI.tsx";
@@ -25,6 +26,7 @@ interface Props {
 }
 
 const labels: Record<keyof TodaySummary, string> = {
+  needsAttention: "Needs attention",
   newEnquiries: "New enquiries",
   overdueFollowUps: "Overdue follow-ups",
   followUpsDueToday: "Follow-ups due today",
@@ -100,11 +102,14 @@ function matchesToday(
   filter: TodayFilter,
   date: string,
   appointmentIds: ReadonlySet<string>,
+  attention: ReadonlyMap<string, AttentionItem>,
 ): boolean {
   if (!filter) return true;
   if (!actionable(lead)) return false;
 
   switch (filter) {
+    case "needsAttention":
+      return attention.has(lead.id);
     case "newEnquiries":
       return lead.status === "new";
     case "overdueFollowUps":
@@ -114,6 +119,7 @@ function matchesToday(
     case "appointmentsToday":
       return appointmentIds.has(lead.id);
   }
+  return true;
 }
 
 export function Inbox({
@@ -127,7 +133,7 @@ export function Inbox({
   const followUps = hasFeature(plan, "automated_followups");
   const appointments = hasFeature(plan, "appointment_scheduling");
 
-  const cards: (keyof TodaySummary)[] = ["newEnquiries"];
+  const cards: (keyof TodaySummary)[] = ["needsAttention", "newEnquiries"];
   if (followUps) cards.push("overdueFollowUps", "followUpsDueToday");
   if (appointments) cards.push("appointmentsToday");
 
@@ -168,7 +174,7 @@ export function Inbox({
 
   const load = useCallback(async () => {
     const selected = LEAD_STATUSES.find(item => item === status);
-    const [leads, scheduled] = await Promise.all([
+    const [leads, scheduled, queue] = await Promise.all([
       repo.listLeads(ws.id, {
         ...(selected ? { status: selected } : {}),
         ...(query.trim() ? { search: query.trim() } : {}),
@@ -176,7 +182,9 @@ export function Inbox({
       appointments && todayFilter === "appointmentsToday"
         ? repo.listAppointments(ws.id)
         : Promise.resolve([]),
+      repo.attentionQueue(ws.id),
     ]);
+    const attention = attentionByLead(queue);
 
     const appointmentIds = new Set(
       scheduled
@@ -186,8 +194,15 @@ export function Inbox({
     );
 
     const visible = leads.filter(lead =>
-      matchesToday(lead, todayFilter, date, appointmentIds)
+      matchesToday(lead, todayFilter, date, appointmentIds, attention)
     );
+
+    if (todayFilter === "needsAttention") {
+      // Longest-waiting first.
+      visible.sort((a, b) =>
+        attention.get(a.id)!.waitingSince.localeCompare(attention.get(b.id)!.waitingSince));
+      return { leads: visible, attention };
+    }
 
     if (prioritise) {
       visible.sort((a, b) => {
@@ -204,13 +219,14 @@ export function Inbox({
       });
     }
 
-    return visible;
+    return { leads: visible, attention };
   }, [
     repo, ws.id, prioritise, followUps, appointments,
     query, status, todayFilter, date,
   ]);
 
-  const { data, error, loading, retry } = useLoad(load, revision);
+  const { data: loaded, error, loading, retry } = useLoad(load, revision);
+  const data = loaded?.leads;
   const filtered = Boolean(search || status || todayFilter);
 
   function clear() {
@@ -301,12 +317,17 @@ export function Inbox({
                     {todayFilter && `${labels[todayFilter]} · `}
                     {data.length} {data.length === 1 ? "lead" : "leads"}
                   </strong>
-                  {prioritise && <small>Priority order</small>}
+                  {todayFilter === "needsAttention"
+                    ? <small>Longest waiting first</small>
+                    : prioritise && <small>Priority order</small>}
                 </div>
                 {!data.length ? (
                   <Empty>
-                    <h2>{filtered ? "No matching leads" : "Your inbox is clear"}</h2>
-                    <p>{filtered
+                    <h2>{todayFilter === "needsAttention" ? "Nothing needs attention"
+                      : filtered ? "No matching leads" : "Your inbox is clear"}</h2>
+                    <p>{todayFilter === "needsAttention"
+                      ? "No leads meet the attention rules right now. New enquiries appear after two business hours without a reply."
+                      : filtered
                       ? "Try a different search or clear your filters."
                       : "Add your first fictional enquiry to get started."}</p>
                     <button className="ghost" onClick={filtered ? clear : create}>
@@ -323,6 +344,9 @@ export function Inbox({
                       {data.map(lead => {
                         const amount = budget(lead.details.budget);
                         const due = followUps ? dueLabel(lead, date) : null;
+                        const needs = loaded?.attention.get(lead.id);
+                        // The follow-up badge already says it; don't repeat it.
+                        const reasons = (needs?.reasons ?? []).filter(r => !(due && r === "overdue_follow_up"));
                         const stock = ws.division === "drive"
                           ? lead.stockRef?.trim()
                           : null;
@@ -335,6 +359,13 @@ export function Inbox({
                                 <strong>{lead.name}</strong>
                                 <span className="tags">
                                   {lead.optedOut && <Badge value="opted_out" />}
+                                  {reasons.map(reason => (
+                                    <span key={reason} className="badge attention"
+                                      title={REASON_HELP[reason]}>
+                                      {REASON_LABELS[reason]}
+                                      {needs && sinceText(needs, reason)}
+                                    </span>
+                                  ))}
                                   {due && (
                                     <span className={`badge ${
                                       lead.nextFollowUpOn === date

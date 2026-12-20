@@ -7,11 +7,11 @@ import { RepoError, type Repo } from "./repo.ts";
 import { templateDraft } from "./drafts.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  draftOutcome, friendly, leadInsertRow, leadPatchColumns, searchTerms, str, toAppointment, toLead, toMessage, toTask,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toTask,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, Task, TodaySummary, Usage,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -48,7 +48,7 @@ async function seedDemo(db: PGlite): Promise<void> {
     ["Riley Demo", "qualified", "DEMO-330", { vehicle: "Example Touring SUV", budget: "68000", partExchange: "Unspecified", finance: "Yes" },
       "Finance pre-check requested. Prefers contact after 6pm.", -2],
     ["Quinn Fiction", "new", "DEMO-102", { vehicle: "Demo GT Coupé", budget: "", partExchange: "Unspecified", finance: "Unspecified" },
-      "Asked if the car is still available.", 0],
+      "Asked if the car is still available. Nobody has replied.", -4], // always overdue, whatever day the demo is opened
   ];
   let n = 0;
   for (const [name, status, stock, details, nextAction, offset] of drive) {
@@ -72,6 +72,17 @@ async function seedDemo(db: PGlite): Promise<void> {
     `update leads set source = 'marketplace',
        received_at = ((((now() at time zone 'Europe/London')::date - 1) + time '21:47') at time zone 'Europe/London')
      where workspace_id = $1 and name = 'Jordan Example'`, [DEMO_DRIVE_WS]);
+  // Leads that have moved on were really contacted: log it, so only genuine gaps need attention.
+  for (const [name, channel, note, offset] of [
+    ["Casey Sample", "email", "Sent the brochure.", -8.9],
+    ["Morgan Fiction", "phone", "Booked the test drive.", -3.8],
+    ["Riley Demo", "phone", "Talked through finance options.", -1.9],
+  ] as const) {
+    await db.query(
+      `insert into lead_events (workspace_id, lead_id, direction, channel, note, occurred_at, created_by)
+       select workspace_id, id, 'outbound', $2, $3, $4, $5 from leads where workspace_id = $1 and name = $6`,
+      [DEMO_DRIVE_WS, channel, note, day(offset), agent.id, name]);
+  }
   const [casey] = (await db.query<{ id: string }>("select id from leads where name = 'Casey Sample'")).rows;
   await db.query("insert into tasks (workspace_id, lead_id, due_on) values ($1, $2, current_date)", [DEMO_DRIVE_WS, casey.id]);
   const [morgan] = (await db.query<{ id: string }>("select id from leads where name = 'Morgan Fiction'")).rows;
@@ -269,6 +280,26 @@ export class LocalRepo implements Repo {
   async cancelMessage(workspaceId: string, messageId: string): Promise<Message> {
     return this.setMessage(workspaceId, messageId, "status = 'cancelled'", []);
   }
+  async markSent(workspaceId: string, messageId: string): Promise<Message> {
+    return this.setMessage(workspaceId, messageId, "status = 'sent'", []);
+  }
+
+  async listContacts(workspaceId: string, leadId: string): Promise<ContactEvent[]> {
+    return this.asUser(async (tx) => (await tx.query<Row>(
+      "select * from lead_events where workspace_id = $1 and lead_id = $2 order by occurred_at desc, created_at desc",
+      [workspaceId, leadId])).rows.map(toContact));
+  }
+  async logContact(workspaceId: string, leadId: string, input: ContactInput): Promise<ContactEvent> {
+    const row = contactInsertRow(workspaceId, leadId, input);
+    return this.asUser(async (tx) => toContact((await tx.query<Row>(
+      `insert into lead_events (workspace_id, lead_id, direction, channel, note, occurred_at)
+       values ($1, $2, $3, $4, $5, coalesce($6::timestamptz, now())) returning *`,
+      [row.workspace_id, row.lead_id, row.direction, row.channel, row.note, row.occurred_at ?? null])).rows[0]));
+  }
+  async attentionQueue(workspaceId: string): Promise<AttentionItem[]> {
+    return this.asUser(async (tx) => (await tx.query<Row>(
+      "select * from attention_queue($1)", [workspaceId])).rows.map(toAttention));
+  }
 
   async listTasks(workspaceId: string, leadId?: string): Promise<Task[]> {
     return this.asUser(async (tx) => (await tx.query<Row>(
@@ -300,6 +331,15 @@ export class LocalRepo implements Repo {
     return this.asUser(async (tx) => toAppointment((await tx.query<Row>(
       "insert into appointments (workspace_id, lead_id, starts_at, kind) values ($1, $2, $3, $4) returning *",
       [workspaceId, leadId, at, kind])).rows[0]));
+  }
+  async recordOutcome(workspaceId: string, appointmentId: string, outcome: AppointmentOutcome): Promise<Appointment> {
+    return this.asUser(async (tx) => {
+      const [r] = (await tx.query<Row>(
+        "update appointments set outcome = $3 where workspace_id = $1 and id = $2 returning *",
+        [workspaceId, appointmentId, outcome])).rows;
+      if (!r) throw new RepoError("not_found", "That appointment couldn't be found.");
+      return toAppointment(r);
+    });
   }
 
   async usage(workspaceId: string): Promise<Usage> {
