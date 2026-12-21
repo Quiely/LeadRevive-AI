@@ -412,3 +412,10 @@ test("normalisePhone accepts the ways UK users type numbers", () => {
   ];
   for (const [input, expected] of cases) assert.equal(normalisePhone(input), expected, String(input));
 });
+test("an approval that meets an opt-out in progress tells the dealer to try again", async () => {
+  const { friendly } = await import("../app/src/data/shared.ts");
+  const busy = friendly({ code: "55P03", message: "An opt-out for this person is being recorded; try again in a moment" });
+  assert.equal(busy.message, "An opt-out for this person is being recorded; try again in a moment");
+  const moved = friendly({ code: "55P03", message: "The lead's email address changed while this was being approved; try again" });
+  assert.match(moved.message, /changed while this was being approved/);
+});

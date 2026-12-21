@@ -178,7 +178,7 @@ export function draftOutcome(json: Row): { ok: true; messageId: string; reused: 
 }
 
 /** Our own RAISE messages are written for people; pass those through as-is. */
-const OWN_MESSAGE_RE = /^(?:please |only |you |your |a workspace|records cannot|this person|this lead|that lead|the lead|message status|a (?:sent|draft|approved|cancelled|failed) message|client limit|this plan|appointments|this appointment|contact can|use "i|record the outcome|the outcome has)/i;
+const OWN_MESSAGE_RE = /^(?:please |only |you |your |a workspace|an opt-out for this person|records cannot|this person|this lead|that lead|the lead|message status|a (?:sent|draft|approved|cancelled|failed) message|client limit|this plan|appointments|this appointment|contact can|use "i|record the outcome|the outcome has)/i;
 
 /**
  * Turns Postgres/PostgREST errors into messages a dealer can understand.
