@@ -102,3 +102,25 @@ test("the lock functions can't be called by the app or the public", async () => 
     }
   }
 });
+
+test("opt_out_lead takes the address locks before it touches the lead", async () => {
+  const src = (await one<{ s: string }>("select prosrc as s from pg_proc where proname = 'opt_out_lead'")).s;
+  assert.ok(src.indexOf("lock_lead_contacts") < src.indexOf("update public.leads"), "address locks come first");
+  const del = (await one<{ s: string }>("select prosrc as s from pg_proc where proname = 'delete_customer'")).s;
+  assert.ok(del.indexOf("lock_lead_contacts") < del.indexOf("for update"), "delete_customer too");
+});
+
+test("lock_lead_contacts only locks leads the caller can see, and isn't open to the public", async () => {
+  const mine = await lead("Visible", "visible.person@example.invalid");
+  const theirs = (await one<{ id: string }>("insert into leads (workspace_id, name, email) values ($1, 'Elsewhere', 'elsewhere@example.invalid') returning id", [ids.wsB])).id;
+  await db.exec("begin");
+  await asUser(db, ids.agentA, () => db.query("select lock_lead_contacts($1, array[$2]::uuid[])", [ids.wsA, mine]));
+  assert.equal((await heldLocks()).length, 1);
+  await db.exec("rollback");
+  await db.exec("begin");
+  await asUser(db, ids.agentA, () => db.query("select lock_lead_contacts($1, array[$2]::uuid[])", [ids.wsB, theirs]));
+  assert.equal((await heldLocks()).length, 0, "another business's customer");
+  await db.exec("rollback");
+  const anon = await one<{ ok: boolean }>("select has_function_privilege('anon', 'public.lock_lead_contacts(uuid, uuid[])', 'execute') as ok");
+  assert.equal(anon.ok, false);
+});
