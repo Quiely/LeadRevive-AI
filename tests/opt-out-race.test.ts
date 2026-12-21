@@ -18,9 +18,12 @@ async function draft(leadId: string): Promise<string> {
     "insert into messages (workspace_id, lead_id, direction, channel, body, status) values ($1, $2, 'outbound', 'email', 'Hi', 'draft') returning id",
     [ids.wsA, leadId])).id);
 }
-/** The lock keys this transaction holds, as text. */
-const heldLocks = async () => (await db.query<{ k: string }>(
-  "select (classid::bigint << 32 | objid::bigint)::text as k from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() order by 1")).rows.map((r) => r.k);
+/** The lock keys this transaction holds, as text, with "share" or "excl". */
+const heldLocks = async () => (await db.query<{ k: string; mode: string }>(
+  "select (classid::bigint << 32 | objid::bigint)::text as k, mode from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() order by 1")).rows
+  .map((r) => r.k);
+const lockModes = async () => (await db.query<{ mode: string }>(
+  "select mode from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() order by 1")).rows.map((r) => r.mode);
 const keyFor = async (email: string) => (await one<{ k: string }>(
   "select (hashtextextended('contact:' || $1 || ':' || contact_sha256($2), 0) & x'ffffffffffffffff'::bigint)::text as k", [ids.wsA, email])).k;
 
@@ -37,6 +40,7 @@ test("approving a reply and recording an opt-out take the same lock, held until 
   await db.exec("begin");
   await asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [m]));
   const approving = await heldLocks();
+  const approvingModes = await lockModes();
   await db.exec("rollback");
 
   await db.exec("begin");
@@ -47,9 +51,12 @@ test("approving a reply and recording an opt-out take the same lock, held until 
   await db.exec("begin");
   await db.query("insert into suppressions (workspace_id, contact_sha256) values ($1, contact_sha256($2))", [ids.wsA, email]);
   const optingOut = await heldLocks();
+  const optingOutModes = await lockModes();
   await db.exec("rollback");
 
   assert.equal(approving.length, 1, "approval takes one lock");
+  assert.deepEqual(approvingModes, ["ShareLock"], "approvals share it, so they don't block each other");
+  assert.deepEqual(optingOutModes, ["ExclusiveLock"], "an opt-out waits for every approval in progress");
   assert.deepEqual(optingOut, approving, "the opt-out waits on the same lock as the approval");
   assert.notDeepEqual(approvingOther, approving, "a different person doesn't wait");
   assert.equal(BigInt.asIntN(64, BigInt(approving[0]!)), BigInt.asIntN(64, BigInt(await keyFor(email))), "the key is the workspace and the hashed address");
@@ -89,7 +96,7 @@ test("marking a lead opted out any other way also waits its turn and cancels ope
 
 test("the lock functions can't be called by the app or the public", async () => {
   for (const role of ["anon", "authenticated"]) {
-    for (const fn of ["public.lock_contact(uuid, text)", "public.lock_new_suppression()", "public.lock_opted_out_lead()"]) {
+    for (const fn of ["public.lock_contact(uuid, text)", "public.try_share_contact(uuid, text)", "public.lock_new_suppression()", "public.lock_opted_out_lead()"]) {
       const r = await one<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn]);
       assert.equal(r.ok, false, `${role} must not run ${fn}`);
     }

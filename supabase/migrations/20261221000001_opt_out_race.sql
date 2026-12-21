@@ -1,18 +1,26 @@
 -- LeadRevive AI: an opt-out and an approval at the same instant (T22 live race test, 2026-12-20).
 -- Before: each transaction checked the other's work before it was committed, so with 1 opt-out and
 -- 5 approvals at once, all 5 replies stayed approved for someone who had opted out.
--- Now both sides take the same lock for the workspace and address, held until commit:
---  * guard_message() takes it before its opt-out check, then rereads the lead;
---  * every new opt-out list entry takes it first (opt_out_lead, delete_customer, the app), so its
---    cancel trigger runs after any approval in progress has committed, and cancels it.
+-- Now both sides use one lock per workspace and hashed address, held until commit:
+--  * an opt-out takes it exclusively and waits for any approval already in progress to commit; its
+--    cancel step then sees that approval and cancels it;
+--  * an approval or send takes it shared and never waits: if an opt-out holds or is waiting for it, the
+--    approval stops with "try again". Postgres locks the message row before this trigger runs, so an
+--    approval that waited here could deadlock with the opt-out cancelling that row (ChatGPT review).
+-- After the lock the approval rereads the lead and stops if the address changed meanwhile.
 -- The lock is per workspace, not per client, so it also covers workspace-wide opt-outs.
--- No row lock is added on the lead: opt_out_lead updates the lead before its opt-out entries,
--- and also locking the lead here could deadlock against it.
+-- Lock order everywhere: lead rows first, then address locks in hash order.
 
--- Internal: one transaction-long lock per workspace and hashed address.
+-- Internal: one transaction-long lock per workspace and hashed address. Opt-outs wait for it exclusively.
 create function public.lock_contact(p_workspace uuid, p_contact_sha256 text) returns void
 language sql volatile security definer set search_path = public, pg_temp as $$
   select pg_advisory_xact_lock(hashtextextended('contact:' || p_workspace::text || ':' || p_contact_sha256, 0));
+$$;
+
+-- Internal: approvals share it, without waiting.
+create function public.try_share_contact(p_workspace uuid, p_contact_sha256 text) returns boolean
+language sql volatile security definer set search_path = public, pg_temp as $$
+  select pg_try_advisory_xact_lock_shared(hashtextextended('contact:' || p_workspace::text || ':' || p_contact_sha256, 0));
 $$;
 
 create function public.lock_new_suppression() returns trigger
@@ -126,12 +134,20 @@ begin
       raise exception 'The lead''s % address changed after approval; approve the message again', new.channel
         using errcode = 'check_violation';
     end if;
-    -- Queue behind any opt-out of this address that is still in progress, then read the lead again,
-    -- so an opt-out and an approval at the same instant can't both succeed (race test, 2026-12-20).
+    -- Share the address lock with other approvals; if an opt-out of this address is in progress, stop
+    -- rather than wait. Then read the lead again, so the checks below use committed details.
     opted := l.opted_out_at;
     if becoming then
-      perform public.lock_contact(new.workspace_id, public.contact_sha256(address));
-      select le.opted_out_at into opted from public.leads le where le.id = new.lead_id;
+      if not public.try_share_contact(new.workspace_id, public.contact_sha256(address)) then
+        raise exception 'An opt-out for this person is being recorded; try again in a moment'
+          using errcode = 'lock_not_available';
+      end if;
+      select le.opted_out_at, le.email, le.phone_e164, le.client_id into l from public.leads le where le.id = new.lead_id;
+      if (case new.channel when 'email' then l.email else l.phone_e164 end) is distinct from address then
+        raise exception 'The lead''s % address changed while this was being approved; try again', new.channel
+          using errcode = 'lock_not_available';
+      end if;
+      opted := l.opted_out_at;
     end if;
     if becoming and (opted is not null or exists (
          select 1 from public.suppressions s
@@ -186,4 +202,4 @@ create trigger leads_lock_on_opt_out after update on public.leads
   for each row when (old.opted_out_at is null and new.opted_out_at is not null)
   execute function public.lock_opted_out_lead();
 
-revoke all on function public.lock_contact(uuid, text), public.lock_new_suppression(), public.lock_opted_out_lead() from public, anon, authenticated;
+revoke all on function public.lock_contact(uuid, text), public.try_share_contact(uuid, text), public.lock_new_suppression(), public.lock_opted_out_lead() from public, anon, authenticated;
