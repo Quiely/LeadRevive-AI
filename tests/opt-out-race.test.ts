@@ -72,9 +72,24 @@ test("opt_out_lead takes the lock for both email and phone, and still cancels ap
   await rejects(asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [again])), /opted out/);
 });
 
+test("marking a lead opted out any other way also waits its turn and cancels open replies", async () => {
+  const l = (await one<{ id: string }>(
+    "insert into leads (workspace_id, name, email, phone_e164) values ($1, 'Direct Stop', 'direct.stop@example.invalid', '+447700900456') returning id",
+    [ids.wsA])).id;
+  const m = await draft(l);
+  await asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [m]));
+  await db.exec("begin");
+  await db.query("update leads set opted_out_at = now() where id = $1", [l]);
+  assert.equal((await heldLocks()).length, 2, "both addresses locked, as opt_out_lead does");
+  await db.exec("commit");
+  assert.equal((await one<{ status: string }>("select status from messages where id = $1", [m])).status, "cancelled");
+  const again = await draft(l);
+  await rejects(asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [again])), /opted out/);
+});
+
 test("the lock functions can't be called by the app or the public", async () => {
   for (const role of ["anon", "authenticated"]) {
-    for (const fn of ["public.lock_contact(uuid, text)", "public.lock_new_suppression()"]) {
+    for (const fn of ["public.lock_contact(uuid, text)", "public.lock_new_suppression()", "public.lock_opted_out_lead()"]) {
       const r = await one<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn]);
       assert.equal(r.ok, false, `${role} must not run ${fn}`);
     }

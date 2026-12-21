@@ -105,7 +105,10 @@ test("a draft can't be marked sent, and nothing can be marked sent to someone wh
 
   await asUser(db, ids.agentA, () => db.query("update messages set status = 'approved' where id = $1", [d!.id]));
   await asService(db, () => db.query("update leads set opted_out_at = now() where id = $1", [l]));
-  await rejects(asUser(db, ids.agentA, () => db.query("update messages set status = 'sent' where id = $1", [d!.id])), /opted out/);
+  // Since migration 20261221000001 the opt-out cancels the approved reply at once, so there's nothing left to send.
+  const sent = await asUser(db, ids.agentA, () => db.query("update messages set status = 'sent' where id = $1", [d!.id]));
+  assert.equal(sent.affectedRows, 0);
+  assert.equal((await one<{ status: string }>("select status from messages where id = $1", [d!.id])).status, "cancelled");
 });
 
 test("logging a phone call clears the warning; logged contact is append-only and can't be faked", async () => {

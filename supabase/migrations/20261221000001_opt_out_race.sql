@@ -145,4 +145,45 @@ begin
   return new;
 end $$;
 
-revoke all on function public.lock_contact(uuid, text), public.lock_new_suppression() from public, anon, authenticated;
+-- Same order everywhere: lead rows first, then address locks in hash order (ChatGPT review: delete_customer
+-- took address locks before lead rows, the opposite of opt_out_lead).
+create or replace function public.delete_customer(p_workspace uuid, p_lead uuid, p_leads uuid[], p_stop_contact boolean) returns integer
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  ids uuid[];
+begin
+  ids := public.check_customer_choice(p_workspace, p_lead, p_leads);
+  -- Lock the enquiries first, like opt_out_lead does, so the two can't wait on each other.
+  perform 1 from public.leads where workspace_id = p_workspace and id = any (ids) order by id for update;
+  insert into public.suppressions (workspace_id, client_id, contact_sha256)
+  select distinct p_workspace, l.client_id, public.contact_sha256(c.address)
+    from public.leads l cross join lateral (values (l.email), (l.phone_e164)) as c(address)
+   where l.workspace_id = p_workspace and l.id = any (ids) and c.address is not null
+     and (coalesce(p_stop_contact, false) or l.opted_out_at is not null)
+   order by 3
+  on conflict do nothing;
+  delete from public.leads where workspace_id = p_workspace and id = any (ids);
+  return cardinality(ids);
+end $$;
+
+-- However a lead is marked opted out, it queues behind any approval in progress for its addresses, then
+-- cancels its open replies. Today only opt_out_lead sets it (and also lists the addresses); this covers
+-- direct updates too. It does not add to the opt-out list itself, so an owner reversing the opt-out on the
+-- lead isn't left with a hidden block.
+create function public.lock_opted_out_lead() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  h text;
+begin
+  for h in select public.contact_sha256(x) from unnest(array[new.email, new.phone_e164]) as x where x is not null order by 1 loop
+    perform public.lock_contact(new.workspace_id, h);
+  end loop;
+  update public.messages set status = 'cancelled'
+   where workspace_id = new.workspace_id and lead_id = new.id and direction = 'outbound' and status in ('draft', 'approved');
+  return null;
+end $$;
+create trigger leads_lock_on_opt_out after update on public.leads
+  for each row when (old.opted_out_at is null and new.opted_out_at is not null)
+  execute function public.lock_opted_out_lead();
+
+revoke all on function public.lock_contact(uuid, text), public.lock_new_suppression(), public.lock_opted_out_lead() from public, anon, authenticated;
