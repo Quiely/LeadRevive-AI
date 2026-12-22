@@ -17,6 +17,7 @@ import {
 } from "./components/UI.tsx";
 
 // Loaded only when opened. The code is public; the figures aren't: the database refuses everyone but the owner.
+const OwnerGate = lazy(() => import("./components/OwnerGate.tsx"));
 const OwnerDashboard = lazy(() => import("./components/OwnerDashboard.tsx"));
 
 const SESSION_KEY = "leadrevive.demo.user";
@@ -261,7 +262,8 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   const [dirty, setDirty] = useState(false);
   const logout = useAction();
   const loadOwner = useCallback(() => repo.isPlatformOwner(), [repo]);
-  const platformOwner = useLoad(loadOwner).data === true;
+  const owner = useLoad(loadOwner);
+  const platformOwner = owner.data === true;
   const [ownerView, setOwnerView] = useState(false);
 
   const loadEmail = useCallback(
@@ -314,7 +316,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   }, [cloud, ws?.id]);
 
   // The platform owner may have no business of their own: don't make them create one to see their figures.
-  if (cloud && data && !error && !ws && !platformOwner) {
+  if (cloud && data && !error && !ws && !owner.loading && !owner.error && !platformOwner) {
     return (
       <BusinessSetup
         repo={repo}
@@ -397,10 +399,13 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
           <ErrorBox message={email.error} retry={email.retry} />
         )}
         {logout.error && <ErrorBox message={logout.error} />}
-        {ownerView && platformOwner ? (
+        {cloud && !ws && owner.error && <ErrorBox message={owner.error} retry={owner.retry} />}
+        {ownerView && platformOwner && cloud ? (
           <main id="screen" tabIndex={-1}>
             <Suspense fallback={<Loading label="Opening your figures…" />}>
-              <OwnerDashboard repo={repo} back={() => setOwnerView(false)} />
+              <OwnerGate access={cloud.ownerAccess} close={() => setOwnerView(false)}>
+                <OwnerDashboard repo={repo} back={() => setOwnerView(false)} />
+              </OwnerGate>
             </Suspense>
           </main>
         ) : error ? <ErrorBox message={error} retry={retry} />

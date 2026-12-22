@@ -11,13 +11,13 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | done | See docs/2026-12-19-chatgpt-t16-pilot-plan.md |
 | T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Contact email set to the owner's Gmail (2026-12-19). Before going live: choose hosting |
 | T20 | Schema hardening after ChatGPT's security reviews | Claude | done | 2 review rounds, all points fixed; 60 tests pass. ChatGPT: "OK for application development" |
-| T22 | Multi-connection concurrency tests on real Postgres (allowance, client limit) | Claude | todo | Needs Supabase local or CI Postgres; required before real customer data |
+| T22 | Multi-connection concurrency tests on real Postgres (allowance, client limit) | ChatGPT + Claude | review | Reproduced with separate connections on PostgreSQL 17.12 using npm run check:postgres. Claude to review |
 | T21 | Gate features on subscription status | Claude | todo | Phase 4, once Stripe is set up |
 | T17 | Drive-only fictional demo dataset + one-click demo reset | Claude | done | `prototype/dealer-demo.js`, open `?demo=drive`; ChatGPT reviewed it, and its 2 changes are applied |
 | T18 | Revise schema with ChatGPT's T16 changes before T8 | Claude | done | Fixes the `members.id` bug; adds attribution, compliance, tasks, usage events |
 | T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
 | T6 | Confirm feature split per tier | ChatGPT | done | White-label bug fixed by Claude; 11/11 tests pass |
-| T7 | Validate pricing against UK competitors | ChatGPT | doing | First pass done; £999 tier and same-price-for-all-markets still unproven |
+| T7 | Validate pricing against UK competitors | ChatGPT | review | [Drive pricing and test script](docs/drive-launch.md). Commercial willingness to pay remains unproven |
 | T12 | 5-minute dealer walkthrough script + discovery questions | ChatGPT | done | `docs/dealer-demo-walkthrough.md` |
 | T13 | Outreach to ~10 independent dealers for 3 paid pilots | Owner | on hold | **Paused by the owner on 2026-12-19: get the site right first, outreach in the new year.** 9 Gmail drafts are ready and unsent, plus 1 contact form (RSJ). Re-check the addresses before sending. Pilot: first month free, then £299/month, cancel any time. Docs: `docs/outreach-messages.md`, `docs/outreach-rules.md`; private list and log in `data/` |
 | T14 | Generate SQL plan rules from `plans.ts`, plus a drift test | Claude | done | `npm run gen:plans-sql`; test fails on drift |
@@ -27,7 +27,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T24 | Paste an enquiry email → lead | ChatGPT + Claude | done | Parser matches all 10 fictional samples; duplicate-safe import |
 | T25 | Automatic forwarding address per workspace (same parser in an Edge Function) | Claude | todo | Needs an inbound email service account (free tier) |
 | T26 | Create the Supabase project and apply the schema | Owner + Claude | done | Ref `hogsgwkwatvseqyfzzrw` (Frankfurt, free). Live database verified identical to the tested one; 12/12 outside attacks refused. See `docs/supabase.md` |
-| T27 | Custom email (SMTP) + sign-in code in the email | Claude | done | The code entry is built (41f3f75). Resend account exists (wells.warrenhmrc1@gmail.com), but without a domain it only emails that address and the owner wants wgwwells1@gmail.com. Next: Gmail app password (free) now, or a domain (owner's money decision). Both LeadRevive Resend keys were deleted (one was screenshotted). Was: needs the owner's free Resend account. Lets dealers read the email on their phone and sign in on another device; also lifts the built-in sender's limits |
+| T27 | Custom email and sign-in code | Claude | done | Cross-device code entry and transactional email are in place. See T28 and docs/deployment.md |
 | T28 | Own domain + Resend sender; publish the app on HTTPS; update Supabase Site URL | Owner + Claude | done | 2026-12-20: leadrevive.uk + app.leadrevive.uk live on Cloudflare Pages, Supabase URLs updated, sign-in mail from hello@leadrevive.uk via Resend, hello@ forwards to Gmail. See docs/deployment.md |
 | T23 | Supabase `Repo` implementation + real sign-in (magic link) | Claude | done | Needs a free Supabase project, which needs the owner's sign-up |
 | T29 | "Needs attention" queue + confirmed-contact logging | Claude (spec and review: ChatGPT) | done | Built, 2 review rounds, 122 tests. Migration applied live 2026-12-20, then merged and deployed |
@@ -39,3 +39,5 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T11 | Draft privacy notice, DPA, dealer guide and procedures | ChatGPT (drafts) + Claude (facts, checks) | drafted | [docs/legal/](docs/legal/). Needs the owner's decisions and ideally a solicitor. Not in use |
 | T34 | Delete and export a customer's data; export or delete everything when a dealer leaves | Claude (review: ChatGPT) | done | Nothing extra is included unless someone ticks it. 174 tests |
 | T35 | Before real data: accept the Supabase DPA, backups (paid plan or tested manual copy), secure support route that isn't Gmail | Owner + Claude | todo | Any spend needs the owner's approval |
+| T36 | Interactive Drive launch, dealer calculator, division pages and trust centre | ChatGPT | review | Eight site pages including a £10 toolkit preview. No billing change |
+| T37 | Owner two-factor gate and recovery rehearsal | ChatGPT | review | [Staging checklist](docs/owner-release.md). Production rollout and hosted restore pending |

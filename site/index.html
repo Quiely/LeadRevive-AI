@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e0d">
-  <meta name="description" content="Capture enquiries, prepare thoughtful AI reply drafts and keep track of every follow-up. Built for prestige dealers, premium estate agents and agencies.">
-  <title>LeadRevive AI — Give every enquiry a proper follow-up</title>
+  <meta name="theme-color" content="#080e14">
+  <meta name="description" content="See which buyers need a reply, prepare a personal follow-up and track test drives. Explore LeadRevive Drive with fictional data and no sign-up.">
+  <title>LeadRevive AI | Enquiry follow-up for UK car dealers</title>
   <link rel="canonical" href="https://leadrevive.uk/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LeadRevive AI">
   <meta property="og:locale" content="en_GB">
-  <meta property="og:title" content="LeadRevive AI — Every enquiry deserves a reply">
-  <meta property="og:description" content="Capture enquiries, approve reply drafts and keep every follow-up in sight. For prestige car dealers, estate agents and agencies.">
+  <meta property="og:title" content="LeadRevive Drive | From enquiry to test drive">
+  <meta property="og:description" content="Try the UK dealer demo. Find an unanswered enquiry, review a draft and plan the next call.">
   <meta property="og:url" content="https://leadrevive.uk/">
   <meta property="og:image" content="https://leadrevive.uk/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -20,7 +20,9 @@
   <meta property="og:image:alt" content="LeadRevive AI: Every enquiry deserves a reply.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="drive.webp" as="image">
   <script src="site.js" defer></script>
+  <script src="drive.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,108 +30,137 @@
   <header class="topbar">
     <div class="wrap row">
       <a class="brand" href="index.html" aria-label="LeadRevive AI home">
-        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="M5 6v20h20M10 20l6-7 4 3 7-10M20 6h7v7"
-                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <img src="favicon.svg" width="34" height="34" alt="">
         <span>LeadRevive <b>AI</b></span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#how">How it works</a>
-        <a href="#divisions">Divisions</a>
+        <a href="#how">Product</a>
+        <a href="#calculator">Calculator</a>
         <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="trust.html">Trust</a>
       </nav>
-      <a class="button ghost header-cta" href="#pilot">Founding pilot</a>
+      <a class="button ghost header-cta" href="https://app.leadrevive.uk/">Sign in <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="wrap hero" aria-labelledby="hero-title">
-      <div>
-        <p class="badge">Now inviting founding dealers</p>
-        <h1 id="hero-title">Every enquiry deserves <span>a reply.</span></h1>
-        <p class="intro">The showroom closes. Enquiries keep coming. By tomorrow morning, a promising conversation can already be buried in your inbox.</p>
-        <p class="intro">LeadRevive AI is designed to capture every enquiry, draft replies for your team to approve and keep every follow-up in sight.</p>
+      <div class="pitch">
+        <p class="eyebrow signal">LeadRevive Drive &nbsp; / &nbsp; Dealer pilot</p>
+        <h1 id="hero-title">From enquiry<br>to <span>test drive.</span></h1>
+        <p class="intro">Spot the buyers still waiting for a reply. Prepare a personal response and line up the next call before the showroom opens.</p>
         <div class="actions">
-          <a class="button" href="https://app.leadrevive.uk/?demo">Try the interactive demo <span aria-hidden="true">↗</span></a>
-          <a class="button ghost" href="mailto:hello@leadrevive.uk?subject=Join%20the%20LeadRevive%20AI%20founding%20pilot">Join the founding pilot</a>
+          <a class="button" href="https://app.leadrevive.uk/?demo"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1l11 7-11 7z" fill="currentColor"/></svg> Try the demo</a>
+          <a class="button ghost" href="#pilot">Request a pilot <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
         </div>
-        <p class="fine">Explore the prototype with fictional data. No sign-up needed.</p>
+        <p class="fine">Fictional enquiries · No sign-up · No card</p>
       </div>
-
-      <figure class="preview">
-        <figcaption class="row">
-          <span class="eyebrow">Drive / Enquiry preview</span>
-          <span class="sample">Fictional example</span>
-        </figcaption>
-        <div class="preview-body">
-          <div class="row">
-            <strong>Saturday test drive</strong>
-            <time datetime="20:46">20:46</time>
-          </div>
-          <p class="message">“Is the midnight blue coupé still available? I’d love to come and see it this Saturday.”</p>
-          <div class="draft">
+      <figure class="showroom" aria-label="Fictional dealer example">
+        <img src="drive.webp" width="1536" height="1024" alt="A graphite grand tourer in a showroom" fetchpriority="high">
+        <figcaption>
+          <div class="row stock"><span>GT COUPÉ &nbsp; / &nbsp; DEMO-101</span><span>Fictional example</span></div>
+          <div class="ticket">
             <div class="row">
-              <span class="draft-label">AI reply draft</span>
-              <span class="status">Awaiting approval</span>
+              <span id="sample-label">New enquiry · 21:47</span>
+              <div class="segments" aria-hidden="true"><i class="current"></i><i></i><i></i></div>
             </div>
-            <p>Thanks for getting in touch. I’ll check availability for you. Would Saturday morning or afternoon suit you best?</p>
+            <p id="sample-copy" aria-live="polite">“Is the coupé still available? Could I take it for a test drive on Saturday?”</p>
+            <button id="sample-next" type="button" hidden>Preview reply <span aria-hidden="true">→</span></button>
           </div>
-          <div class="next">
-            <span class="clock" aria-hidden="true"></span>
-            <div>
-              <strong>Next follow-up</strong>
-              <p>Tomorrow, 09:00 · Check availability</p>
-            </div>
-          </div>
-        </div>
-        <div class="preview-foot">Your team reviews every reply before sending.</div>
+        </figcaption>
       </figure>
     </section>
 
     <section class="wrap section" id="how" aria-labelledby="how-title">
-      <p class="eyebrow">How it works</p>
-      <h2 id="how-title">From first message to next step.</h2>
+      <p class="eyebrow">The morning routine</p>
+      <h2 id="how-title">Know who’s waiting.</h2>
       <ol class="grid steps">
         <li>
-          <span class="number" aria-hidden="true">01</span>
-          <h3>Capture the enquiry</h3>
-          <p>Bring new enquiries into one dashboard, including those that arrive after hours. See who got in touch and what they need.</p>
+          <span class="number" aria-hidden="true">01 / Inbox</span>
+          <h3>Find the unanswered leads</h3>
+          <p>Paste a vehicle enquiry into Drive. Check the car, budget and part-exchange details, then open Needs attention.</p>
         </li>
         <li>
-          <span class="number" aria-hidden="true">02</span>
-          <h3>Review the reply</h3>
-          <p>Start with an AI draft based on the enquiry. Check the details, add a personal touch and decide whether to send it.</p>
+          <span class="number" aria-hidden="true">02 / Reply</span>
+          <h3>Make the reply personal</h3>
+          <p>Edit a template, check availability and send through your usual channel. A saved draft never counts as a reply.</p>
         </li>
         <li>
-          <span class="number" aria-hidden="true">03</span>
-          <h3>Keep the conversation moving</h3>
-          <p>Track the status of each enquiry. See what needs attention and pick up the conversation when the time is right.</p>
+          <span class="number" aria-hidden="true">03 / Schedule</span>
+          <h3>Set the next action</h3>
+          <p>Log the call you made. Book a test drive or schedule a reminder, then see the outcome in your report.</p>
         </li>
       </ol>
+      <a class="text-link" href="drive.html">Take the dealer walkthrough <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="wrap section" id="calculator" aria-labelledby="calc-title">
+      <p class="eyebrow">Dealer calculator</p>
+      <h2 id="calc-title">What could a follow-up be worth?</h2>
+      <p class="lead">Pick a month. Count only enquiries that went unanswered and were eligible for a reply. Use totals only. Nothing you enter leaves this page.</p>
+      <div class="scenario" id="scenario" hidden>
+        <div class="assumptions">
+          <label>Unanswered enquiries per month
+            <input type="number" inputmode="numeric" id="missed" min="0" max="10000" step="1" value="20" required>
+          </label>
+          <label>Share you could reach <output for="reach" id="reach-out">50%</output>
+            <input type="range" id="reach" min="0" max="100" value="50">
+          </label>
+          <label>Extra sales per 100 reached <output for="close-rate" id="close-out">10</output>
+            <input type="range" id="close-rate" min="0" max="100" value="10">
+          </label>
+          <label>Gross profit per sale (£)
+            <input type="number" inputmode="decimal" id="margin" min="0" max="1000000" step="0.01" value="1500" required>
+          </label>
+          <label>Proposed monthly fee, excluding VAT
+            <select id="fee"><option value="299">Essential · £299</option><option value="599">Growth · £599</option><option value="999">Pro · £999</option><option value="0">Founding pilot · Free first month</option></select>
+          </label>
+        </div>
+        <div class="estimate">
+          <p class="eyebrow">Monthly scenario</p>
+          <div aria-live="polite" aria-atomic="true">
+            <h3 id="net">—</h3>
+            <p>Additional gross profit less the fee</p>
+            <dl>
+              <div><dt>Buyers reached</dt><dd id="buyers">—</dd></div>
+              <div><dt>Additional sales</dt><dd id="deals">—</dd></div>
+              <div><dt>Gross profit before fee</dt><dd id="gross">—</dd></div>
+              <div><dt>Whole sales to cover fee</dt><dd id="break-even">—</dd></div>
+            </dl>
+            <p id="calculation" class="fine"></p>
+          </div>
+          <p class="fine">Illustration only. Sales can be fractional averages. Before staff time, VAT and other costs. These assumptions come from you, with no measured uplift implied.</p>
+          <div class="actions">
+            <button type="button" class="button" id="save-estimate">Save scenario</button>
+            <button type="button" class="button ghost" id="reset-estimate">Reset</button>
+          </div>
+        </div>
+      </div>
+      <noscript>Multiply unanswered enquiries by the share reached, the additional sales rate and gross profit per sale. Subtract the fee. Enable JavaScript to adjust the example.</noscript>
     </section>
 
     <section class="wrap section" id="divisions" aria-labelledby="divisions-title">
       <p class="eyebrow">Our divisions</p>
       <h2 id="divisions-title">Built around the way you sell.</h2>
-      <p class="lead">Three divisions, each shaped around the conversations your team handles every day.</p>
+      <p class="lead">Drive is in pilot. Explore our proposals for Estates and Partners and tell us what your team needs.</p>
       <div class="grid divisions">
         <article class="panel">
           <p class="eyebrow">01 / Automotive</p>
           <h3>Drive</h3>
+          <span class="phase">Dealer pilot</span>
           <p>For prestige car dealers</p>
           <ul class="list">
-            <li>Capture out-of-hours vehicle enquiries</li>
+            <li>Import after-hours vehicle enquiries</li>
             <li>Draft replies to part-exchange questions</li>
             <li>Keep track of test drive requests</li>
             <li>Follow up after a showroom visit</li>
           </ul>
-          <a class="text-link" href="#drive-plans" data-division="drive">Explore Drive plans <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="drive.html">Explore Drive <span aria-hidden="true">→</span></a>
         </article>
         <article class="panel">
           <p class="eyebrow">02 / Property</p>
           <h3>Estates</h3>
+          <span class="phase">In design</span>
           <p>For premium estate agents</p>
           <ul class="list">
             <li>Organise enquiries by property</li>
@@ -137,11 +168,12 @@
             <li>Track valuation conversations</li>
             <li>Follow up with buyers after viewings</li>
           </ul>
-          <a class="text-link" href="#estates-plans" data-division="estates">Explore Estates plans <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="estates.html">Explore Estates <span aria-hidden="true">→</span></a>
         </article>
         <article class="panel">
           <p class="eyebrow">03 / Agencies</p>
           <h3>Partners</h3>
+          <span class="phase">In design</span>
           <p>For agencies managing client enquiries</p>
           <ul class="list">
             <li>Manage multiple client accounts</li>
@@ -149,7 +181,7 @@
             <li>Prepare client reports and CSV exports</li>
             <li>Brand reports from Growth upwards</li>
           </ul>
-          <a class="text-link" href="#partners-plans" data-division="partners">Explore Partners plans <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="partners.html">Explore Partners <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </section>
@@ -158,7 +190,12 @@
       <p class="eyebrow">Memberships</p>
       <h2 id="pricing-title">A plan for your enquiry volume.</h2>
       <p class="lead">Proposed monthly prices and allowances, subject to pilot feedback. All prices exclude VAT. Features shown are planned for each membership.</p>
-      <p class="pilot-status"><strong>Available in the pilot today:</strong> the enquiry dashboard, lead capture (including pasting in an enquiry email), status tracking, lead prioritisation, a “Needs attention” list of enquiries nobody has answered, contact logging, vehicle details with a list of interested buyers for each car, follow-up and appointment scheduling, a printable performance report, spreadsheet (CSV) export, tools to export or delete a customer’s data, and reply drafts for your approval. Drafts currently come from ready-made templates, which Growth and Pro can rewrite; AI drafting is in development. <strong>Planned, not yet available:</strong> scheduled report emails, advanced analytics, automation, integrations, branding and multi-client management.</p>
+      <div class="pilot-status">
+        <strong>In the Drive pilot</strong>
+        <p>Enquiry import, the Needs attention queue, template replies, contact logs, vehicle matching, appointments, printable reports, CSV exports and customer data controls. Growth and Pro add editable templates and report breakdowns.</p>
+        <strong>Still in development</strong>
+        <p>AI drafts, automated follow-ups, scheduled report emails, advanced analytics, integrations, branding and multi-client management. The cards below describe the intended plans.</p>
+      </div>
 
       <div class="tabs" id="division-tabs" hidden>
         <button type="button" id="drive-tab" data-plan="drive">Drive</button>
@@ -318,46 +355,51 @@
         </div>
       </div>
 
+      <div class="starter row">
+        <div><h3>Starter · £10/month</h3>
+        <p>Proposed self-service toolkit. Try the weekly check and reply templates. No account or payment required.</p></div>
+        <a class="button ghost" href="starter.html">Try the toolkit <span aria-hidden="true">→</span></a>
+      </div>
       <div class="pricing-notes">
         <p><strong>Enquiries are still captured if you reach your allowance.</strong> Under the proposed plans, AI keeps helping with conversations already under way, and pauses only for new enquiries until you approve extra usage, upgrade or reach your next billing period.</p>
-        <p>Automated follow-ups help organise the work. A person still approves every message before sending. Full white-label is exclusive to Partners Pro.</p>
+        <p>Planned automation organises the work. A person still approves every message. Full white-label is planned only for Partners Pro.</p>
       </div>
     </section>
 
     <section class="wrap pilot" id="pilot" aria-labelledby="pilot-title">
       <div>
         <p class="eyebrow">Founding dealer pilot</p>
-        <h2 id="pilot-title">Help shape LeadRevive Drive.</h2>
-        <p>We’re inviting a small number of prestige car dealers to try LeadRevive and tell us what works, what gets in the way and what would make a difference on a busy day.</p>
+        <h2 id="pilot-title">Try your morning routine in Drive.</h2>
+        <p>Bring a typical showroom scenario to a short walkthrough. We’ll use fictional enquiries and agree how to measure the pilot together.</p>
       </div>
       <div class="offer">
         <h3>First month free, then £299/month, cancel any time.</h3>
-        <p>Excluding VAT. Your invitation and pilot details will be confirmed by email.</p>
-        <a class="button" href="mailto:hello@leadrevive.uk?subject=Join%20the%20LeadRevive%20AI%20founding%20pilot">Join the founding pilot <span aria-hidden="true">↗</span></a>
-        <p class="fine">Tell us a little about your dealership. Please leave out customer details.</p>
+        <p>Drive Essential, excluding VAT. Request details by email. No payment or subscription starts here.</p>
+        <a class="button" href="mailto:hello@leadrevive.uk?subject=Drive%20pilot%20request&amp;body=Please%20send%20the%20Drive%20pilot%20details.%0D%0ADealership%3A%20%0D%0AApproximate%20monthly%20enquiries%3A%20%0D%0ABest%20time%20for%20a%20demo%3A%20">Request a pilot <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
+        <p class="fine">Or email <a href="mailto:hello@leadrevive.uk">hello@leadrevive.uk</a>. Please leave out customer details.</p>
       </div>
     </section>
 
     <section class="wrap section split" id="progress" aria-labelledby="progress-title">
       <div>
-        <p class="eyebrow">Where we are</p>
-        <h2 id="progress-title">Early days, by design.</h2>
-        <p class="lead">LeadRevive AI is in its pilot phase. We’re starting with dealers so we can learn from real working routines before a wider release.</p>
-        <a class="text-link" href="https://app.leadrevive.uk/?demo">Try the interactive demo <span aria-hidden="true">↗</span></a>
+        <p class="eyebrow">Product roadmap</p>
+        <h2 id="progress-title">What ships next?</h2>
+        <p class="lead">Try a fictional workflow and suggest one thing that would make your morning easier.</p>
+        <a class="text-link" href="innovation.html">Explore the ideas hub <span aria-hidden="true">→</span></a>
       </div>
       <div class="principles">
         <article>
-          <h3>A prototype you can explore</h3>
-          <p>The demo uses fictional enquiries. It illustrates the proposed experience and doesn’t send real messages. Please don’t enter real customer data.</p>
+          <h3>Fictional data only</h3>
+          <p>The demo runs in your browser. Keep customer names, phone numbers and original emails out of the demo and pilot.</p>
         </article>
         <article>
-          <h3>A person approves every reply</h3>
-          <p>AI prepares a draft. Your team checks it, edits it and decides whether to send it. Nothing is sent automatically.</p>
+          <h3>You control each reply</h3>
+          <p>Today, drafts come from templates. AI drafting is in development. Nothing is sent automatically.</p>
         </article>
         <article>
-          <h3>Privacy built into the plan</h3>
-          <p>We’re designing for UK GDPR and PECR requirements, including a lawful basis for marketing, working opt-outs and respect for existing opt-outs.</p>
-          <p>UK/EU regional hosting is planned to keep customer data within the UK or EU. Hosting and processing arrangements still need to be confirmed before live customer data is used.</p>
+          <h3>Before using real data</h3>
+          <p>Read about access controls, providers and the checks still open before the pilot can handle customer records.</p>
+          <a class="text-link" href="trust.html">Visit the trust centre <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </section>
@@ -367,7 +409,7 @@
         <p class="eyebrow">FAQ</p>
         <h2 id="faq-title">Good questions.</h2>
         <p>Something else on your mind?</p>
-        <a class="text-link" href="mailto:hello@leadrevive.uk?subject=LeadRevive%20AI%20question">Email us <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="mailto:hello@leadrevive.uk?subject=LeadRevive%20AI%20question">Email us <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
       </div>
       <div class="questions">
         <details>
@@ -388,11 +430,11 @@
         </details>
         <details>
           <summary>Can my agency use its own branding?</summary>
-          <p>Partners Growth and Pro include report branding. Partners Pro alone includes full white-label, with a custom domain and no LeadRevive marks. Drive and Estates Pro include report branding only.</p>
+          <p>The proposed Partners Growth and Pro plans include report branding. A custom domain and full white-label are planned for Partners Pro only.</p>
         </details>
         <details>
           <summary>How will customer data be handled?</summary>
-          <p>We plan to use UK/EU hosting and design the service around UK GDPR, marketing permissions and opt-outs. We’ll confirm the arrangements before handling live customer data. Our <a href="privacy.html">website privacy notice</a> covers this site.</p>
+          <p>Use fictional data during early access. See the <a href="trust.html">trust centre</a> for current hosting and open checks. Our <a href="privacy.html">website privacy notice</a> covers this site.</p>
         </details>
         <details>
           <summary>How does the founding pilot work?</summary>
@@ -410,8 +452,8 @@
       <h2 id="closing-title">See an enquiry through.</h2>
       <p>Open the demo, read a draft and decide what you’d do next.</p>
       <div class="actions">
-        <a class="button" href="https://app.leadrevive.uk/?demo">Try the interactive demo <span aria-hidden="true">↗</span></a>
-        <a class="button ghost" href="mailto:hello@leadrevive.uk?subject=Join%20the%20LeadRevive%20AI%20founding%20pilot">Join the founding pilot</a>
+        <a class="button" href="https://app.leadrevive.uk/?demo">Try the interactive demo <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
+        <a class="button ghost" href="#pilot">Request a pilot</a>
       </div>
     </section>
   </main>
@@ -419,6 +461,8 @@
   <footer class="wrap row">
     <span>© 2026 LeadRevive AI</span>
     <div class="footer-links">
+      <a href="trust.html">Trust centre</a>
+      <a href="innovation.html">Ideas hub</a>
       <a href="privacy.html">Privacy</a>
       <a href="mailto:hello@leadrevive.uk">hello@leadrevive.uk</a>
     </div>

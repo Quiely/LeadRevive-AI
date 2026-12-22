@@ -1,3 +1,4 @@
+import type { ownerAccess } from "./ownerAccess.ts";
 // How the app gets a Repo. Two kinds of backend:
 //   - "local": the in-browser demo (fictional data, demo users, no email).
 //   - "supabase": the live project, with magic-link email sign-in.
@@ -14,6 +15,7 @@ export interface LocalBackend {
 
 export interface CloudBackend {
   readonly mode: "supabase";
+  readonly ownerAccess: ReturnType<typeof ownerAccess>;
   /** Emails a one-time sign-in link. Resolves when the email has been requested. */
   sendSignInLink(email: string): Promise<void>;
   /**

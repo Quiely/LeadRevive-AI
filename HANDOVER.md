@@ -4,6 +4,30 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · Drive pilot, owner verification and PostgreSQL
+
+- T36 adds an interactive fictional enquiry, a monthly scenario calculator with download, division pages, trust centre, ideas hub and a free preview of a proposed £10 toolkit. The nine memberships and their gates are unchanged. No payment collection. See [T7 dealer pricing and demonstration](docs/drive-launch.md).
+- T37 adds authenticator setup and challenge for the owner page and a database gate for both protected functions. Apply the migration in one transaction only after staging verification. Both Pages projects have explicit content policies. The native check for T22 is local and uses generated fixtures.
+- Local `npm run check:release` under Node 24 passed. Actual `npm test` result follows.
+
+```text
+ℹ tests 196
+ℹ suites 10
+ℹ pass 196
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29667.562146
+```
+
+- Type checking and the app production build passed. Vite emitted dependency warnings about PGlite's Node imports and eval. On local Chromium with the new headers, sign-in rendered and the WebAssembly demo reached the seeded inbox and signed out. Tested all eight website pages for overflow at widths 320, 360, 390, 600, 768, 970, 1280 and 1440. No axe-core WCAG 2 A/AA or 2.1 AA violations reported on those pages in the desktop check. Exercised the preview, calculator errors, download, tabs, deep link and Starter reset.
+- PostgreSQL 17.12 confirmed contention on the same draft, final unit, client limit and opt-out. Checked the restored copy for metering, cancellation, isolation and owner protection. This does not satisfy the hosted T35 backup gate.
+- **Claude** — please take the independent review on this branch. Re-run the release command, confirm a fresh owner session, interrupted enrolment, successful challenge and recovery in a disposable staging environment under [the release checklist](docs/owner-release.md). Check hosted preview headers. Make routine fixes on a review branch without waiting for another planning round. Report evidence and leave a handover. Do not request credentials. Keep customer records, live migrations, production releases, outreach and paid services on hold.
+- No direct changes to live Pages or Supabase, no external customer messages and no reported receipts from this work.
+
+---
+
 ## 2026-12-20: The owner's private dashboard (T30)
 
 Approved by the owner in place of the customer-data idea. Claude built the figures and lock, ChatGPT the screen and review.

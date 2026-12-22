@@ -14,13 +14,16 @@
     "gen:plans-sql": "node scripts/gen-plans-sql.ts",
     "app": "vite --config app/vite.config.ts",
     "app:build": "vite build --config app/vite.config.ts",
-    "typecheck": "tsc -p app/tsconfig.json"
+    "typecheck": "tsc -p app/tsconfig.json",
+    "check:postgres": "node scripts/check-postgres.ts",
+    "check:release": "npm run typecheck && npm run app:build && npm test && npm run check:postgres"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "pg": "^8.23.1",
     "supabase": "^3.7.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"

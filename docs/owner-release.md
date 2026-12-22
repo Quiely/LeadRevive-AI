@@ -1,0 +1,32 @@
+# Owner verification and release rehearsal
+
+This branch changes both the app and its database. The marketing folder can be reviewed independently. The database migration has no live effect until applied. Production and real customer records remain out of scope for these checks.
+
+## Reproduce
+
+Use Node 24 and npm with the lockfile. For the native checks install PostgreSQL 15+ server binaries on Linux, macOS or WSL as an ordinary user. Put initdb and pg_ctl on PATH or set LR_POSTGRES_BIN to their absolute directory. No project keys or database URL are needed.
+
+```sh
+npm ci --ignore-scripts
+npm run check:release
+```
+
+The release command runs type checking, the browser bundle, all Node tests and the local PostgreSQL check. The last step creates its own temporary cluster with random SCRAM credentials and a loopback-only port. It applies all migrations against the local Supabase test functions. Two independent client connections contend for the final allowance, the same enquiry, the fifth agency account and approval during an opt-out. A third connection checks who is actually waiting for a lock. The script stops the database, copies its files to a separate directory and starts the restored copy. It checks data, cancellation, access isolation and MFA again before cleaning up.
+
+This is a disposable same-version cold restore with synthetic records. It does not back up a hosted project, exercise Supabase Auth recovery, or test a production recovery point. Do not point test tools at a live project.
+
+## Release sequence for Claude
+
+1. Confirm the account recovery route, the identity of the owner, the existing private allowlist and availability of authenticator app verification in a disposable staging project. Keep private outside the exposed schemas. Keep live project configuration out of staging. Replace the auth origin in both the build config and the app header for that environment.
+2. Use the staged build with a designated test owner. Test first enrolment, closing and reopening setup, a fresh sign-in, incorrect and expired codes, multi-factor selection, sign-out and a non-owner. A designated owner should enrol immediately in a controlled session. If an unexpected factor is present, stop and recover the account. Do not accept a code, QR image, setup key, email link or session token in chat, email or GitHub.
+3. Apply 20261222000001_owner_mfa.sql once in one transaction to staging. Verify a fresh email-only session can see the owner entry point but both protected calls refuse access. Verify the enrolled user with a second factor can open the aggregate view. A verified non-owner must be refused. Verify ordinary dealer access is unchanged. TOTP here gates the owner operations only.
+4. Confirm actual response headers on both Pages deployments. Try the calculator offline after page load, sign-in code form, local demo, workspace selection, report print and sign-out. The app allows its configured Supabase HTTPS origin and WebAssembly. The marketing site permits no network requests from scripts. Check the browser console. Re-test if the hosting layer injects scripts or serves Functions.
+5. Before live rollout, establish a restorable provider backup and a recovery administrator independent of the owner session. Apply the transaction before exposing the new UI. Old owner clients will be denied until updated. Confirm the two gated operations are in place, then deploy the matching app. Auth enrolment in the app alone cannot enforce these controls.
+6. On a failed transaction, roll back the transaction. After commit keep the gate intact. Roll back the web build if necessary, leave the owner view unavailable and forward-fix it. For a lost authenticator, suspend the affected owner grant, verify the owner through the established recovery route, revoke sessions, recover the factor through provider administration and re-test before restoring access. Allow for existing token lifetimes. No fallback to an email-only dashboard.
+
+## Separate production recovery work
+
+Record the production backup scope, encryption and retention, access and restoration owner, approved restore point and outage budget. Include private owner grants, auth, data, deployment settings and any external files in the inventory. Restore first into a separate restricted project with all outbound services disabled. Compare record counts and repeat access, opt-out, report, usage and owner checks using authorised test users. Record elapsed time and the last restored transaction without identifiers. Remove the recovery copy under the agreed retention procedure. Until this succeeds, leave T35 open.
+
+References for review include [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa), [TOTP enrolment](https://supabase.com/docs/guides/auth/auth-mfa/totp), [Supabase backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/) and [script source restrictions](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src).
+

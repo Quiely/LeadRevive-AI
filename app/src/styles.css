@@ -422,3 +422,4 @@ dd { white-space: pre-wrap; }
     scroll-behavior: auto !important;
   }
 }
+.boot { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; text-align: center; }

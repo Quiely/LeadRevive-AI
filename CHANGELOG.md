@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (ChatGPT, review branch)
+- Added the dealer walkthrough, calculator, division pages, trust and ideas pages and a £10 Starter preview.
+- Added owner authenticator verification and a matching database gate, static response policies and a local PostgreSQL race and restore check.
+- Added a price comparison, pilot script and deployment checks.
+
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
 - Private dashboard for the platform owner: dealers, plans, usage and service health. No customer details.

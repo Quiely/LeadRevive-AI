@@ -133,3 +133,46 @@ test("no secrets in anything that gets published", () => {
     assert.ok(!secret.test(readFileSync(file, "utf8")), `possible secret in ${file}`);
   }
 });
+
+test("all proposed division links resolve to a specific group and each page has a unique canonical", () => {
+  const catalog = read("sitemap.xml");
+  for (const page of pages) {
+    const html = read(page);
+    const slug = page === "index.html" ? "" : page.replace(/\.html$/, "");
+    const url = "https://leadrevive.uk/" + slug;
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '">'));
+    assert.ok(catalog.includes("<loc>" + url + "</loc>"));
+    for (const [, file, anchor] of html.matchAll(/href="([a-z]+\.html)#([^"]+)"/g)) {
+      assert.ok(read(file!).includes('id="' + anchor + '"'), page + " has broken link to " + anchor);
+    }
+  }
+});
+
+test("the static site has no trackers, inline handlers, submitted forms or external scripts", () => {
+  const headers = read("_headers");
+  for (const directive of ["default-src 'none'", "connect-src 'none'", "script-src 'self'",
+    "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(headers.includes(directive));
+  for (const page of pages) {
+    assert.doesNotMatch(read(page), /<form\b|\son\w+\s*=|\sstyle=|<script(?! src="[\w.-]+\.js")/i);
+  }
+  for (const name of readdirSync(SITE).filter(f => f.endsWith(".js"))) {
+    assert.doesNotMatch(read(name), /innerHTML|sendBeacon|fetch\(|XMLHttpRequest|localStorage|document\.cookie/);
+  }
+});
+
+test("the app policy permits the configured backend and local Wasm demo without general script eval", () => {
+  const app = join(SITE, "..", "app");
+  const headers = readFileSync(join(app, "public", "_headers"), "utf8");
+  const endpoint = readFileSync(join(app, "src", "config.ts"), "utf8").match(/url: "(https:[^"]+)"/)?.[1];
+  assert.ok(endpoint && headers.includes("connect-src 'self' " + endpoint + ";"));
+  assert.match(headers, /script-src 'self' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(headers, /'unsafe-eval'|'unsafe-inline'|\*\.supabase/);
+  for (const h of ["frame-ancestors 'none'", "no-store", "noindex", "nosniff"]) assert.ok(headers.includes(h));
+});
+
+test("Drive calculator options match proposed plan fees plus the free first month", () => {
+  const fees = [...index.matchAll(/<option value="(\d+)">/g)].map(m => Number(m[1]));
+  assert.deepEqual(fees, [...PLANS.filter(p => p.division === "drive").map(p => p.pricePencePerMonth / 100), 0]);
+  assert.match(index, /Starter · £10\/month/);
+  assert.match(read("starter.html"), /free preview/i);
+});

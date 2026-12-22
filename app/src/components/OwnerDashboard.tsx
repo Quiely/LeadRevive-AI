@@ -10,7 +10,7 @@ type Business = Dashboard["businesses"][number];
 
 const payments = {
   trialing: "Free trial",
-  active: "Paying",
+  active: "Active",
   past_due: "Payment overdue",
   cancelled: "Cancelled",
   incomplete: "Payment incomplete",
@@ -202,9 +202,9 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
             <dd><small>{t.newThisMonth} new this month</small></dd>
           </div>
           <div className="panel owner-income">
-            <dt>Paid subscriptions per month</dt><dd>{money(t.paying ? t.payingPence : 0)}</dd>
-            <dd><small>{t.paying === 0 ? "No paying dealers yet" :
-              `${t.paying} paying ${t.paying === 1 ? "dealer" : "dealers"}, at list price`}</small></dd>
+            <dt>Active plans at list price</dt><dd>{money(t.paying ? t.payingPence : 0)}</dd>
+            <dd><small>{t.paying === 0 ? "No active plans" :
+              `${t.paying} active ${t.paying === 1 ? "dealer" : "dealers"}, at list price`}</small></dd>
           </div>
           <div className="panel">
             <dt>Active in the last 7 days</dt>
