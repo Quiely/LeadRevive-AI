@@ -423,3 +423,16 @@ dd { white-space: pre-wrap; }
   }
 }
 .boot { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+.drive-guide {
+  background: linear-gradient(120deg, #19291e, #141e22);
+  padding: 1.15rem 1.25rem;
+  border: 1px solid #455949;
+  border-radius: var(--radius);
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+.drive-guide a { color: var(--lime); text-underline-offset: .25rem; font-weight: 650; }
+.drive-guide p { max-width: 65ch; margin-top: .25rem; color: #c9d6cf; }
+.drive-guide strong { font-size: 1.05rem; }
+#reply-panel { scroll-margin-top: 1rem; }
+@media print { .drive-guide { display: none; } }

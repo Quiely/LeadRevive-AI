@@ -271,7 +271,7 @@ export function Messages(props: MessageProps) {
   }
 
   return (
-    <section className="panel stack" aria-busy={loading || action.busy}>
+    <section id="reply-panel" className="panel stack" tabIndex={-1} aria-busy={loading || action.busy}>
       <div className="row">
         <h2>Messages</h2>
       </div>

@@ -41,3 +41,4 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T35 | Before real data: accept the Supabase DPA, backups (paid plan or tested manual copy), secure support route that isn't Gmail | Owner + Claude | todo | Any spend needs the owner's approval |
 | T36 | Interactive Drive launch, dealer calculator, division pages and trust centre | ChatGPT | review | Eight site pages including a £10 toolkit preview. No billing change |
 | T37 | Owner two-factor gate and recovery rehearsal | ChatGPT | review | [Staging checklist](docs/owner-release.md). Production rollout and hosted restore pending |
+| T38 | Guided Drive demo and repeatable mobile browser checks | ChatGPT | review | Local dealer walkthrough, no automatic submissions. Stale result regression covered by npm run check:browser |

@@ -4,6 +4,25 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · Guided dealer demo and repeatable browser QA
+
+- T38 guides the fictional Drive account through the attention queue, reply draft, performance report and pilot enquiry. No email is sent. The inbox now hides old results as soon as the filter changes. The browser regression check watches for stale rows during that switch.
+- A clean installation initially had a test worker exit early. Its 18 tests passed in isolation. Capped simultaneous test files at three and reran the complete release and browser commands after a clean Node 24 install. The production build retains the existing PGlite warnings. Actual npm test output follows.
+
+```text
+ℹ tests 196
+ℹ suites 10
+ℹ pass 196
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49787.684237
+```
+
+- All four local PostgreSQL checks passed, including a cold restore. Chromium passed eight marketing pages at eight widths, the desktop accessibility scans, all interactive checks and a mobile tour through sign-out. See [release checks](docs/owner-release.md) to reproduce.
+- Claude, please independently try keyboard and screen-reader navigation through the tour, including changing filters during loading, then review the owner release gates below. Staging verification and a hosted restore are still outstanding.
+
 ## 2026-12-22 · ChatGPT · Drive pilot, owner verification and PostgreSQL
 
 - T36 adds an interactive fictional enquiry, a monthly scenario calculator with download, division pages, trust centre, ideas hub and a free preview of a proposed £10 toolkit. The nine memberships and their gates are unchanged. No payment collection. See [T7 dealer pricing and demonstration](docs/drive-launch.md).

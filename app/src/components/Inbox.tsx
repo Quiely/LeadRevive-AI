@@ -176,6 +176,9 @@ export function Inbox({
     return () => window.clearTimeout(timer);
   }, [date, summary.retry]);
 
+  // The hook keeps its previous result until its next effect. Never put a new filter's
+  // label on the old rows, even for that first render after the selection changes.
+  const selection = JSON.stringify([ws.id, query, status, todayFilter, date]);
   const load = useCallback(async () => {
     const selected = LEAD_STATUSES.find(item => item === status);
     const [leads, scheduled, queue] = await Promise.all([
@@ -205,7 +208,7 @@ export function Inbox({
       // Longest-waiting first.
       visible.sort((a, b) =>
         attention.get(a.id)!.waitingSince.localeCompare(attention.get(b.id)!.waitingSince));
-      return { leads: visible, attention };
+      return { leads: visible, attention, selection };
     }
 
     if (prioritise) {
@@ -223,14 +226,14 @@ export function Inbox({
       });
     }
 
-    return { leads: visible, attention };
+    return { leads: visible, attention, selection };
   }, [
     repo, ws.id, prioritise, followUps, appointments,
-    query, status, todayFilter, date,
+    query, status, todayFilter, date, selection,
   ]);
 
   const { data: loaded, error, loading, retry } = useLoad(load, revision);
-  const data = loaded?.leads;
+  const data = loaded?.selection === selection ? loaded.leads : undefined;
   const filtered = Boolean(search || status || todayFilter);
 
   function clear() {
@@ -318,7 +321,7 @@ export function Inbox({
           </button>}
         </div>
 
-        <div id="inbox-results" aria-busy={loading || query !== search}>
+        <div id="inbox-results" aria-busy={loading || query !== search || (!data && !error)}>
           {error ? <ErrorBox message={error} retry={retry} />
             : loading || !data || query !== search
               ? <Loading label="Finding enquiries…" />

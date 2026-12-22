@@ -162,6 +162,15 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [todayFilter, setTodayFilter] = useState<TodayFilter>("");
+  const [guiding, setGuiding] = useState(false);
+  const demo = repo.mode === "local" && ws.division === "drive";
+
+  function startTour() {
+    setSearch("");
+    setStatus("");
+    setTodayFilter("needsAttention");
+    setGuiding(true);
+  }
 
   function refresh(message: string) {
     setRevision(value => value + 1);
@@ -198,6 +207,41 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
         <Meter repo={repo} id={ws.id} revision={revision} />
       </div>
       <main id="screen" tabIndex={-1}>
+        {demo && (screen.page === "inbox" || (guiding && ["lead", "report"].includes(screen.page))) && (
+          <section className="drive-guide row" aria-label="Fictional dealer walkthrough">
+            {!guiding ? <>
+              <div>
+                <strong>Try the morning enquiry check</strong>
+                <p>Find a waiting buyer, review a reply and see what gets counted.</p>
+              </div>
+              <button onClick={startTour}>Start walkthrough</button>
+            </> : <>
+              <div aria-live="polite">
+                {screen.page === "inbox" && <>
+                  <strong>Find a buyer who needs a reply</strong>
+                  <p>Open a lead in Needs attention. In a fresh demo, look for Quinn Fiction and the GT Coupé.</p>
+                </>}
+                {screen.page === "lead" && <>
+                  <strong>Check the vehicle, then review a reply</strong>
+                  <p>Go to <a href="#reply-panel">Messages</a> and choose Draft a reply. The sample stays in your browser. A draft never counts as completed contact.</p>
+                </>}
+                {screen.page === "report" && <>
+                  <strong>Compare enquiries with actual replies</strong>
+                  <p>Check the report period and first response times. To try a pilot, email us without any customer records.</p>
+                </>}
+              </div>
+              <div className="actions">
+                {screen.page === "inbox" && todayFilter !== "needsAttention" &&
+                  <button onClick={startTour}>Find waiting buyers</button>}
+                {screen.page !== "report" &&
+                  <button onClick={() => navigate({ page: "report" })}>View results</button>}
+                {screen.page === "report" &&
+                  <a href="mailto:hello@leadrevive.uk?subject=Drive%20demo%20pilot%20request">Request pilot details</a>}
+                <button className="ghost" onClick={() => setGuiding(false)}>End walkthrough</button>
+              </div>
+            </>}
+          </section>
+        )}
         {screen.page === "inbox" && (
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}

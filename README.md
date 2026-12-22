@@ -16,6 +16,7 @@ Three proposed divisions, each with Essential (£299/mo), Growth (£599/mo) and 
 
 ## Run the tests
 Use Node 24. Run `npm ci --ignore-scripts` first.
+The full release and browser checks are documented in [the release checklist](docs/owner-release.md).
 ```
 npm test
 ```

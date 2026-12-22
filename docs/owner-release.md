@@ -30,3 +30,17 @@ Record the production backup scope, encryption and retention, access and restora
 
 References for review include [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa), [TOTP enrolment](https://supabase.com/docs/guides/auth/auth-mfa/totp), [Supabase backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/) and [script source restrictions](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src).
 
+
+## Browser regression gate
+
+Run `npm run check:browser` after the app build. It uses installed Google Chrome, or set LR_CHROMIUM to an installed Chromium executable. The test starts two temporary loopback servers with the same catch-all header rules as the release folders and blocks outbound browser requests. It checks all eight marketing pages across eight widths, the calculator download, Starter, pricing keys, the real local dealer inbox, a reply template and the report. It checks the pilot link without opening an email client. The automated accessibility check covers the public pages at desktop size only. Also test with a keyboard and assistive technology before a public release.
+
+The native test command limits concurrent test files to three. Each database suite can load its own WebAssembly PostgreSQL runtime. This limit does not change the database contention checks, which use separate connections to the disposable native server.
+
+A clean local release run uses the following order.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:release
+npm run check:browser
+```
