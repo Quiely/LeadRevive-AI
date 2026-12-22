@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { CloudBackend } from "../data/backend.ts";
 import type { Repo } from "../data/repo.ts";
 import type { Division, WorkspaceSummary } from "../data/types.ts";
-import { Brand, ErrorBox, useAction } from "./UI.tsx";
+import { Brand, Entrance, ErrorBox, useAction } from "./UI.tsx";
 import "./Auth.css";
 
 const RESEND_DELAY = 60_000;
@@ -142,8 +142,7 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
   }
 
   return (
-    <main className="signin auth-page">
-      <Brand />
+    <Entrance>
       <section className="panel stack auth-panel"
         aria-labelledby="auth-heading">
         {sentTo ? (
@@ -174,9 +173,9 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
           <div className="auth-intro">
             <p className="eyebrow">Your workspace</p>
             <h1 id="auth-heading">
-              Sign in to LeadRevive AI
+              Sign in
             </h1>
-            <p>Enter your email address to get started.</p>
+            <p>Use your work email to receive a one-time link and a code.</p>
           </div>
         )}
 
@@ -264,7 +263,7 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
               {busy ? "Sending…" : "Email me a sign-in link"}
             </button>
             <small id="auth-password-note" className="auth-note">
-              No password needed. We'll email you a one-time link and code.
+              Early access uses fictional enquiries only.
             </small>
           </form>
         )}
@@ -277,11 +276,11 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
               event.preventDefault();
               window.location.search = "?demo";
             }}>
-            Try the demo instead
+            Explore the fictional dealership →
           </a>
         </div>
       </section>
-    </main>
+    </Entrance>
   );
 }
 

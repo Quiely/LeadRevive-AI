@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
+import { ukDate } from "../data/ukDate.ts";
+import { ALLOWANCE_WARNING_RATIO } from "../../../src/shared/plans.ts";
 import type { Repo } from "../data/repo.ts";
 import type { OwnerDashboard as Dashboard } from "../data/types.ts";
 import {
-  Back, Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
+  Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
 import "./OwnerDashboard.css";
 
@@ -10,7 +12,7 @@ type Business = Dashboard["businesses"][number];
 
 const payments = {
   trialing: "Free trial",
-  active: "Paying",
+  active: "Active",
   past_due: "Payment overdue",
   cancelled: "Cancelled",
   incomplete: "Payment incomplete",
@@ -34,7 +36,8 @@ function plan(item: Pick<Business, "division" | "tier">) {
 }
 
 function ukDay(iso: string) {
-  return Date.parse(new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/London" }));
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) ? Date.parse(ukDate(date)) : NaN;
 }
 
 function activity(business: Business, producedAt: string) {
@@ -42,7 +45,7 @@ function activity(business: Business, producedAt: string) {
   const days = Math.max(0, (ukDay(producedAt) - ukDay(business.lastActive)) / 86400000);
   const quiet = days > 7;
   const near = business.enquiryLimit > 0 &&
-    business.draftedThisMonth >= business.enquiryLimit * 0.8;
+    business.draftedThisMonth >= business.enquiryLimit * ALLOWANCE_WARNING_RATIO;
   const last = !Number.isFinite(days) ? "Date unavailable" :
     days === 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
   const left = business.subscription === "cancelled";
@@ -139,9 +142,13 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
   const load = useCallback(() => repo.ownerDashboard(), [repo]);
   const { data, loading, error, retry } = useLoad<Dashboard>(load);
   const action = useAction();
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
   const [pending, setPending] = useState<Business | null>(null);
 
   function change(business: Business) {
+    const prompt = business.isTest ? "Include this business in the figures again?" : "Exclude this business from every total as a test account?";
+    if (!window.confirm(business.name + "\n" + prompt + "\nThis does not change billing or access.")) return;
     void action.run(async () => {
       setPending(business);
       await repo.setTestBusiness(business.id, !business.isTest);
@@ -153,11 +160,11 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
   const busy = loading || action.busy;
   const header = (
     <>
-      <Back onClick={back} />
+      <button type="button" className="back" onClick={back}>← Close dashboard</button>
       <div className="row page-heading">
         <div>
           <div className="eyebrow">Private to you</div>
-          <h1>Your business</h1>
+          <h1>Business overview</h1>
           {data && <p>Produced <time dateTime={data.producedAt}>
             {formatDate(data.producedAt, true)}
           </time></p>}
@@ -169,7 +176,7 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
     </>
   );
 
-  if (error || !data) return (
+  if (loading || error || !data) return (
     <div className="owner-dashboard stack">
       {header}
       {error ? <ErrorBox message={error} retry={retry} /> :
@@ -178,11 +185,23 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
   );
 
   const t = data.totals;
-  const needsCall = (b: Business) => activity(b, data.producedAt).call;
   const dealers = data.businesses.filter(b => !b.isTest)
-    .sort((a, b) => Number(needsCall(b)) - Number(needsCall(a)));
+    .map(b => ({ business: b, flags: activity(b, data.producedAt) }))
+    .sort((a, b) => Number(b.flags.call) - Number(a.flags.call));
   const tests = data.businesses.filter(b => b.isTest);
-  const calls = dealers.filter(needsCall).length;
+  const flagged = dealers.filter(row => row.flags.call).length;
+  const term = search.trim().toLowerCase();
+  const matching = dealers.filter(({ business, flags }) => {
+    if (!business.name.toLowerCase().includes(term)) return false;
+    switch (filter) {
+      case "attention": return flags.call;
+      case "quiet": return flags.quiet;
+      case "usage": return flags.near;
+      case "past_due": return business.subscription === "past_due";
+      case "trialing": return business.subscription === "trialing";
+      default: return true;
+    }
+  }).map(row => row.business);
   const plans = data.byPlan.filter(p => p.dealers > 0);
   const mb = data.databaseBytes / 1_000_000;
   const warning = mb >= 400;
@@ -201,35 +220,51 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
             <dt>Dealers</dt><dd>{t.dealers}</dd>
             <dd><small>{t.newThisMonth} new this month</small></dd>
           </div>
-          <div className="panel owner-income">
-            <dt>Paid subscriptions per month</dt><dd>{money(t.paying ? t.payingPence : 0)}</dd>
-            <dd><small>{t.paying === 0 ? "No paying dealers yet" :
-              `${t.paying} paying ${t.paying === 1 ? "dealer" : "dealers"}, at list price`}</small></dd>
+          <div className="panel owner-volume">
+            <dt>Enquiries added</dt><dd>{t.enquiries30d.toLocaleString("en-GB")}</dd>
+            <dd><small>Last 30 days</small></dd>
           </div>
           <div className="panel">
             <dt>Active in the last 7 days</dt>
             <dd>{t.active7d} <span>of {t.dealers}</span></dd>
-            <dd><small>Something changed in their account</small></dd>
+            <dd><small>Had enquiries and recent activity</small></dd>
           </div>
           <div className="panel owner-list-price">
-            <dt>Worth if everyone paid list price</dt><dd>{money(t.listPence)}</dd>
-            <dd><small>Not income</small></dd>
+            <dt>Active plans at list price</dt><dd>{money(t.payingPence)}</dd>
+            <dd><small>{t.paying} active · {t.trialing} on trial</small></dd>
           </div>
         </dl>
-        <small>All at list price, before VAT, discounts and payment fees. Real takings will show here once billing is connected.</small>
+        <small>Billing is unconnected. The monthly list value excludes trials, VAT, discounts and fees. Receipts are unverified.</small>
       </div>
 
       <section className="panel stack">
         <div className="row">
           <h2>Dealers</h2>
-          {dealers.length > 0 && (calls > 0 ?
-            <span className="badge due">{calls} to call · shown first</span> :
-            <small>No calls flagged</small>)}
+          <small role="status">{matching.length} of {dealers.length} shown · {flagged} flagged overall</small>
         </div>
+        {dealers.length > 0 && <div className="owner-filters">
+          <label>Search dealers
+            <input type="search" autoComplete="off" spellCheck={false} placeholder="Business name"
+              value={search} onChange={event => setSearch(event.target.value)} />
+          </label>
+          <label>Show accounts
+            <select value={filter} onChange={event => setFilter(event.target.value)}>
+              <option value="all">All dealers</option>
+              <option value="attention">Flagged for review</option>
+              <option value="quiet">Quiet over 7 days</option>
+              <option value="usage">At least 80% used</option>
+              <option value="past_due">Payment overdue</option>
+              <option value="trialing">On trial</option>
+            </select>
+          </label>
+          {(filter !== "all" || search) && <button type="button" className="ghost"
+            onClick={() => { setFilter("all"); setSearch(""); }}>Clear filters</button>}
+        </div>}
         {action.error && <ErrorBox message={action.error}
           retry={pending ? () => change(pending) : undefined} />}
         {action.busy && <div role="status">Updating business…</div>}
-        {dealers.length ? <DealerTable rows={dealers} {...tableProps} /> :
+        {matching.length ? <DealerTable rows={matching} {...tableProps} /> : dealers.length ?
+          <Empty>No dealers match these filters.</Empty> :
           <Empty>
             <strong>No dealers yet</strong>
             <p>Your first dealer will appear here, along with their plan and activity.</p>
@@ -265,9 +300,9 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
           <progress aria-label="Database space used in MB" value={mb} max={500} />
           {warning && <p className="owner-warning">Database space is running low. Review storage now.</p>}
         </div>
-        <p className="notice attention">Automatic backups: none on the free plan. Needed before real customer data.</p>
+        <p className="notice attention">A hosted restore still needs verification before real customer records can be used.</p>
       </section>
-      <small>Business names and counts only. Customers' details never appear here.</small>
+      <small>Business names and counts only. Test businesses are excluded from totals.</small>
     </div>
   );
 }

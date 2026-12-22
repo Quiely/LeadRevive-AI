@@ -86,11 +86,12 @@ async function seedDemo(db: PGlite): Promise<void> {
       [DEMO_DRIVE_WS, channel, note, day(offset), agent.id, name]);
   }
   const [casey] = (await db.query<{ id: string }>("select id from leads where name = 'Casey Sample'")).rows;
-  await db.query("insert into tasks (workspace_id, lead_id, due_on) values ($1, $2, current_date)", [DEMO_DRIVE_WS, casey.id]);
+  await db.query("insert into tasks (workspace_id, lead_id, due_on) values ($1, $2, (now() at time zone 'Europe/London')::date)", [DEMO_DRIVE_WS, casey.id]);
   const [morgan] = (await db.query<{ id: string }>("select id from leads where name = 'Morgan Fiction'")).rows;
   await db.query(
-    "insert into appointments (workspace_id, lead_id, kind, starts_at) values ($1, $2, 'test_drive', $3)",
-    [DEMO_DRIVE_WS, morgan.id, new Date(new Date().setHours(11, 0, 0, 0) + 86_400_000).toISOString()]);
+    `insert into appointments (workspace_id, lead_id, kind, starts_at)
+      values ($1, $2, 'test_drive', (((now() at time zone 'Europe/London')::date + 1) + time '11:00') at time zone 'Europe/London')`,
+    [DEMO_DRIVE_WS, morgan.id]);
 }
 
 export interface Migration {
@@ -199,7 +200,7 @@ export class LocalRepo implements Repo {
          and (($3::text is null and $4::text is null)
               or l.name ilike $3 or l.email ilike $3 or l.stock_ref ilike $3 or l.details_text ilike $3
               or l.phone_e164 like '%' || $4 || '%')
-       order by l.received_at desc`, [workspaceId, opts.status ?? null, like, phone])).rows.map(toLead));
+       order by l.received_at desc, l.id`, [workspaceId, opts.status ?? null, like, phone])).rows.map(toLead));
   }
 
   async getLead(workspaceId: string, leadId: string): Promise<Lead | null> {

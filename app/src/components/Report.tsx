@@ -1,3 +1,4 @@
+import { ukDate as ukToday } from "../data/ukDate.ts";
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import type { Repo } from "../data/repo.ts";
@@ -11,20 +12,11 @@ const PERIODS = [
 type Period = typeof PERIODS[number];
 type Range = { from: string; to: string };
 
-const london = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
-});
 const display = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
 });
 const numbers = new Intl.NumberFormat("en-GB");
 const DAY = 86_400_000;
-
-function ukToday(): string {
-  const parts = london.formatToParts(new Date());
-  const part = (key: string) => parts.find(item => item.type === key)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
 
 // UTC is used only for arithmetic on calendar dates, never for choosing today.
 function calendar(value: string): Date {
@@ -282,7 +274,10 @@ export function Report({ repo, ws, back, revision }: {
       </div>
 
       <header>
-        <p className="eyebrow">{ws.name}</p>
+        <div className="report-ident">
+          <p className="eyebrow">{ws.name}</p>
+          {repo.mode === "local" && <strong>Fictional data · {title(ws.division)} {title(ws.tier)}</strong>}
+        </div>
         <h1>Performance report</h1>
         <p aria-live="polite" aria-atomic="true">{dates(range)}</p>
         <small className="report-produced">Produced on {display.format(calendar(today))}</small>

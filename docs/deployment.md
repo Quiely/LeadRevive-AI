@@ -23,7 +23,7 @@ The domain `leadrevive.uk` is registered at Cloudflare Registrar (renews yearly,
    npm run typecheck
    npm run app:build
    ```
-2. Commit and push to `main` on GitHub.
+2. Open a review branch and PR. For the owner MFA change, follow [the staged rollout](owner-release.md) before release. Merge to `main` only after the release checks and authorisation.
 3. Cloudflare Pages builds and deploys **both** projects automatically within a minute or two. Watch it in Cloudflare → Workers & Pages → the project → Deployments.
 4. Check the live addresses: https://leadrevive.uk, https://app.leadrevive.uk and https://app.leadrevive.uk/?demo.
 

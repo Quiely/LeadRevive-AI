@@ -23,6 +23,38 @@ function must<T>(res: Result<T>): T {
   return res.data as T;
 }
 
+// The inbox joins work from several tables. A short server page is not
+// necessarily the last one. Use the filtered count and a unique tie-breaker.
+// If rows visibly shift mid-read, fail the whole list rather than show a false
+// "all clear" or duplicates. Each request retains the same filters and RLS.
+async function readPages(
+  read: (start: number, end: number) => PromiseLike<Result<Row[]> & { count: number | null }>,
+  identity: "id" | "lead_id" | "key" = "id",
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  const seen = new Set<unknown>();
+  let total: number | undefined;
+  const changed = () => new RepoError("unknown", "The list changed while loading. Refresh to see the latest entries.");
+  do {
+    const response = await read(rows.length, rows.length + 999);
+    const batch = must(response);
+    const count = response.count;
+    if (count === null || !Number.isSafeInteger(count) || count < 0 || !Array.isArray(batch)) {
+      throw new RepoError("unknown", "Couldn’t confirm the complete list. Please try again.");
+    }
+    total ??= count;
+    if (total !== count || (!batch.length && rows.length < total) || rows.length + batch.length > total) {
+      throw changed();
+    }
+    for (const row of batch) {
+      if (!row[identity] || seen.has(row[identity])) throw changed();
+      seen.add(row[identity]);
+      rows.push(row);
+    }
+  } while (rows.length < total);
+  return rows;
+}
+
 export class SupabaseRepo implements Repo {
   readonly mode = "supabase" as const;
   readonly userId: string;
@@ -66,13 +98,16 @@ export class SupabaseRepo implements Repo {
   async listLeads(workspaceId: string, opts: { status?: Lead["status"]; search?: string } = {}): Promise<Lead[]> {
     const { text, phone, matchesNothing } = searchTerms(opts.search);
     if (matchesNothing) return [];
-    let query = this.sb.from("lead_overview").select("*").eq("workspace_id", workspaceId);
-    if (opts.status) query = query.eq("status", opts.status);
     const any: string[] = [];
     if (text) any.push(...["name", "email", "stock_ref", "details_text"].map((c) => `${c}.ilike."*${text}*"`));
     if (phone) any.push(`phone_e164.like."*${phone}*"`);
-    if (any.length) query = query.or(any.join(","));
-    return must<Row[]>(await query.order("received_at", { ascending: false })).map(toLead);
+    const rows = await readPages((start, end) => {
+      let query = this.sb.from("lead_overview").select("*", { count: "exact" }).eq("workspace_id", workspaceId);
+      if (opts.status) query = query.eq("status", opts.status);
+      if (any.length) query = query.or(any.join(","));
+      return query.order("received_at", { ascending: false }).order("id").range(start, end);
+    });
+    return rows.map(toLead);
   }
 
   async getLead(workspaceId: string, leadId: string): Promise<Lead | null> {
@@ -195,20 +230,18 @@ export class SupabaseRepo implements Repo {
       .insert(contactInsertRow(workspaceId, leadId, input)).select("*").single()));
   }
   async attentionQueue(workspaceId: string): Promise<AttentionItem[]> {
-    // The hosted API returns at most 1,000 rows per request, so read the (ordered) queue in pages.
-    const size = 1000;
-    const items: AttentionItem[] = [];
-    for (let from = 0; ; from += size) {
-      const page = must<Row[]>(await this.sb.rpc("attention_queue", { p_workspace: workspaceId }).range(from, from + size - 1));
-      items.push(...page.map(toAttention));
-      if (page.length < size) return items;
-    }
+    const rows = await readPages((start, end) => this.sb
+      .rpc("attention_queue", { p_workspace: workspaceId }, { count: "exact" }).range(start, end), "lead_id");
+    return rows.map(toAttention);
   }
 
   async listTasks(workspaceId: string, leadId?: string): Promise<Task[]> {
-    let query = this.sb.from("tasks").select("*").eq("workspace_id", workspaceId).neq("state", "cancelled");
-    if (leadId) query = query.eq("lead_id", leadId);
-    return must<Row[]>(await query.order("due_on")).map(toTask);
+    const rows = await readPages((start, end) => {
+      let query = this.sb.from("tasks").select("*", { count: "exact" }).eq("workspace_id", workspaceId).neq("state", "cancelled");
+      if (leadId) query = query.eq("lead_id", leadId);
+      return query.order("due_on").order("id").range(start, end);
+    });
+    return rows.map(toTask);
   }
   async addFollowUp(workspaceId: string, leadId: string, dueOn: string): Promise<Task> {
     validateFollowUp(dueOn);
@@ -222,9 +255,12 @@ export class SupabaseRepo implements Repo {
     return toTask(rows[0]);
   }
   async listAppointments(workspaceId: string, leadId?: string): Promise<Appointment[]> {
-    let query = this.sb.from("appointments").select("*").eq("workspace_id", workspaceId).is("cancelled_at", null);
-    if (leadId) query = query.eq("lead_id", leadId);
-    return must<Row[]>(await query.order("starts_at")).map(toAppointment);
+    const rows = await readPages((start, end) => {
+      let query = this.sb.from("appointments").select("*", { count: "exact" }).eq("workspace_id", workspaceId).is("cancelled_at", null);
+      if (leadId) query = query.eq("lead_id", leadId);
+      return query.order("starts_at").order("id").range(start, end);
+    });
+    return rows.map(toAppointment);
   }
   async addAppointment(workspaceId: string, leadId: string, startsAt: string, kind: Appointment["kind"]): Promise<Appointment> {
     const at = validateAppointment(startsAt);
@@ -263,13 +299,9 @@ export class SupabaseRepo implements Repo {
   }
 
   async vehicles(workspaceId: string): Promise<VehicleInterest[]> {
-    const size = 1000; // the hosted API's row limit per request
-    const items: VehicleInterest[] = [];
-    for (let from = 0; ; from += size) {
-      const page = must<Row[]>(await this.sb.rpc("vehicles_of_interest", { p_workspace: workspaceId }).range(from, from + size - 1));
-      items.push(...page.map(toVehicle));
-      if (page.length < size) return items;
-    }
+    const rows = await readPages((start, end) => this.sb
+      .rpc("vehicles_of_interest", { p_workspace: workspaceId }, { count: "exact" }).range(start, end), "key");
+    return rows.map(toVehicle);
   }
 
   async report(workspaceId: string, from: string, to: string): Promise<PerformanceReport> {

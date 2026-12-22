@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22 · Drive pilot and dealer workspace
+
+- Try three fictional enquiries on the homepage. Compare Essential with Growth and preview the application email before copying it to webmail. The sign-in and sample workspace now share the website's design.
+- See a buyer on the first phone screen, filter the queue by reason, refresh and jump to the relevant part of the enquiry. Leaving a partly entered enquiry, contact note or edited reply triggers a warning.
+- Load the remaining server pages for the inbox, tasks, appointments, attention queue and vehicle groups. Show a retry if a page fails or the counts disagree. Include a task due today even when another task is already late.
+- Search the private dashboard and filter by activity, payment or allowance. Confirm changes to test accounts. Hide the figures on leaving the tab and recheck access on resume.
+
+## 2026-12-22 · Drive applications
+- Lead with dealer early access, pricing and a configurable email request. Retain the optional example on Drive.
+
+## 2026-12-22 (ChatGPT, review branch)
+- Enabled release checks in GitHub Actions on this branch and paired named website previews with their matching demo app.
+- Added a guided walkthrough for fictional Drive accounts, removed stale rows during filter changes and automated the browser checks.
+- Added the dealer walkthrough, calculator, division pages, trust and ideas pages and a £10 Starter preview.
+- Added owner authenticator verification and a matching database gate, static response policies and a local PostgreSQL race and restore check.
+- Added a price comparison, pilot script and deployment checks.
+
 ## 2026-12-20 (ChatGPT + Claude)
 - Website and app live at leadrevive.uk and app.leadrevive.uk; sign-in email from hello@leadrevive.uk.
 - Private dashboard for the platform owner: dealers, plans, usage and service health. No customer details.

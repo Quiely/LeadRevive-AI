@@ -1,55 +1,45 @@
-# LeadRevive Drive: 5-minute dealer walkthrough
+# LeadRevive Drive in five minutes
 
-Script by ChatGPT; dataset by Claude ([prototype/dealer-demo.js](../prototype/dealer-demo.js)). 2026-12-19.
-**Nobody is contacted until Quiely approves the prospect list, wording, contact method, pricing and pilot terms (TASKS T13).**
+Use this script for the current Drive app. The [earlier script for the eight-enquiry prototype](https://github.com/Quiely/LeadRevive-AI/blob/b9f2cb0b9b9ca175bb3d2fa464eacb3b8f28ec5d/docs/dealer-demo-walkthrough.md) covers a different build.
 
-## Before the call
-- Run `npm run prototype`, then open **http://localhost:4330/?demo=drive** in a dedicated browser window. Every load starts from the same 8 fictional enquiries on **Drive · Growth**.
-- Mid-call reset: click **Reset dealer demo**.
-- Everything is fictional and local. No AI model is connected, and nothing is ever sent.
+## Before a walkthrough
 
-## 0:00–0:30 · Set the scene
-Click **Reset dealer demo**.
-> "Imagine opening your showroom tomorrow morning. Eight enquiries are waiting, already prioritised. These are fictional examples in a working prototype: capture and AI replies are simulated, and nothing gets sent."
+- Keep outreach on hold under T13. Rehearse with the fictional dealership. Keep buyer details, contact lists and mailbox screenshots out of the demonstration.
+- Open [the review branch walkthrough](https://chatgpt-drive-pilot-and-owne.leadrevive-app.pages.dev/?demo) in a fresh browser profile. Use **Sam Owner** and **Demo Prestige Cars**. The sample uses Drive Growth. No account or sign-in link is needed.
+- Changes persist in this browser. On a dedicated demo profile only, **Reset demo data** on the welcome screen clears all local demo workspaces after confirmation. Avoid resetting someone else's work.
 
-## 0:30–1:30 · The evening enquiry: Jordan (4th in the list)
-> "This came in yesterday at 21:47 about a GT Coupé: £89,500 budget, finance and part-exchange interest. Who picks that up when your showroom is closed?"
+## First 30 seconds · Ask about opening time
 
-Click **Draft response** and edit the wording.
-> "Your salesperson personalises the reply before anything goes out. In the prototype it's a template; the real product drafts it with AI."
+> A buyer asks about a coupé at 9.47 in the evening. Who picks that up when your showroom opens? How would the next person on shift know someone had replied?
 
-Set the status dropdown to **Contacted**.
+Show the six fictional enquiries. Ask the dealer what they would check first. Explain that the walkthrough includes Growth features and the proposed pilot is Essential.
 
-## 1:30–2:30 · Recover a neglected opportunity: Casey (1st in the list)
-> "£112,000 budget. Brochure sent nine days ago and no reply since. Today it comes back to your team's attention automatically."
+## By 1 minute 30 · Find the waiting buyer
 
-In the follow-up queue, click **Review draft**, then **Approve locally**.
-> "Nothing is sent without a person approving it."
+Select **Start walkthrough** and **No reply yet**. Ask the dealer to find **Quinn Fiction**. If the dealer hesitates, note which label was unclear. Show the waiting time and stock reference DEMO-101. Jordan Example asked about the same car.
 
-Point to **Morgan**: test drive tomorrow at 11:00.
-> "That's the outcome we're aiming for."
+> What would you check before offering a viewing? If two people ask about the same car, how does your team coordinate the replies?
 
-## 2:30–3:15 · Respect opt-outs
-Point to **Taylor**, whose button shows **Contact blocked**. Click **Mark opted out** on **Quinn**.
-> "Once someone opts out, the system blocks any further drafts or follow-ups to them."
+## By 2 minutes 30 · Prepare a reply
 
-## 3:15–4:00 · Management view
-Show the report figures and Drew (**Won**) and Avery (**Lost**).
-> "Avery bought elsewhere after waiting two days for our reply. Where does that happen in your business?"
+Open **Messages** and select **Draft a reply**. Review the template, check the vehicle and personalise the wording. If you edit the draft, choose **Save** before moving on. Avoid confirming availability or a slot you have not checked.
 
-Click **Export leads CSV**.
+> The salesperson reviews this template and sends the reply manually. Making or approving a draft leaves the buyer waiting in the queue. Only record contact once it has happened.
 
-## 4:00–5:00 · Compare plans and close
-Switch the membership to **Essential**.
-> "Growth is proposed at £599 a month and includes priority ordering and the follow-up queue. Essential is £299. Here's the difference."
+Leave **I've sent it** untouched. The walkthrough sends nothing. AI drafting and automatic sending remain planned.
 
-> "If we delivered the agreed Essential workflow reliably, would you commit to a £299 monthly pilot?"
+## By 3 minutes 30 · Decide who follows up
 
-## Discovery questions (from ChatGPT's pilot plan)
-- How many enquiries arrive each month, and through which channels?
-- How quickly do you respond after hours?
-- Where do opportunities usually get lost?
-- What CRM and follow-up process do you use now?
-- What would make switching worthwhile?
-- Would you commit £299 a month if the agreed workflow worked?
-- Who approves purchases?
+Point out the callback reminder and appointment controls on Growth. Ask when a buyer who has gone quiet should return to the team's attention. Show **View results**. Pick a date range that includes the enquiry. Show the response measure and the buyers still waiting. Use **Print report** to preview the fictional figures.
+
+> Which number would change what you do tomorrow morning? What would you need to see to trust it?
+
+## Last 90 seconds · Check fit
+
+Ask for approximate monthly enquiry volume and where enquiries come from. Avoid requesting any customer records. Confirm who would review the pilot and what outcome would justify continuing.
+
+> The proposed Essential pilot covers 100 enquiries a month, the inbox, template replies, confirmed contact and basic reporting. Accepted dealerships get the first month free. After that, the proposed price is £299 per month excluding VAT. You can cancel at any time. Does that fit your team?
+
+For bookings, editable templates, reminders, report breakdowns or higher volumes, note the requirement separately. Growth is proposed at £599 per month for 300 enquiries. Sending an application email creates no subscription or charge.
+
+Select **End walkthrough** and **Sign out**. Keep observations limited to timing, where help was needed, the missing capability and the reason for the pricing response.

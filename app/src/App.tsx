@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import type { Backend, CloudBackend, LocalBackend } from "./data/backend.ts";
 import type { Repo } from "./data/repo.ts";
-import type { WorkspaceSummary } from "./data/types.ts";
+import type { AttentionReason, WorkspaceSummary } from "./data/types.ts";
 import { getPlan } from "../../src/shared/plans.ts";
 import { Inbox } from "./components/Inbox.tsx";
 import type { TodayFilter } from "./components/Inbox.tsx";
@@ -13,10 +13,11 @@ import { Templates } from "./components/Templates.tsx";
 import { BusinessData } from "./components/BusinessData.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
-  Brand, ErrorBox, Loading, errorText, useAction, useLoad,
+  Brand, Entrance, ErrorBox, Loading, errorText, useAction, useLoad,
 } from "./components/UI.tsx";
 
 // Loaded only when opened. The code is public; the figures aren't: the database refuses everyone but the owner.
+const OwnerGate = lazy(() => import("./components/OwnerGate.tsx"));
 const OwnerDashboard = lazy(() => import("./components/OwnerDashboard.tsx"));
 
 const SESSION_KEY = "leadrevive.demo.user";
@@ -71,16 +72,15 @@ function SignIn({ backend, onSignIn }: {
   }
 
   return (
-    <main className="signin">
-      <Brand />
+    <Entrance demo>
       <section className="panel stack">
         <div>
-          <p className="eyebrow">Dealer workspace</p>
-          <h1>Welcome back</h1>
-          <p>Choose a demo user to explore their workspace.</p>
+          <p className="eyebrow">Fictional workspace</p>
+          <h1>Explore Drive</h1>
+          <p>Choose Sam for the guided tour or Alex for the sales team’s view.</p>
         </div>
         <div className="notice">
-          Local demo: fictional data, stored only in this browser
+          This demo saves changes in this browser. No emails are sent.
         </div>
         {error && <ErrorBox message={error} />}
         {backend.demoUsers.map(user => (
@@ -98,14 +98,14 @@ function SignIn({ backend, onSignIn }: {
         ))}
         {!backend.demoUsers.length && <p>No demo users are available.</p>}
         <div className="divider row">
-          <small>Use fictional enquiries only.</small>
+          <small><a href="./">Back to sign-in</a></small>
           <button className="ghost" disabled={resetting}
             onClick={() => void reset()}>
             {resetting ? "Resetting…" : "Reset demo data"}
           </button>
         </div>
       </section>
-    </main>
+    </Entrance>
   );
 }
 
@@ -130,8 +130,8 @@ function Meter({ repo, id, revision }: {
       </div>
       <progress aria-label="Enquiries drafted this month"
         value={Math.min(data.used, data.limit)} max={data.limit} />
-      <small className="block">
-        Each enquiry counts once, however many times you redraft.
+      <small className="block allowance-note">
+        Redrafts don’t use your allowance.
       </small>
       {data.remaining === 0
         ? <small className="block">Drafting allowance reached for new enquiries</small>
@@ -161,6 +161,18 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [todayFilter, setTodayFilter] = useState<TodayFilter>("");
+  const [reason, setReason] = useState<AttentionReason | "">("");
+  const [guiding, setGuiding] = useState(false);
+  const demo = repo.mode === "local" && ws.division === "drive";
+
+  function startTour() {
+    setSearch("");
+    setStatus("");
+    setReason("");
+    setTodayFilter("needsAttention");
+    setGuiding(true);
+    requestAnimationFrame(() => document.getElementById("inbox-results")?.focus());
+  }
 
   function refresh(message: string) {
     setRevision(value => value + 1);
@@ -174,7 +186,7 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
   }, [toast, revision]);
 
   function navigate(next: Screen) {
-    if (screen.page === "lead" && !canLeave()) return;
+    if ((screen.page === "lead" || (screen.page === "new" && next.page === "inbox")) && !canLeave()) return;
     setDirty(false);
     setScreen(next);
     // Opening a particular car moves focus to that car's heading instead.
@@ -190,13 +202,50 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
   return (
     <>
       <div className="workspace-strip row">
-        <div>
-          <p className="eyebrow">{ws.division} workspace</p>
-          <strong>{ws.name}</strong>
+        <div className="demo-line" role="note">
+          <span className="dot" aria-hidden="true" />
+          {repo.mode === "local"
+            ? "Local demo · Fictional enquiries only"
+            : "Early access · Use fictional enquiries only"}
         </div>
         <Meter repo={repo} id={ws.id} revision={revision} />
       </div>
       <main id="screen" tabIndex={-1}>
+        {demo && (screen.page === "inbox" || (guiding && ["lead", "report"].includes(screen.page))) && (
+          <section className="drive-guide row" aria-label="Fictional dealer walkthrough">
+            {!guiding ? <>
+              <div>
+                <strong>Morning walkthrough</strong>
+                <p>Find a buyer, draft a reply and check the report.</p>
+              </div>
+              <button onClick={startTour}>Start walkthrough</button>
+            </> : <>
+              <div aria-live="polite">
+                {screen.page === "inbox" && <>
+                  <strong>1 of 3 · Find a buyer who needs a reply</strong>
+                  <p>Open a lead in Needs attention. In a fresh demo, look for Quinn Fiction and the GT Coupé.</p>
+                </>}
+                {screen.page === "lead" && <>
+                  <strong>2 of 3 · Check the vehicle, then review a reply</strong>
+                  <p>Go to <a href="#reply-panel">Messages</a> and choose Draft a reply. The sample stays in your browser. A draft never counts as completed contact.</p>
+                </>}
+                {screen.page === "report" && <>
+                  <strong>3 of 3 · Compare enquiries with actual replies</strong>
+                  <p>Check the report period and first response times. To try a pilot, email us without any customer records.</p>
+                </>}
+              </div>
+              <div className="actions">
+                {screen.page === "inbox" && todayFilter !== "needsAttention" &&
+                  <button onClick={startTour}>Find waiting buyers</button>}
+                {screen.page !== "report" &&
+                  <button onClick={() => navigate({ page: "report" })}>View results</button>}
+                {screen.page === "report" &&
+                  <a href="mailto:hello@leadrevive.uk?subject=Drive%20demo%20pilot%20request">Request pilot details</a>}
+                <button className="ghost" onClick={() => setGuiding(false)}>End walkthrough</button>
+              </div>
+            </>}
+          </section>
+        )}
         {screen.page === "inbox" && (
           <Inbox repo={repo} ws={ws} open={open}
             create={() => navigate({ page: "new" })}
@@ -206,11 +255,12 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
             cars={() => navigate({ page: "cars", key: null })}
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
+            reason={reason} setReason={setReason} refresh={() => setRevision(value => value + 1)}
             todayFilter={todayFilter} setTodayFilter={setTodayFilter}
             revision={revision} />
         )}
         {screen.page === "new" && (
-          <NewLead repo={repo} ws={ws} back={back}
+          <NewLead repo={repo} ws={ws} back={back} setDirty={setDirty}
             created={id => {
               refresh("Enquiry created");
               open(id);
@@ -261,7 +311,8 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   const [dirty, setDirty] = useState(false);
   const logout = useAction();
   const loadOwner = useCallback(() => repo.isPlatformOwner(), [repo]);
-  const platformOwner = useLoad(loadOwner).data === true;
+  const owner = useLoad(loadOwner);
+  const platformOwner = owner.data === true;
   const [ownerView, setOwnerView] = useState(false);
 
   const loadEmail = useCallback(
@@ -314,7 +365,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   }, [cloud, ws?.id]);
 
   // The platform owner may have no business of their own: don't make them create one to see their figures.
-  if (cloud && data && !error && !ws && !platformOwner) {
+  if (cloud && data && !error && !ws && !owner.loading && !owner.error && !platformOwner) {
     return (
       <BusinessSetup
         repo={repo}
@@ -371,36 +422,25 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
                 setOwnerView(true);
               }}>Your business</button>
             )}
-            <button className="ghost" disabled={logout.busy}
-              onClick={handleSignOut}>
+            <button disabled={logout.busy}
+              className="ghost sign-out" onClick={handleSignOut}>
               {logout.busy ? "Signing out…" : "Sign out"}
             </button>
           </div>
         </div>
       </header>
       <div className="wrap">
-        {cloud ? (
-          <div className="demo-line auth-pilot" role="note">
-            <span className="dot" aria-hidden="true" />
-            <span>
-              Early access: please use test enquiries only for now.
-              Real customer data comes later.
-            </span>
-          </div>
-        ) : (
-          <div className="demo-line">
-            <span className="dot" aria-hidden="true" />
-            Local demo: fictional data, stored only in this browser
-          </div>
-        )}
         {cloud && email.error && (
           <ErrorBox message={email.error} retry={email.retry} />
         )}
         {logout.error && <ErrorBox message={logout.error} />}
-        {ownerView && platformOwner ? (
+        {cloud && !ws && owner.error && <ErrorBox message={owner.error} retry={owner.retry} />}
+        {ownerView && platformOwner && cloud ? (
           <main id="screen" tabIndex={-1}>
             <Suspense fallback={<Loading label="Opening your figures…" />}>
-              <OwnerDashboard repo={repo} back={() => setOwnerView(false)} />
+              <OwnerGate access={cloud.ownerAccess} close={() => setOwnerView(false)}>
+                <OwnerDashboard repo={repo} back={() => setOwnerView(false)} />
+              </OwnerGate>
             </Suspense>
           </main>
         ) : error ? <ErrorBox message={error} retry={retry} />

@@ -1,0 +1,40 @@
+name: LeadRevive release checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type check, build, test and rehearse a database restore
+        run: |
+          export LR_POSTGRES_BIN="$(pg_config --bindir)"
+          test -x "$LR_POSTGRES_BIN/initdb"
+          npm run check:release
+      - name: Exercise the production bundle locally with fictional data
+        run: |
+          export LR_CHROMIUM="$(command -v google-chrome)"
+          npm run check:browser

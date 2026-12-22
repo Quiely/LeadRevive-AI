@@ -73,12 +73,29 @@ export function Brand() {
       <svg width="33" height="33" viewBox="0 0 36 36" fill="none"
         aria-hidden="true">
         <rect width="36" height="36" rx="11" fill="currentColor" />
-        <path d="M8 22h6l4-12 4 16 3-9h4"
+        <path d="M7 21h6l4-12 5 18 3-10h4"
           stroke="#142009" strokeWidth="3" strokeLinecap="round"
           strokeLinejoin="round" />
       </svg>
       <span>LeadRevive <b>AI</b></span>
     </div>
+  );
+}
+
+export function Entrance({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
+  return (
+    <main className="entrance">
+      <div className="showroom">
+        <Brand />
+        <div className="showroom-copy">
+          <p className="eyebrow">LeadRevive Drive</p>
+          <p>{demo ? "A morning on the showroom floor." : "From enquiry to test drive."}</p>
+        </div>
+      </div>
+      <div className={demo ? "entrance-content demo-access" : "entrance-content auth-page"}>
+        {children}
+      </div>
+    </main>
   );
 }
 
@@ -122,14 +139,7 @@ export function formatDate(value: string, time = false): string {
   });
 }
 
-export function today(): string {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
+export { ukDate as today } from "../data/ukDate.ts";
 
 export function Back({ onClick }: { onClick: () => void }) {
   return <button className="back" type="button" onClick={onClick}>

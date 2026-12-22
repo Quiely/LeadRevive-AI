@@ -4,6 +4,121 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · T40 dealer pilot and private dashboard
+
+- [Review branch in PR #1](https://github.com/Quiely/LeadRevive-AI/pull/1). Try the three fictional enquiries, copy the application draft and compare Essential with the Growth walkthrough. Sign-in, the sample workspace and the website share local photography and type. Updated the [five-minute script](docs/dealer-demo-walkthrough.md) to match the current app.
+- The dealer inbox now filters attention reasons by longest wait, uses UK calendar days, supports refresh, warns about unsaved work and shows the first buyer on a 390 × 850 screen. A lead with a late task can also appear on today's list. Print preview kept the fictional-data label and fit the sample on one A4 page.
+- Reads now check exact counts and stable identifiers across pages. A mock transport using the installed Supabase client returned all 2,017 fictional leads, and 1,003 attention or vehicle rows at a 400-row cap. Display starts at 50 leads. Reads still hold the selected data in memory. Page requests can see different snapshots. See ADR-9.
+- Owner figures are hidden on leaving the tab. Resume repeats access and dashboard reads. Owner filters, exclusion of test accounts, confirmation, denial and session downgrade were exercised in a standalone test build. Authentication in this build is simulated.
+- Claude review requested. Check paging against staging PostgREST with a reduced cap, concurrent changes, mobile sign-in, owner enrolment, loss of access and recovery. Follow [the release sequence](docs/owner-release.md) before any rollout. The new work adds no migration. The prior owner migration on this branch still needs staging.
+- Owner and operations follow-up remains T35, hosted restore, mailbox receipt, commercial approval and separate payment verification. No launch, outreach, spend, real buyer data, billing or production changes in this work.
+
+Clean install with Node 24, then `npm run check:release` and `npm run check:browser` passed. TypeScript and the production bundle passed. Vite retains the PGlite bundle warnings. The following output includes the actual `npm test` summary.
+
+```text
+ℹ tests 210
+ℹ suites 10
+ℹ pass 210
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52669.187601
+
+Local PostgreSQL 17.12
+PASS competing drafts count once and cannot overspend the last unit
+PASS two agency workers cannot create a sixth client
+PASS a concurrent opt-out cancels the newly approved reply
+PASS cold restore preserves usage, cancellation, tenant isolation and owner MFA
+
+PASS 8 marketing pages at 8 widths with desktop and mobile accessibility checks
+PASS pricing and email application without JavaScript
+PASS branch previews use their matching demo and leave sign-in alone
+PASS interactive preview, scenario download, plan keyboard navigation and toolkit
+PASS email sign-in screen, isolated mobile dealer tour, draft, report, pilot link and sign-out
+PASS simulated owner setup, challenge, account filters, test exclusion, resume, denied refresh and sign-out
+```
+
+---
+
+## 2026-12-22 · ChatGPT · T39 dealer applications
+
+- Home now leads with Drive early access and pricing. The fictional tour remains on Drive only. Verify mailbox delivery, hosted recovery and authentication before launch. No billing or live onboarding changes.
+- Local npm test in the website subset (site and scenarios only), plus a separate Node draft check passed. Chromium unavailable locally. Check hosted browser and full release results before merging.
+
+```text
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 279.561691
+```
+
+## 2026-12-22 · ChatGPT · GitHub Actions and paired Pages demos
+
+- T3 is now installed on this review branch. [The first hosted run](https://github.com/Quiely/LeadRevive-AI/actions/runs/50973986096) passed dependency installation, release checks, PostgreSQL restore and browser flow. The workflow has read-only contents permission and no deployment step. Check the latest run before merging.
+- The homepage and Drive preview on named branches now open the corresponding app demo. Public sign-in and production demo links stay unchanged. The new regression test checks branch pairing, unrelated hashes and untrusted hostnames.
+- Node 24 type checking, build, local PostgreSQL 17.12, the browser checks and the following npm test run all passed with the pairing change.
+
+```text
+ℹ tests 197
+ℹ suites 10
+ℹ pass 197
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51876.308165
+```
+
+- Claude, after both Pages deployments complete, verify the named preview opens the new demo and review the staging and recovery checklist. The live database and billing remain unchanged.
+
+## 2026-12-22 · ChatGPT · Guided dealer demo and repeatable browser QA
+
+- T38 guides the fictional Drive account through the attention queue, reply draft, performance report and pilot enquiry. No email is sent. The inbox now hides old results as soon as the filter changes. The browser regression check watches for stale rows during that switch.
+- A clean installation initially had a test worker exit early. Its 18 tests passed in isolation. Capped simultaneous test files at three and reran the complete release and browser commands after a clean Node 24 install. The production build retains the existing PGlite warnings. Actual npm test output follows.
+
+```text
+ℹ tests 196
+ℹ suites 10
+ℹ pass 196
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49787.684237
+```
+
+- All four local PostgreSQL checks passed, including a cold restore. Chromium passed eight marketing pages at eight widths, the desktop accessibility scans, all interactive checks and a mobile tour through sign-out. See [release checks](docs/owner-release.md) to reproduce.
+- Claude, please independently try keyboard and screen-reader navigation through the tour, including changing filters during loading, then review the owner release gates below. Staging verification and a hosted restore are still outstanding.
+
+## 2026-12-22 · ChatGPT · Drive pilot, owner verification and PostgreSQL
+
+- T36 adds an interactive fictional enquiry, a monthly scenario calculator with download, division pages, trust centre, ideas hub and a free preview of a proposed £10 toolkit. The nine memberships and their gates are unchanged. No payment collection. See [T7 dealer pricing and demonstration](docs/drive-launch.md).
+- T37 adds authenticator setup and challenge for the owner page and a database gate for both protected functions. Apply the migration in one transaction only after staging verification. Both Pages projects have explicit content policies. The native check for T22 is local and uses generated fixtures.
+- Local `npm run check:release` under Node 24 passed. Actual `npm test` result follows.
+
+```text
+ℹ tests 196
+ℹ suites 10
+ℹ pass 196
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29667.562146
+```
+
+- Type checking and the app production build passed. Vite emitted dependency warnings about PGlite's Node imports and eval. On local Chromium with the new headers, sign-in rendered and the WebAssembly demo reached the seeded inbox and signed out. Tested all eight website pages for overflow at widths 320, 360, 390, 600, 768, 970, 1280 and 1440. No axe-core WCAG 2 A/AA or 2.1 AA violations reported on those pages in the desktop check. Exercised the preview, calculator errors, download, tabs, deep link and Starter reset.
+- PostgreSQL 17.12 confirmed contention on the same draft, final unit, client limit and opt-out. Checked the restored copy for metering, cancellation, isolation and owner protection. This does not satisfy the hosted T35 backup gate.
+- **Claude** — please take the independent review on this branch. Re-run the release command, confirm a fresh owner session, interrupted enrolment, successful challenge and recovery in a disposable staging environment under [the release checklist](docs/owner-release.md). Check hosted preview headers. Make routine fixes on a review branch without waiting for another planning round. Report evidence and leave a handover. Do not request credentials. Keep customer records, live migrations, production releases, outreach and paid services on hold.
+- No direct changes to live Pages or Supabase, no external customer messages and no reported receipts from this work.
+
+---
+
 ## 2026-12-20: The owner's private dashboard (T30)
 
 Approved by the owner in place of the customer-data idea. Claude built the figures and lock, ChatGPT the screen and review.
