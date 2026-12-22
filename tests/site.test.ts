@@ -176,3 +176,11 @@ test("Drive calculator options match proposed plan fees plus the free first mont
   assert.match(index, /Starter · £10\/month/);
   assert.match(read("starter.html"), /free preview/i);
 });
+
+test("the homepage puts applications first and has a direct email fallback", () => {
+  assert.doesNotMatch(index, /\?demo/);
+  assert.match(index, /class="button" href="#pilot">Apply for access/);
+  assert.match(index, /id="apply" href="mailto:hello@leadrevive\.uk\?subject=Drive%20pilot%20application/);
+  assert.match(index, /href="mailto:hello@leadrevive\.uk">hello@leadrevive\.uk/);
+  assert.match(index, /pilot uses fictional enquiries only/);
+});

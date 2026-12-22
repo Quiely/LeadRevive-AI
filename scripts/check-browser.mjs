@@ -76,11 +76,19 @@ try {
   for (const path of ["/", "/drive.html"]) {
     await page.goto(alias + path);
     const demos = page.locator('a[href="https://review-1.leadrevive-app.pages.dev/?demo"]');
-    assert.equal(await demos.count(), path === "/" ? 2 : 1);
+    assert.equal(await demos.count(), path === "/" ? 0 : 1);
     assert.equal(await page.locator('a[href="https://app.leadrevive.uk/"]').count(), 1);
   }
   console.log("PASS branch previews use their matching demo and leave sign-in alone");
   await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto(site);
+  await page.locator(".hero a[href='#pilot']").click();
+  await page.selectOption("#volume", "101–300");
+  await page.selectOption("#priority", "Callback reminders");
+  const email = new URL(await page.locator("#apply").getAttribute("href"));
+  assert.equal(email.protocol, "mailto:");
+  assert.equal(email.pathname, "hello@leadrevive.uk");
+  assert.match(email.searchParams.get("body"), /101–300\r\nPriority: Callback reminders/);
   await page.goto(site);
   for (const label of ["Template", "Reminder", "New enquiry"]) {
     await page.locator("#sample-next").click();

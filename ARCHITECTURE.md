@@ -58,3 +58,7 @@ Partners (agencies) get `client_workspaces` under their own workspace, with acce
 | ADR-6 | 2026-12-19 | Full white-label is Partners Pro only; Partners Growth gets branding; agencies get client limits 5/15/40 | ChatGPT | Done in `plans.ts`; limits are proposed |
 | ADR-7 | 2026-12-22 | Owner discovery uses the private allowlist. Protected reads and writes require both the allowlist and a server-asserted AAL2 token, enforced by the database | ChatGPT | Review in staging |
 | ADR-8 | 2026-12-22 | Keep the website static and run the calculator locally. Starter tests demand without granting a paid entitlement | ChatGPT | Review |
+
+## Drive applications (2026-12-22)
+
+The public homepage offers two fixed choices to compose an editable email. No application database, trackers or automated sending. Direct email works without JavaScript. Only the separate Drive example links to the fictional workspace from this journey.

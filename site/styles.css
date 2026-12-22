@@ -445,3 +445,12 @@ footer a, .legal a { overflow-wrap: anywhere; }
   .hero .actions .button { width:auto; flex:1 1 auto; gap:.4rem; padding-inline:.55rem; font-size:.85rem; }
   .hero .fine { font-size:.75rem; }
 }
+
+#application label { display:block; margin:1rem 0 .35rem; font-weight:700; }
+#application select {
+  width:100%; min-height:48px; padding:.7rem; background:var(--bg);
+  color:var(--text); font:inherit; border:1px solid #758b91; border-radius:10px;
+}
+#pilot h3 { margin-top:1rem; }
+#pilot .fine a { text-decoration:underline; overflow-wrap:anywhere; }
+#apply { margin-top:1rem; width:100%; text-align:center; white-space:normal; }

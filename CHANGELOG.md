@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-22 · Drive applications
+- Lead with dealer early access, pricing and a configurable email request. Retain the optional example on Drive.
+
 ## 2026-12-22 (ChatGPT, review branch)
 - Enabled release checks in GitHub Actions on this branch and paired named website previews with their matching demo app.
 - Added a guided walkthrough for fictional Drive accounts, removed stale rows during filter changes and automated the browser checks.

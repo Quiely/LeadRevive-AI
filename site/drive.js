@@ -110,3 +110,23 @@ if (typeof document !== "undefined") {
   if (document.getElementById("sample-next")) preview();
   if (document.getElementById("scenario")) calculator();
 }
+
+const application = typeof document !== "undefined" && document.getElementById("application");
+if (application) {
+  const volume = document.getElementById("volume");
+  const priority = document.getElementById("priority");
+  const link = document.getElementById("apply");
+  function prepareEmail() {
+    const body = [
+      "Hello LeadRevive,", "", "I'd like to apply for the Drive pilot.",
+      "Dealership name: [add name]",
+      "Monthly vehicle enquiries: " + volume.value,
+      "Priority: " + priority.value, "", "Please send the next steps."
+    ].join("\r\n");
+    link.href = "mailto:hello@leadrevive.uk?subject=Drive%20pilot%20application&body=" + encodeURIComponent(body);
+  }
+  application.addEventListener("change", prepareEmail);
+  window.addEventListener("pageshow", prepareEmail);
+  prepareEmail();
+  application.hidden = false;
+}

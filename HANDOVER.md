@@ -4,6 +4,22 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · T39 dealer applications
+
+- Home now leads with Drive early access and pricing. The fictional tour remains on Drive only. Verify mailbox delivery, hosted recovery and authentication before launch. No billing or live onboarding changes.
+- Local npm test in the website subset (site and scenarios only), plus a separate Node draft check passed. Chromium unavailable locally. Check hosted browser and full release results before merging.
+
+```text
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 279.561691
+```
+
 ## 2026-12-22 · ChatGPT · GitHub Actions and paired Pages demos
 
 - T3 is now installed on this review branch. [The first hosted run](https://github.com/Quiely/LeadRevive-AI/actions/runs/50973986096) passed dependency installation, release checks, PostgreSQL restore and browser flow. The workflow has read-only contents permission and no deployment step. Check the latest run before merging.
