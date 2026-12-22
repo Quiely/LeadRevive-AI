@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scenario } from "../site/drive.js";
+import { dealerDemo, scenario } from "../site/drive.js";
 
 test("monthly scenario uses pence, rounds only the final gross and includes negative outcomes", () => {
   assert.deepEqual(scenario(20, 50, 10, 150000, 299),
@@ -16,5 +16,15 @@ test("zero margin, free pilot, invalid assumptions and unknown prices", () => {
   for (const bad of [-1, NaN, Infinity, 1.5, 10001]) assert.equal(scenario(bad, 50, 10, 0, 0), null);
   for (const args of [[10,101,10,10,0], [10,20,-1,10,0], [10,50,10,10,10], [10,10,10,-1,0]]) {
     assert.equal(scenario(...args), null);
+  }
+});
+
+test("only a named Pages branch links to its matching hosted fictional demo", () => {
+  assert.equal(dealerDemo("review-1.leadrevive-site.pages.dev"),
+    "https://review-1.leadrevive-app.pages.dev/?demo");
+  for (const host of ["leadrevive.uk", "www.leadrevive.uk", "127.0.0.1",
+        "e54a4fa7.leadrevive-site.pages.dev", "leadrevive-site.pages.dev",
+        "a.b.leadrevive-site.pages.dev", "test.leadrevive-site.pages.dev.example.org"]) {
+    assert.equal(dealerDemo(host), "https://app.leadrevive.uk/?demo");
   }
 });

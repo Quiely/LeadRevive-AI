@@ -66,6 +66,20 @@ try {
     assert.deepEqual(failures, [], path);
   }
   console.log("PASS", pages.length, "marketing pages at 8 widths and desktop accessibility checks");
+  // Serve this sample alias entirely from the local release folder.
+  const alias = "https://review-1.leadrevive-site.pages.dev";
+  await page.route(alias + "/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const response = await page.request.get(site + path, { maxRedirects: 0 });
+    await route.fulfill({ response });
+  });
+  for (const path of ["/", "/drive.html"]) {
+    await page.goto(alias + path);
+    const demos = page.locator('a[href="https://review-1.leadrevive-app.pages.dev/?demo"]');
+    assert.equal(await demos.count(), path === "/" ? 2 : 1);
+    assert.equal(await page.locator('a[href="https://app.leadrevive.uk/"]').count(), 1);
+  }
+  console.log("PASS branch previews use their matching demo and leave sign-in alone");
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto(site);
   for (const label of ["Template", "Reminder", "New enquiry"]) {

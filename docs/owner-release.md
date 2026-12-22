@@ -44,3 +44,9 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run check:release
 npm run check:browser
 ```
+
+## Automated release checks
+
+[The release workflow](../.github/workflows/leadrevive-release.yml) runs these commands on pull requests and on pushes to main once merged. It uses the hosted runner's PostgreSQL and Chrome, Node 24 and pinned setup actions. It requests read access to the repository contents, disables saved checkout credentials and needs no hosted database configuration. A green run covers the disposable test environment only. It neither deploys the migration nor proves a hosted restore.
+
+Review the two Pages deployments under the same branch alias once both builds succeed. On the homepage and Drive page, the demo links then use the corresponding app branch. The sign-in link always goes to the normal application. Immutable previews have unrelated hashes and keep the public demo destination. Open the matching app deployment separately for an immutable check.

@@ -95,7 +95,18 @@ function calculator() {
   section.hidden = false;
 }
 
+// Both Pages projects publish the same branch alias. Deployment hashes are
+// independent, so link only named previews to their matching fictional demo.
+export function dealerDemo(hostname) {
+  const branch = /^([a-z0-9][a-z0-9-]{0,61}[a-z0-9])\.leadrevive-site\.pages\.dev$/.exec(hostname)?.[1];
+  if (!branch || /^[a-f0-9]{8,}$/i.test(branch)) return "https://app.leadrevive.uk/?demo";
+  return "https://" + branch + ".leadrevive-app.pages.dev/?demo";
+}
+
 if (typeof document !== "undefined") {
-  preview();
-  calculator();
+  for (const link of document.querySelectorAll('a[href="https://app.leadrevive.uk/?demo"]')) {
+    link.href = dealerDemo(window.location.hostname);
+  }
+  if (document.getElementById("sample-next")) preview();
+  if (document.getElementById("scenario")) calculator();
 }

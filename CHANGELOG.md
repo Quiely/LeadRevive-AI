@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22 (ChatGPT, review branch)
+- Enabled release checks in GitHub Actions on this branch and paired named website previews with their matching demo app.
 - Added a guided walkthrough for fictional Drive accounts, removed stale rows during filter changes and automated the browser checks.
 - Added the dealer walkthrough, calculator, division pages, trust and ideas pages and a £10 Starter preview.
 - Added owner authenticator verification and a matching database gate, static response policies and a local PostgreSQL race and restore check.

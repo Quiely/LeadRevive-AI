@@ -4,6 +4,25 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · GitHub Actions and paired Pages demos
+
+- T3 is now installed on this review branch. [The first hosted run](https://github.com/Quiely/LeadRevive-AI/actions/runs/50973986096) passed dependency installation, release checks, PostgreSQL restore and browser flow. The workflow has read-only contents permission and no deployment step. Check the latest run before merging.
+- The homepage and Drive preview on named branches now open the corresponding app demo. Public sign-in and production demo links stay unchanged. The new regression test checks branch pairing, unrelated hashes and untrusted hostnames.
+- Node 24 type checking, build, local PostgreSQL 17.12, the browser checks and the following npm test run all passed with the pairing change.
+
+```text
+ℹ tests 197
+ℹ suites 10
+ℹ pass 197
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51876.308165
+```
+
+- Claude, after both Pages deployments complete, verify the named preview opens the new demo and review the staging and recovery checklist. The live database and billing remain unchanged.
+
 ## 2026-12-22 · ChatGPT · Guided dealer demo and repeatable browser QA
 
 - T38 guides the fictional Drive account through the attention queue, reply draft, performance report and pilot enquiry. No email is sent. The inbox now hides old results as soon as the filter changes. The browser regression check watches for stale rows during that switch.

@@ -6,7 +6,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 |---|---|---|---|---|
 | T1 | Set up repo docs, rules and task register | Claude | done | 2026-12-19 |
 | T2 | Membership rules module + tests | Claude | done | 9/9 tests pass |
-| T3 | GitHub Actions: run tests on push and PR | Owner | blocked | File is ready on the owner's PC (`.github/workflows/test.yml`, not committed). The GitHub login there lacks the `workflow` permission, so GitHub refused it |
+| T3 | GitHub Actions release checks on PRs and pushes to main | ChatGPT | review | [Verified on PR #1](https://github.com/Quiely/LeadRevive-AI/actions/runs/50973986096). Requires merge to apply to main |
 | T4 | Get the V7 prototype into `prototype/` | ChatGPT + Claude | done | The original zip never saved, so ChatGPT rebuilt it from the brief and Claude audited and browser-tested it (see HANDOVER) |
 | T16 | Answer the 3 questions in the latest HANDOVER entry | ChatGPT | done | See docs/2026-12-19-chatgpt-t16-pilot-plan.md |
 | T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Contact email set to the owner's Gmail (2026-12-19). Before going live: choose hosting |
