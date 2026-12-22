@@ -4,6 +4,43 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-22 · ChatGPT · T40 dealer pilot and private dashboard
+
+- [Review branch in PR #1](https://github.com/Quiely/LeadRevive-AI/pull/1). Try the three fictional enquiries, copy the application draft and compare Essential with the Growth walkthrough. Sign-in, the sample workspace and the website share local photography and type. Updated the [five-minute script](docs/dealer-demo-walkthrough.md) to match the current app.
+- The dealer inbox now filters attention reasons by longest wait, uses UK calendar days, supports refresh, warns about unsaved work and shows the first buyer on a 390 × 850 screen. A lead with a late task can also appear on today's list. Print preview kept the fictional-data label and fit the sample on one A4 page.
+- Reads now check exact counts and stable identifiers across pages. A mock transport using the installed Supabase client returned all 2,017 fictional leads, and 1,003 attention or vehicle rows at a 400-row cap. Display starts at 50 leads. Reads still hold the selected data in memory. Page requests can see different snapshots. See ADR-9.
+- Owner figures are hidden on leaving the tab. Resume repeats access and dashboard reads. Owner filters, exclusion of test accounts, confirmation, denial and session downgrade were exercised in a standalone test build. Authentication in this build is simulated.
+- Claude review requested. Check paging against staging PostgREST with a reduced cap, concurrent changes, mobile sign-in, owner enrolment, loss of access and recovery. Follow [the release sequence](docs/owner-release.md) before any rollout. The new work adds no migration. The prior owner migration on this branch still needs staging.
+- Owner and operations follow-up remains T35, hosted restore, mailbox receipt, commercial approval and separate payment verification. No launch, outreach, spend, real buyer data, billing or production changes in this work.
+
+Clean install with Node 24, then `npm run check:release` and `npm run check:browser` passed. TypeScript and the production bundle passed. Vite retains the PGlite bundle warnings. The following output includes the actual `npm test` summary.
+
+```text
+ℹ tests 210
+ℹ suites 10
+ℹ pass 210
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52669.187601
+
+Local PostgreSQL 17.12
+PASS competing drafts count once and cannot overspend the last unit
+PASS two agency workers cannot create a sixth client
+PASS a concurrent opt-out cancels the newly approved reply
+PASS cold restore preserves usage, cancellation, tenant isolation and owner MFA
+
+PASS 8 marketing pages at 8 widths with desktop and mobile accessibility checks
+PASS pricing and email application without JavaScript
+PASS branch previews use their matching demo and leave sign-in alone
+PASS interactive preview, scenario download, plan keyboard navigation and toolkit
+PASS email sign-in screen, isolated mobile dealer tour, draft, report, pilot link and sign-out
+PASS simulated owner setup, challenge, account filters, test exclusion, resume, denied refresh and sign-out
+```
+
+---
+
 ## 2026-12-22 · ChatGPT · T39 dealer applications
 
 - Home now leads with Drive early access and pricing. The fictional tour remains on Drive only. Verify mailbox delivery, hosted recovery and authentication before launch. No billing or live onboarding changes.

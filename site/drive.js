@@ -48,6 +48,7 @@ function calculator() {
       Math.round(margin.valueAsNumber * 100), Number(fee.value));
     const invalid = !value || !margin.validity.valid || !missed.validity.valid;
     save.disabled = invalid;
+    get("net").classList.toggle("negative", !invalid && value.net < 0);
     if (invalid) {
       for (const key of ["net", "buyers", "deals", "gross", "break-even"]) show(key, "—");
       show("calculation", "Use 0–10,000 whole enquiries and £0–1,000,000 profit per sale, to the nearest penny.");
@@ -61,6 +62,13 @@ function calculator() {
     show("calculation", missed.value + " × " + reach.value + "% × " + close.value + "% × "
       + money(Math.round(margin.valueAsNumber * 100)) + " − " + money(Number(fee.value) * 100));
   };
+  for (const link of document.querySelectorAll("[data-plan-fee]")) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+      fee.value = link.dataset.planFee;
+      update();
+    });
+  }
   section.addEventListener("input", update);
   section.addEventListener("change", update);
   get("reset-estimate").addEventListener("click", () => {
@@ -107,6 +115,20 @@ if (typeof document !== "undefined") {
   for (const link of document.querySelectorAll('a[href="https://app.leadrevive.uk/?demo"]')) {
     link.href = dealerDemo(window.location.hostname);
   }
+  const desk = document.getElementById("desk-options");
+  if (desk) {
+    const buttons = Array.from(desk.querySelectorAll("button"));
+    const views = document.querySelectorAll("#desk-detail article");
+    if (buttons.length && buttons.length === views.length) {
+      buttons.forEach((button, index) => button.addEventListener("click", () => {
+        buttons.forEach((item, i) => {
+          item.setAttribute("aria-pressed", String(i === index));
+          views[i].hidden = i !== index;
+        });
+      }));
+      desk.hidden = false;
+    }
+  }
   if (document.getElementById("sample-next")) preview();
   if (document.getElementById("scenario")) calculator();
 }
@@ -116,6 +138,10 @@ if (application) {
   const volume = document.getElementById("volume");
   const priority = document.getElementById("priority");
   const link = document.getElementById("apply");
+  const draft = document.getElementById("draft-body");
+  const copy = document.getElementById("copy-draft");
+  const status = document.getElementById("copy-status");
+  const fit = document.getElementById("pilot-fit");
   function prepareEmail() {
     const body = [
       "Hello LeadRevive,", "", "I'd like to apply for the Drive pilot.",
@@ -123,8 +149,35 @@ if (application) {
       "Monthly vehicle enquiries: " + volume.value,
       "Priority: " + priority.value, "", "Please send the next steps."
     ].join("\r\n");
+    const notes = [];
+    if (volume.value !== "Up to 100" && volume.value !== "Unsure") {
+      notes.push("Your estimate exceeds the Essential allowance of 100 enquiries a month. We’ll discuss volume before you decide.");
+    }
+    if (["Callback reminders", "Test drive bookings"].includes(priority.value)) {
+      notes.push("Scheduling is available to explore in the Growth walkthrough. The Essential pilot excludes it.");
+    }
+    fit.textContent = notes.join(" ");
+    draft.value = body;
+    status.textContent = "";
     link.href = "mailto:hello@leadrevive.uk?subject=Drive%20pilot%20application&body=" + encodeURIComponent(body);
   }
+  copy.addEventListener("click", async () => {
+    const text = draft.value;
+    copy.disabled = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = text === draft.value
+        ? "Copied. Paste into your email and add your dealership name."
+        : "Your selections changed. Copy the updated draft again.";
+    } catch {
+      draft.focus();
+      draft.select();
+      status.textContent = "The text is selected. Use Copy on your device.";
+    } finally {
+      copy.disabled = false;
+    }
+  });
+  document.getElementById("draft-preview").hidden = false;
   application.addEventListener("change", prepareEmail);
   window.addEventListener("pageshow", prepareEmail);
   prepareEmail();

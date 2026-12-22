@@ -43,3 +43,4 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T37 | Owner two-factor gate and recovery rehearsal | ChatGPT | review | [Staging checklist](docs/owner-release.md). Production rollout and hosted restore pending |
 | T38 | Guided Drive demo and repeatable mobile browser checks | ChatGPT | review | Local dealer walkthrough, no automatic submissions. Stale result regression covered by npm run check:browser |
 | T39 | Public Drive homepage and dealer application | ChatGPT | review | Application by email, no live onboarding |
+| T40 | Drive website, application and pricing clarity, dealer queue and private dashboard | ChatGPT | review | PR #1 covers the phone layout, application fallback, complete inbox paging and private session checks. Hosted checks remain in T35 and T37 |

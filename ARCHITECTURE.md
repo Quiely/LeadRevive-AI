@@ -58,7 +58,13 @@ Partners (agencies) get `client_workspaces` under their own workspace, with acce
 | ADR-6 | 2026-12-19 | Full white-label is Partners Pro only; Partners Growth gets branding; agencies get client limits 5/15/40 | ChatGPT | Done in `plans.ts`; limits are proposed |
 | ADR-7 | 2026-12-22 | Owner discovery uses the private allowlist. Protected reads and writes require both the allowlist and a server-asserted AAL2 token, enforced by the database | ChatGPT | Review in staging |
 | ADR-8 | 2026-12-22 | Keep the website static and run the calculator locally. Starter tests demand without granting a paid entitlement | ChatGPT | Review |
+| ADR-9 | 2026-12-22 | Use the UK business date for daily totals, waits and filtered work. Read each ordered, filtered list to the server's exact count with a unique key per row. Display 50 leads at a time. | ChatGPT | Review |
+| ADR-10 | 2026-12-22 | Remove private figures from the page when it goes into the background. On explicit resume, check assurance and fetch current aggregates again. Database authorisation remains mandatory on every protected operation. | ChatGPT | Review |
+
+## Inbox consistency
+
+A server may cap a response below the requested range. Advance by the number actually returned. Missing counts, duplicate keys, unexpected empty pages and changing totals produce a retry. Separate reads do not provide a single snapshot. Changes preserving the count can still move rows. For larger deployments, measure latency, memory and read consistency with realistic volumes before moving the join and filtering into a paged database query.
 
 ## Drive applications (2026-12-22)
 
-The public homepage offers two fixed choices to compose an editable email. No application database, trackers or automated sending. Direct email works without JavaScript. Only the separate Drive example links to the fictional workspace from this journey.
+The public homepage offers two fixed choices to compose an editable email. The same draft can be copied to webmail. If the clipboard is unavailable the text is selected for manual copying. The site stores no application and sends no message. Direct email works without JavaScript. Only the separate Drive example links to the fictional workspace from this journey.

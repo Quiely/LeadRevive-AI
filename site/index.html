@@ -19,12 +19,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="LeadRevive AI: Every enquiry deserves a reply.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" href="drive.webp" as="image">
   <script src="site.js" defer></script>
   <script src="drive.js" type="module"></script>
 </head>
-<body>
+<body class="drive-home">
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="topbar">
@@ -46,25 +47,25 @@
   <main id="main" tabindex="-1">
     <section class="wrap hero" aria-labelledby="hero-title">
       <div class="pitch">
-        <p class="eyebrow signal">LeadRevive Drive &nbsp; / &nbsp; UK prestige dealers</p>
+        <p class="eyebrow signal">Drive &nbsp; / &nbsp; UK prestige dealerships</p>
         <h1 id="hero-title">From enquiry<br>to <span>test drive.</span></h1>
-        <p class="intro">Spot the buyers still waiting for a reply. Prepare a personal response and line up the next call before the showroom opens.</p>
+        <p class="intro">See which buyers are waiting, what they asked about and who to call first. Start your day with one clear inbox.</p>
         <div class="actions">
           <a class="button" href="#pilot">Apply for access <span aria-hidden="true">→</span></a>
           <a class="button ghost" href="#pricing">View pricing</a>
         </div>
-        <p class="fine">Accepted dealers get their first month free. Then £299/month excluding VAT. Cancel any time.</p>
+        <p class="fine">Accepted dealers get one free month of Essential.<br>Then £299/month excluding VAT. Cancel any time.</p>
       </div>
       <figure class="showroom" aria-label="Fictional dealer example">
         <img src="drive.webp" width="1536" height="1024" alt="A graphite grand tourer in a showroom" fetchpriority="high">
         <figcaption>
-          <div class="row stock"><span>GT COUPÉ &nbsp; / &nbsp; STOCK 101</span><span>Fictional example</span></div>
+          <div class="stock">GT Coupé &nbsp; / &nbsp; DEMO-101 &nbsp; · &nbsp; Fictional example</div>
           <div class="ticket">
             <div class="row">
-              <span id="sample-label">New enquiry · 21:47</span>
+              <span id="sample-label" aria-live="polite">New enquiry · 21:47</span>
               <div class="segments" aria-hidden="true"><i class="current"></i><i></i><i></i></div>
             </div>
-            <p id="sample-copy" aria-live="polite">“Is the coupé still available? Could I take it for a test drive on Saturday?”</p>
+            <p id="sample-copy" aria-live="polite">“Is the coupé still available for a test drive on Saturday?”</p>
             <button id="sample-next" type="button" hidden>Preview reply <span aria-hidden="true">→</span></button>
           </div>
         </figcaption>
@@ -72,32 +73,66 @@
     </section>
 
     <section class="wrap section" id="how" aria-labelledby="how-title">
-      <p class="eyebrow">The morning routine</p>
-      <h2 id="how-title">Know who’s waiting.</h2>
-      <ol class="grid steps">
-        <li>
-          <span class="number" aria-hidden="true">01 / Inbox</span>
-          <h3>Find the unanswered leads</h3>
-          <p>Start with a sample enquiry. Check the car, budget and part-exchange details, then open Needs attention.</p>
-        </li>
-        <li>
-          <span class="number" aria-hidden="true">02 / Reply</span>
-          <h3>Make the reply personal</h3>
-          <p>Edit a template, check availability and send through your usual channel. A saved draft never counts as a reply.</p>
-        </li>
-        <li>
-          <span class="number" aria-hidden="true">03 / Schedule</span>
-          <h3>Set the next action</h3>
-          <p>Log the call you made. Book a test drive or schedule a reminder, then see the outcome in your report.</p>
-        </li>
-      </ol>
-      <a class="text-link" href="drive.html">See a worked example <span aria-hidden="true">→</span></a>
+      <div class="routine-heading">
+        <div>
+          <p class="eyebrow">Inside Drive</p>
+          <h2 id="how-title">Who needs a reply?</h2>
+        </div>
+        <a class="text-link" href="drive.html">Explore the dealer walkthrough <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="lead">See how a team can handle three fictional enquiries.</p>
+      <div class="desk">
+        <div class="desk-list">
+          <div class="row"><strong>Morning inbox</strong><small>Fictional examples</small></div>
+          <div id="desk-options" hidden>
+            <button type="button" aria-pressed="true" aria-controls="desk-detail">
+              <span class="initial" aria-hidden="true">QF</span>
+              <span><strong>Quinn Fiction</strong><small>GT Coupé · DEMO-101</small></span>
+              <span class="task-flag">No reply yet</span>
+            </button>
+            <button type="button" aria-pressed="false" aria-controls="desk-detail">
+              <span class="initial" aria-hidden="true">CS</span>
+              <span><strong>Casey Sample</strong><small>Grand Tourer · DEMO-214</small></span>
+              <span class="task-flag">Due today</span>
+            </button>
+            <button type="button" aria-pressed="false" aria-controls="desk-detail">
+              <span class="initial" aria-hidden="true">MF</span>
+              <span><strong>Morgan Fiction</strong><small>Roadster · DEMO-087</small></span>
+              <span class="task-flag">Test drive</span>
+            </button>
+          </div>
+          <noscript><p>Quinn Fiction asked about the GT Coupé. Here’s how to follow up.</p></noscript>
+        </div>
+        <div id="desk-detail" aria-live="polite" aria-atomic="true">
+          <article>
+            <p class="eyebrow">01 &nbsp; / &nbsp; First reply</p>
+            <h3>Check the coupé is available.</h3>
+            <p>Quinn asked about a viewing. Check the stock record and diary, then personalise a template.</p>
+            <blockquote>“Hi Quinn, I’ll check when the coupé is available. Which day would suit you?”</blockquote>
+            <small>A team member reviews and sends the reply. A draft alone never counts as contact.</small>
+          </article>
+          <article hidden>
+            <p class="eyebrow">02 &nbsp; / &nbsp; Follow-up</p>
+            <h3>Pick up the conversation.</h3>
+            <p>Casey received a brochure and asked for a callback. Review the last contact before calling.</p>
+            <blockquote>“Hi Casey, it’s Sam calling about the Grand Tourer. Which details would you like to go over?”</blockquote>
+            <small>Log what happened after the call. Scheduling a reminder requires Growth or Pro.</small>
+          </article>
+          <article hidden>
+            <p class="eyebrow">03 &nbsp; / &nbsp; Appointment</p>
+            <h3>Prepare for tomorrow’s drive.</h3>
+            <p>Morgan has a test drive booked. Check the car and keys, then brief the colleague who will meet them.</p>
+            <blockquote>Tomorrow · 11 am<br>Roadster · DEMO-087</blockquote>
+            <small>After the visit, record attendance in the appointment. Scheduling requires Growth or Pro.</small>
+          </article>
+        </div>
+      </div>
     </section>
 
     <section class="wrap section" id="calculator" aria-labelledby="calc-title">
       <p class="eyebrow">Dealer calculator</p>
       <h2 id="calc-title">What could a follow-up be worth?</h2>
-      <p class="lead">Pick a month. Count only enquiries that went unanswered and were eligible for a reply. Use totals only. Nothing you enter leaves this page.</p>
+      <p class="lead">Use monthly totals for unanswered enquiries you could legitimately follow up. Your figures stay in this browser.</p>
       <div class="scenario" id="scenario" hidden>
         <div class="assumptions">
           <label>Unanswered enquiries per month
@@ -120,7 +155,7 @@
           <p class="eyebrow">Monthly scenario</p>
           <div aria-live="polite" aria-atomic="true">
             <h3 id="net">—</h3>
-            <p>Additional gross profit less the fee</p>
+            <p>Estimated extra gross profit after the plan fee</p>
             <dl>
               <div><dt>Buyers reached</dt><dd id="buyers">—</dd></div>
               <div><dt>Additional sales</dt><dd id="deals">—</dd></div>
@@ -129,7 +164,7 @@
             </dl>
             <p id="calculation" class="fine"></p>
           </div>
-          <p class="fine">Illustration only. Sales can be fractional averages. Before staff time, VAT and other costs. These assumptions come from you, with no measured uplift implied.</p>
+          <p class="fine">Illustration only. Averages can include partial sales. This excludes staff time, VAT and other costs. Actual results will vary.</p>
           <div class="actions">
             <button type="button" class="button" id="save-estimate">Save scenario</button>
             <button type="button" class="button ghost" id="reset-estimate">Reset</button>
@@ -143,10 +178,13 @@
       <div>
         <p class="eyebrow">Founding dealer pilot</p>
         <h2 id="pilot-title">Apply for early access.</h2>
-        <p>For independent UK prestige dealers. Tell us how your showroom handles enquiries. We’ll review your request and discuss the fit before you decide.</p>
-        <p><strong>Drive Essential</strong> · 100 enquiries per month</p>
-        <h3>First month free, then £299/month.</h3>
-        <p>For accepted dealers, excluding VAT. Cancel any time. No payment or subscription starts when you apply. The pilot uses fictional enquiries only.</p>
+        <p>For independent UK prestige dealers. We’ll discuss your workload and show you how Drive would fit your team.</p>
+        <dl class="terms">
+          <div><dt>Drive Essential</dt><dd>100 enquiries per month</dd></div>
+          <div><dt>First month</dt><dd>Free for accepted dealers</dd></div>
+          <div><dt>After that</dt><dd>£299/month excluding VAT</dd></div>
+        </dl>
+        <p>Cancel any time. There’s no charge or commitment to apply. The pilot uses fictional enquiries only.</p>
       </div>
       <div class="offer">
         <h3>Your dealership</h3>
@@ -155,22 +193,32 @@
           <select id="volume"><option>Up to 100</option><option>101–300</option><option>301–750</option><option>Over 750</option><option selected>Unsure</option></select>
           <label for="priority">What would you like to improve?</label>
           <select id="priority"><option>After-hours replies</option><option>Callback reminders</option><option>Test drive bookings</option><option>Reporting</option></select>
+          <p class="fine" id="pilot-fit" role="status"></p>
         </div>
         <p class="fine">Add your dealership name in your email app. Leave out customer details. You choose when to send. <a href="privacy.html">Privacy notice</a></p>
-        <a class="button" id="apply" href="mailto:hello@leadrevive.uk?subject=Drive%20pilot%20application&amp;body=Dealership%20name%3A%20">Open application email <span aria-hidden="true">↗</span></a>
+        <a class="button" id="apply" href="mailto:hello@leadrevive.uk?subject=Drive%20pilot%20application&amp;body=Dealership%20name%3A%20">Open application email <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
+        <details id="draft-preview" hidden>
+          <summary>Review or copy the email for webmail</summary>
+          <label for="draft-body">Application draft</label>
+          <textarea id="draft-body" rows="8" readonly spellcheck="false"></textarea>
+          <button class="button ghost" type="button" id="copy-draft">Copy email text</button>
+          <p class="fine" id="copy-status" role="status"></p>
+        </details>
         <p class="fine">No email app? Write to <a href="mailto:hello@leadrevive.uk">hello@leadrevive.uk</a> with your dealership name and enquiry volume.</p>
       </div>
     </section>
 
     <section class="wrap section" id="pricing" aria-labelledby="pricing-title">
       <p class="eyebrow">Memberships</p>
-      <h2 id="pricing-title">A plan for your enquiry volume.</h2>
-      <p class="lead">Proposed monthly prices and allowances, subject to pilot feedback. All prices exclude VAT. Features shown are planned for each membership.</p>
+      <h2 id="pricing-title">Compare monthly plans.</h2>
+      <p class="lead">Proposed prices exclude VAT. Early access is for Drive Essential. Estates and Partners are still in design.</p>
       <div class="pilot-status">
-        <strong>In the Drive pilot</strong>
-        <p>Enquiry import, the Needs attention queue, template replies, contact logs, vehicle matching, appointments, printable reports, CSV exports and customer data controls. Growth and Pro add editable templates and report breakdowns.</p>
-        <strong>Still in development</strong>
-        <p>AI drafts, automated follow-ups, scheduled report emails, advanced analytics, integrations, branding and multi-client management. The cards below describe the intended plans.</p>
+        <div><strong>Drive Essential pilot</strong>
+          <p>Import an enquiry, find unanswered buyers and adapt a template. Record actual contact and see the results in your report.</p>
+        </div>
+        <div><strong>Growth walkthrough</strong>
+          <p>Explore reminders, appointments, editable templates and report breakdowns with fictional records. <a href="drive.html">See the walkthrough</a></p>
+        </div>
       </div>
 
       <div class="tabs" id="division-tabs" hidden>
@@ -186,37 +234,41 @@
             <h4>Essential</h4>
             <p class="price">£299<small>/month</small></p>
             <p class="allowance">100 enquiries per month</p>
-            <p>Monthly performance report</p>
+            <p>Monthly performance report · planned</p>
             <ul class="list">
               <li>Enquiry dashboard</li>
               <li>Lead capture</li>
-              <li>AI response drafts</li>
               <li>Lead status tracking</li>
               <li>Basic reports</li>
               <li>CSV export</li>
             </ul>
+            <p class="future">In development</p>
+            <ul class="list proposed"><li>AI response drafts</li></ul>
+            <a class="button" href="#pilot">Apply for Essential <span aria-hidden="true">→</span></a>
           </article>
           <article class="panel plan">
             <h4>Growth</h4>
             <p class="price">£599<small>/month</small></p>
             <p class="allowance">300 enquiries per month</p>
-            <p>Fortnightly performance report</p>
+            <p>Fortnightly performance report · planned</p>
             <p class="includes">Everything in Essential, plus</p>
             <ul class="list">
               <li>Lead prioritisation</li>
-              <li>Automated follow-ups</li>
               <li>Appointment scheduling</li>
               <li>Advanced reports</li>
               <li>Custom templates</li>
             </ul>
+            <p class="future">In development</p>
+            <ul class="list proposed"><li>Automated follow-ups</li></ul>
+            <a class="button ghost" href="drive.html">Explore Growth <span aria-hidden="true">→</span></a>
           </article>
           <article class="panel plan">
             <h4>Pro</h4>
             <p class="price">£999<small>/month</small></p>
             <p class="allowance">750 enquiries per month</p>
-            <p>Weekly performance report</p>
-            <p class="includes">Everything in Growth, plus</p>
-            <ul class="list">
+            <p>Weekly performance report · planned</p>
+            <p class="includes">Planned additions to Growth</p>
+            <ul class="list proposed">
               <li>Advanced AI workflows</li>
               <li>Custom automation</li>
               <li>Premium integrations</li>
@@ -224,19 +276,20 @@
               <li>Priority support</li>
               <li>Report branding</li>
             </ul>
+            <a class="button ghost" href="#calculator" data-plan-fee="999">Model the Pro fee <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </div>
 
       <div class="plan-group" id="estates-plans">
-        <h3 class="group-title">LeadRevive Estates</h3>
+        <h3 class="group-title">LeadRevive Estates · Proposed</h3>
         <div class="grid plans">
           <article class="panel plan">
             <h4>Essential</h4>
             <p class="price">£299<small>/month</small></p>
             <p class="allowance">100 enquiries per month</p>
-            <p>Monthly performance report</p>
-            <ul class="list">
+            <p>Monthly performance report · planned</p>
+            <ul class="list proposed">
               <li>Enquiry dashboard</li>
               <li>Lead capture</li>
               <li>AI response drafts</li>
@@ -249,9 +302,9 @@
             <h4>Growth</h4>
             <p class="price">£599<small>/month</small></p>
             <p class="allowance">300 enquiries per month</p>
-            <p>Fortnightly performance report</p>
+            <p>Fortnightly performance report · planned</p>
             <p class="includes">Everything in Essential, plus</p>
-            <ul class="list">
+            <ul class="list proposed">
               <li>Lead prioritisation</li>
               <li>Automated follow-ups</li>
               <li>Appointment scheduling</li>
@@ -263,9 +316,9 @@
             <h4>Pro</h4>
             <p class="price">£999<small>/month</small></p>
             <p class="allowance">750 enquiries per month</p>
-            <p>Weekly performance report</p>
+            <p>Weekly performance report · planned</p>
             <p class="includes">Everything in Growth, plus</p>
-            <ul class="list">
+            <ul class="list proposed">
               <li>Advanced AI workflows</li>
               <li>Custom automation</li>
               <li>Premium integrations</li>
@@ -278,15 +331,15 @@
       </div>
 
       <div class="plan-group" id="partners-plans">
-        <h3 class="group-title">LeadRevive Partners</h3>
+        <h3 class="group-title">LeadRevive Partners · Proposed</h3>
         <div class="grid plans">
           <article class="panel plan">
             <h4>Essential</h4>
             <p class="price">£299<small>/month</small></p>
             <p class="allowance">100 enquiries per month</p>
-            <p>Monthly performance report</p>
+            <p>Monthly performance report · planned</p>
             <p class="clients">Up to 5 client accounts</p>
-            <ul class="list">
+            <ul class="list proposed">
               <li>Enquiry dashboard</li>
               <li>Lead capture</li>
               <li>AI response drafts</li>
@@ -300,10 +353,10 @@
             <h4>Growth</h4>
             <p class="price">£599<small>/month</small></p>
             <p class="allowance">300 enquiries per month</p>
-            <p>Fortnightly performance report</p>
+            <p>Fortnightly performance report · planned</p>
             <p class="clients">Up to 15 client accounts</p>
             <p class="includes">Everything in Essential, plus</p>
-            <ul class="list">
+            <ul class="list proposed">
               <li>Lead prioritisation</li>
               <li>Automated follow-ups</li>
               <li>Appointment scheduling</li>
@@ -316,10 +369,10 @@
             <h4>Pro</h4>
             <p class="price">£999<small>/month</small></p>
             <p class="allowance">750 enquiries per month</p>
-            <p>Weekly performance report</p>
+            <p>Weekly performance report · planned</p>
             <p class="clients">Up to 40 client accounts</p>
             <p class="includes">Everything in Growth, plus</p>
-            <ul class="list">
+            <ul class="list proposed">
               <li>Advanced AI workflows</li>
               <li>Custom automation</li>
               <li>Premium integrations</li>
@@ -338,7 +391,7 @@
       </div>
       <div class="pricing-notes">
         <p><strong>Enquiries are still captured if you reach your allowance.</strong> Under the proposed plans, AI keeps helping with conversations already under way, and pauses only for new enquiries until you approve extra usage, upgrade or reach your next billing period.</p>
-        <p>Planned automation organises the work. A person still approves every message. Full white-label is planned only for Partners Pro.</p>
+        <p>AI drafts and automation are planned. Your team reviews and sends every reply. Full white-label is planned only for Partners Pro.</p>
       </div>
     </section>
 
@@ -423,7 +476,7 @@
         </details>
         <details>
           <summary>How does the founding pilot work?</summary>
-          <p>It’s open to a small number of prestige car dealers. The first month is free, then it’s £299 per month excluding VAT. You can cancel any time. Emailing us starts a conversation and doesn’t commit you to a subscription.</p>
+          <p>It’s open to a small number of prestige car dealers. Accepted dealers get Drive Essential free for one month, then it’s £299 per month excluding VAT. You can cancel any time. Emailing us starts a conversation and doesn’t commit you to a subscription.</p>
         </details>
         <details>
           <summary>When will Estates and Partners be available?</summary>

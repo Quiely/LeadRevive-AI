@@ -1,20 +1,50 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { CloudBackend } from "../data/backend.ts";
 import type { Setup } from "../data/ownerAccess.ts";
 import { ErrorBox, Loading, useAction, useLoad } from "./UI.tsx";
 import "./OwnerGate.css";
 
-export default function OwnerGate({ access, close, children }: {
+type Props = {
   access: CloudBackend["ownerAccess"]; close: () => void; children: ReactNode;
-}) {
+};
+
+// Unmount private figures when the tab is left. Resuming mounts a new gate,
+// so neither the old assurance result nor an in-flight read can show old data.
+// Keep an unfinished enrolment intact while the user opens their authenticator.
+export default function OwnerGate(props: Props) {
+  const [paused, setPaused] = useState(false);
+  if (paused) return <section className="owner-gate panel stack">
+    <p className="eyebrow">Private dashboard</p>
+    <h1>Figures hidden</h1>
+    <p>Resume to check your session and load current figures.</p>
+    <button onClick={() => setPaused(false)}>Resume dashboard</button>
+    <button className="ghost" onClick={props.close}>Close</button>
+  </section>;
+  return <Verification {...props} pause={() => setPaused(true)} />;
+}
+
+function Verification({ access, close, children, pause }: Props & { pause: () => void }) {
   const { data, error, loading, retry } = useLoad(access.check);
   const action = useAction();
   const [setup, setSetup] = useState<Setup>();
   const [choice, setChoice] = useState("");
   const [code, setCode] = useState("");
 
+  const verified = data?.state === "verified" && !error && !loading;
+  useEffect(() => {
+    if (!verified) return;
+    const visibility = () => { if (document.hidden) pause(); };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", pause);
+    visibility();
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pause);
+    };
+  }, [verified, pause]);
+
   if (loading) return <Loading label="Checking your sign-in…" />;
-  if (data?.state === "verified" && !error) return children;
+  if (verified) return document.hidden ? null : children;
 
   const factors = data?.state === "challenge" ? data.factors : [];
   const id = setup?.id ?? (factors.find(f => f.id === choice) ?? factors[0])?.id;

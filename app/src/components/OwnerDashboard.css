@@ -45,12 +45,12 @@
   letter-spacing: -.02em;
 }
 
-.owner-income {
+.owner-volume {
   background: linear-gradient(135deg, #20331c, var(--panel));
   border-color: #49613d;
 }
 
-.owner-income dt + dd {
+.owner-volume dt + dd {
   color: var(--lime);
 }
 
@@ -295,3 +295,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.owner-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .85rem;
+}
+.owner-filters label { flex: 1 1 180px; }
+.owner-filters label:first-child { flex: 2 1 240px; }
+.owner-filters select { min-width: 0; }
+.owner-plans strong { font-variant-numeric: tabular-nums; }

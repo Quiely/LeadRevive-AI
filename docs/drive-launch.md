@@ -4,7 +4,9 @@
 
 Start with an unanswered request for a Saturday test drive. Show a dealer how to find it, check who else wants that car, prepare a reply, and schedule the next call. Ask what they currently do at opening time.
 
-Keep early access fictional. Ask for totals or invented examples. Avoid uploading their inbox or exporting any buyer data. Keep the January outreach hold until the owner lifts it. No mail is sent from the website. A pilot enquiry opens an editable draft in the visitor’s mail client.
+Keep early access fictional. Ask for totals or invented examples. Avoid uploading their inbox or exporting any buyer data. Keep the January outreach hold until the owner lifts it. No mail is sent from the website. A pilot enquiry opens an editable draft in the visitor’s mail client. Webmail users can copy the same draft and choose when to send it. Check receipt at the business mailbox with an authorised test before inviting dealers.
+
+The offer is Essential with 100 enquiries per month. Demonstrate intake, the unanswered queue, template replies, confirmed contact and basic reporting. Identify the full walkthrough as Growth before showing bookings, reminders, custom templates or report breakdowns. Discuss higher volume separately. Automated sending and AI drafts are still planned.
 
 ## Market check
 

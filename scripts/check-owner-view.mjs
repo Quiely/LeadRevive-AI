@@ -1,0 +1,83 @@
+// Only called by check-browser. Bundle a separate UI harness in a temp folder.
+// Neither the app's production entry nor the Pages output includes these fixtures.
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { build } from "vite";
+import react from "@vitejs/plugin-react";
+
+export async function checkOwnerView({ page, preview, button, accessibility, checkWidths, origins }) {
+  const outDir = await mkdtemp(join(tmpdir(), "lr-owner-"));
+  try {
+    await build({ configFile: false, root: resolve("tests/browser/owner"), publicDir: resolve("app/public"),
+      logLevel: "error", plugins: [react()], build: { outDir, emptyOutDir: true } });
+    const owner = await preview(outDir);
+    origins.add(owner);
+    await page.goto(owner + "/?nonowner");
+    await page.locator(".auth-setup").waitFor();
+    assert.equal(await button("Your business").count(), 0);
+    await page.goto(owner);
+    await button("Your business").click();
+    await button("Set up authenticator").click();
+    await page.getByAltText("Authenticator setup code").waitFor();
+    await checkWidths("Owner setup");
+    await button("Close").click();
+    await button("Your business").click();
+    await button("Set up authenticator").click();
+    const enter = async code => {
+      await page.getByLabel("Six-digit authenticator code").fill(code);
+      await button("Verify and continue").click();
+    };
+    await enter("999999");
+    await page.getByText(/Code not accepted/).waitFor();
+    assert.equal(await page.evaluate(() => window.ownerFixture.reads), 0);
+    await enter("012345");
+    const dealer = page.getByRole("row").filter({hasText: "Example Motors"});
+    await dealer.waitFor();
+    await checkWidths("Private dashboard");
+    await accessibility("Private dashboard on mobile");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await accessibility("Private dashboard on desktop");
+    const totals = page.locator(".owner-figures");
+    assert.match(await totals.innerText(), /£299/);
+    assert.doesNotMatch(await totals.innerText(), /£598/);
+    await page.getByLabel("Show accounts").selectOption("usage");
+    assert.equal(await page.getByText("Fictional Garage").count(), 0);
+    await page.getByLabel("Search dealers").fill("garage");
+    await page.getByText("No dealers match these filters.").waitFor();
+    await button("Clear filters").click();
+    page.once("dialog", d => d.dismiss());
+    await dealer.getByRole("button").click();
+    assert.equal(await page.evaluate(() => window.ownerFixture.writes), 0);
+    page.once("dialog", d => d.accept());
+    await dealer.getByRole("button").click();
+    await page.getByText(/Test businesses \(2\)/).waitFor();
+    assert.equal(await page.evaluate(() => window.ownerFixture.writes), 1);
+    assert.match(await totals.innerText(), /£0/);
+    // Simulate a hidden page and loss of assurance. Stale data must not be remounted.
+    await page.evaluate(() => {
+      window.ownerFixture.verified = false;
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await button("Resume dashboard").waitFor();
+    await page.evaluate(() => { delete document.hidden; });
+    assert.equal(await totals.count(), 0);
+    const before = await page.evaluate(() => window.ownerFixture.reads);
+    await button("Resume dashboard").click();
+    await page.getByLabel("Six-digit authenticator code").waitFor();
+    assert.equal(await page.evaluate(() => window.ownerFixture.reads), before);
+    await enter("012345");
+    await totals.waitFor();
+    await page.evaluate(() => { window.ownerFixture.refused = true; });
+    await button("Refresh").click();
+    await page.getByText("Access refused for this fixture").waitFor();
+    assert.equal(await totals.count(), 0);
+    await button("Sign out").click();
+    await button("Email me a sign-in link").waitFor();
+    console.log("PASS simulated owner setup, challenge, account filters, test exclusion, resume, denied refresh and sign-out");
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+}
