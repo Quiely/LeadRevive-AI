@@ -6,12 +6,12 @@ import { RepoError, type Repo } from "./repo.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, prospectRow, prospectsFrom, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
 
@@ -74,6 +74,21 @@ export class SupabaseRepo implements Repo {
   }
   async ownerDashboard(): Promise<OwnerDashboard> {
     return ownerFrom(await this.rpc<Row>("owner_dashboard", {}));
+  }
+  async salesPipeline(): Promise<SalesPipeline> {
+    return prospectsFrom(await this.rpc<Row>("sales_pipeline", {}));
+  }
+  async saveProspect(id: string | null, input: ProspectInput): Promise<void> {
+    await this.rpc<unknown>("save_prospect", { p_id: id, p: prospectRow(input) });
+  }
+  async logProspectContact(id: string, contact: ProspectContact): Promise<void> {
+    await this.rpc<unknown>("log_prospect_contact", { p_id: id, p_direction: contact.direction, p_channel: contact.channel, p_on: contact.happenedOn, p_note: contact.note });
+  }
+  async optOutProspect(id: string): Promise<void> {
+    await this.rpc<unknown>("opt_out_prospect", { p_id: id });
+  }
+  async deleteProspect(id: string): Promise<void> {
+    await this.rpc<unknown>("delete_prospect", { p_id: id });
   }
   async setTestBusiness(workspaceId: string, isTest: boolean): Promise<void> {
     await this.rpc<unknown>("set_test_business", { p_workspace: workspaceId, p_is_test: isTest });

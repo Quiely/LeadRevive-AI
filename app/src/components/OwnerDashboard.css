@@ -307,3 +307,11 @@
 .owner-filters label:first-child { flex: 2 1 240px; }
 .owner-filters select { min-width: 0; }
 .owner-plans strong { font-variant-numeric: tabular-nums; }
+
+.sales-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .85rem; }
+.sales-fields input, .sales-fields select, .sales-import input { min-width: 0; max-width: 100%; }
+.sales-list { display: grid; gap: .5rem; }
+.sales-list button {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .5rem .8rem;
+  width: 100%; min-height: 48px; text-align: left; white-space: normal; overflow-wrap: anywhere;
+}

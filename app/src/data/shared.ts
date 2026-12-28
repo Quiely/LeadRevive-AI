@@ -2,7 +2,7 @@
 import { RepoError } from "./repo.ts";
 import type {
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
-  Message, OwnerDashboard, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
+  Message, OwnerDashboard, Prospect, ProspectContact, ProspectInput, SalesPipeline, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
 import { CONTACT_CHANNELS } from "./types.ts";
 import { templateProblem, type SavedTemplate } from "../../../src/shared/templates.ts";
@@ -124,6 +124,23 @@ export function reportFrom(json: Row): PerformanceReport {
 }
 
 /** From public.owner_dashboard(). */
+export function prospectsFrom(j: Row): SalesPipeline {
+  const opt = (v: unknown) => (v == null ? null : String(v));
+  return { today: str(j.today), prospects: (j.prospects as Row[]).map((p) => ({
+    id: str(p.id), business: str(p.business), companyNumber: opt(p.company_number), checkedOn: opt(p.checked_on), town: opt(p.town),
+    website: opt(p.website), contact: opt(p.contact), stage: p.stage as Prospect["stage"], offer: p.offer as Prospect["offer"],
+    valuePence: Number(p.value_pence), nextAction: opt(p.next_action), nextOn: opt(p.next_on), lostReason: opt(p.lost_reason),
+    demoOn: opt(p.demo_on), offerOn: opt(p.offer_on), closedOn: opt(p.closed_on), optedOutOn: opt(p.opted_out_on),
+    contacts: (p.contacts as Row[]).map((c) => ({ direction: c.direction, channel: c.channel,
+      happenedOn: str(c.happened_on), note: opt(c.note) }) as ProspectContact),
+  })) };
+}
+export function prospectRow(p: ProspectInput): Row {
+  return { business: p.business, company_number: p.companyNumber, checked_on: p.checkedOn, town: p.town, website: p.website,
+    contact: p.contact, stage: p.stage, offer: p.offer, value_pence: p.valuePence, next_action: p.nextAction, next_on: p.nextOn,
+    lost_reason: p.lostReason };
+}
+
 export function ownerFrom(j: Row): OwnerDashboard {
   const t = j.totals as Row;
   return {
@@ -189,6 +206,7 @@ export function friendly(error: unknown): RepoError {
   const e = (error ?? {}) as { message?: unknown; code?: unknown };
   const message = String(e.message ?? error ?? "").replace(/^error:\s*/i, "").trim();
   const code = String(e.code ?? "");
+  if (code === "PGRST202") return new RepoError("unknown", "This part isn't switched on yet.");
   if (/opted out/i.test(message)) return new RepoError("opted_out", "This person has opted out, so nothing can be sent to them.");
   if (/leads_external_ref_uidx/.test(message) || (code === "23505" && /external_ref/.test(message))) {
     return new RepoError("duplicate", "This enquiry has already been imported (same source and reference).");

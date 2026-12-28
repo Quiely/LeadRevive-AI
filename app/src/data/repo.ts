@@ -3,7 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
-  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, RelatedEnquiry, ReplyTemplate, Task,
+  Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task,
   TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -16,6 +16,12 @@ export interface Repo {
   isPlatformOwner(): Promise<boolean>;
   /** Business names, plans and counts. Refused for everyone else. */
   ownerDashboard(): Promise<OwnerDashboard>;
+  /** The platform owner's own sales list. The database enforces the outreach rules; nothing is ever sent. */
+  salesPipeline(): Promise<SalesPipeline>;
+  saveProspect(id: string | null, input: ProspectInput): Promise<void>;
+  logProspectContact(id: string, contact: ProspectContact): Promise<void>;
+  optOutProspect(id: string): Promise<void>;
+  deleteProspect(id: string): Promise<void>;
   setTestBusiness(workspaceId: string, isTest: boolean): Promise<void>;
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;

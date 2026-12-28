@@ -55,6 +55,31 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     await page.getByText(/Test businesses \(2\)/).waitFor();
     assert.equal(await page.evaluate(() => window.ownerFixture.writes), 1);
     assert.match(await totals.innerText(), /£0/);
+    await button("Sales").click();
+    await page.getByText("Needs 5 decided offers (0 so far)").waitFor();
+    assert.match(await totals.innerText(), /£149/);
+    await button(/Fictional Prestige/).click();
+    await page.locator('select[name=channel]').selectOption("phone");
+    await button("Save contact").click();
+    await page.getByText(/don't cold call/).waitFor();
+    await page.locator('select[name=channel]').selectOption("email");
+    await button("Save contact").click();
+    await page.getByText(/You contacted them · Email/).waitFor();
+    await page.getByLabel("Import a CSV list").setInputFiles({ name: "list.csv", mimeType: "text/csv",
+      buffer: Buffer.from('business,town\n"Second, Sample",Leeds\n,York\n') });
+    await page.getByText("1 added. Line 3 has no business name.").waitFor();
+    await button("Edit").click();
+    await checkWidths("Sales pipeline", 1280);
+    await accessibility("Sales pipeline on desktop");
+    await page.setViewportSize({ width: 390, height: 850 });
+    await accessibility("Sales pipeline on mobile");
+    await button("Cancel").click();
+    page.once("dialog", d => d.accept());
+    await button("They said no thanks").click();
+    await page.getByText(/Asked not to be contacted/).waitFor();
+    assert.equal(await button("Save contact").count(), 0);
+    await button("Dealers").click();
+    await totals.waitFor();
     // Simulate a hidden page and loss of assurance. Stale data must not be remounted.
     await page.evaluate(() => {
       window.ownerFixture.verified = false;
@@ -76,7 +101,7 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     assert.equal(await totals.count(), 0);
     await button("Sign out").click();
     await button("Email me a sign-in link").waitFor();
-    console.log("PASS simulated owner setup, challenge, account filters, test exclusion, resume, denied refresh and sign-out");
+    console.log("PASS simulated owner setup, challenge, account filters, test exclusion, sales pipeline, resume, denied refresh and sign-out");
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }
