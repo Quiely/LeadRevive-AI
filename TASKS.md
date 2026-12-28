@@ -44,3 +44,4 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T38 | Guided Drive demo and repeatable mobile browser checks | ChatGPT | review | Local dealer walkthrough, no automatic submissions. Stale result regression covered by npm run check:browser |
 | T39 | Public Drive homepage and dealer application | ChatGPT | review | Application by email, no live onboarding |
 | T40 | Drive website, application and pricing clarity, dealer queue and private dashboard | ChatGPT | review | PR #1 covers the phone layout, application fallback, complete inbox paging and private session checks. Hosted checks remain in T35 and T37 |
+| T41 | Keep live sign-in up: paid plan before pilots, scheduled `check:live` | Owner + Claude | todo | Paused and restored 2026-12-28. Spend needs the owner's approval |

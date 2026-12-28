@@ -65,4 +65,4 @@ The pg_cron jobs were removed afterwards. The test data and the `race_test` sche
 ## Still to do
 - **Sign-in (T23):** magic-link email sign-in, plus a safe "create my workspace" function (users can't insert workspaces directly).
 - **Email:** Supabase's built-in email sender only delivers to the team's own addresses and is rate-limited. That's fine for testing; real dealers need custom SMTP (e.g. Resend, free tier, the owner's account).
-- **Keep-alive:** before pilots, either upgrade (owner decision, costs money) or make sure the project is used weekly so it doesn't pause.
+- **Keep-alive:** before pilots, either upgrade (owner decision, costs money) or make sure the project is used weekly so it doesn't pause. It paused in December 2026 and was restored on 2026-12-28; `npm run check:live` shows whether sign-in is reachable.

@@ -17,7 +17,8 @@
     "typecheck": "tsc -p app/tsconfig.json",
     "check:postgres": "node scripts/check-postgres.ts",
     "check:release": "npm run typecheck && npm run app:build && npm test && npm run check:postgres",
-    "check:browser": "node scripts/check-browser.mjs"
+    "check:browser": "node scripts/check-browser.mjs",
+    "check:live": "node scripts/check-live.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

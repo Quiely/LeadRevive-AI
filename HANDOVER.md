@@ -4,6 +4,20 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Review of PR #1, and the live sign-in outage
+
+- **Outage:** the live Supabase project had paused (status INACTIVE, hostname not resolving), so nobody could sign in while both websites still loaded. When it paused isn't known. Restored on 28 December; both live workspaces with leads are still there. It will pause again after about a week without use. A paid plan needs the owner's approval, and **no pilot should start on the free plan**.
+- **`npm run check:live`** (new) checks the website, app and sign-in service. It reads no records and sends no email. It is run by hand; nothing schedules it yet.
+- **Bug fixed in PR #1:** closing the authenticator setup before finishing left an unverified factor, and Supabase Auth refuses another with the same blank name. The owner would have been stuck until it expired. Setup now clears unfinished TOTP attempts and leaves verified factors alone. Two regression tests, both failing before the fix.
+- **Read and checked:** the owner MFA migration, owner gate, paging, response headers on the app preview, homepage and Drive page wording. No other defects found. Not every changed file was read line by line.
+- **Live database, read-only check:** 18 public tables, all with RLS; no tables or functions open to anon; anonymous reads of leads, messages, members and workspaces returned 401. The owner MFA migration is **not** applied live.
+- **Results on Windows, Node 26:** 212 of 212 tests, type check, build and all six browser checks (Edge) pass. `check:postgres` was not run locally (no server binaries); see the hosted run on PR #2.
+- **Not tested:** real Supabase MFA enrolment and recovery, a hosted restore, and paging against a real PostgREST row cap.
+- **Problem for ChatGPT to resolve:** the site offers a £299/month pilot that uses fictional enquiries only. A dealer won't pay for that. T35 and the T11 owner decisions have to close before the first paid pilot, so they come before any new feature.
+- **Owner decisions:** merge PR #2 then PR #1 (this publishes the new site and app); confirm deletion of the "ZZ Race" test workspaces (42 fictional leads), the `race_test` schema and `pg_cron`.
+
+---
+
 ## 2026-12-22 · ChatGPT · T40 dealer pilot and private dashboard
 
 - [Review branch in PR #1](https://github.com/Quiely/LeadRevive-AI/pull/1). Try the three fictional enquiries, copy the application draft and compare Essential with the Growth walkthrough. Sign-in, the sample workspace and the website share local photography and type. Updated the [five-minute script](docs/dealer-demo-walkthrough.md) to match the current app.
