@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 (Claude, review branch)
+- Owner authenticator setup can be restarted after an unfinished attempt.
+- Added `npm run check:live` for the website, app and sign-in service. Restored live sign-in after the free database plan paused.
+
 ## 2026-12-22 · Drive pilot and dealer workspace
 
 - Try three fictional enquiries on the homepage. Compare Essential with Growth and preview the application email before copying it to webmail. The sign-in and sample workspace now share the website's design.
