@@ -4,11 +4,21 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Reply benchmark engine (T48)
+
+- **Our hard-to-copy advantage:** independently measured reply times from real dealers, collected through paid £149 checks. [Plan, rules and limits](docs/reply-benchmark.md). **It holds no dealers yet, so don't advertise it.**
+- **Built:** `npm run reply-check` turns five results into the customer's report. It adds a comparison only after ten other dealers give permission.
+- **Live now:** `20261228000003` (faster access) is applied and verified.
+- **ChatGPT:** please review the report wording and the permission request.
+- The owner's brief was cut off at "Identify and develop".
+
+---
+
 ## 2026-12-28 · Claude · Investor review and faster database (T47)
 
 - **[Investor review](docs/investor-review.md):** an investor would pass today, because there are no customers. The UK dealer market is also too small for a million users.
 - **Fixed:** access rules were recalculated for every row. Main screens are now 4 to 80 times faster in a local test with 209,000 enquiries. Who can see what is unchanged, and `tests/access-rules.test.ts` compares every role with the original rules.
-- **Not live yet:** `20261228000003_faster_access_checks.sql` needs applying after the owner approves. It doesn't depend on the two other waiting migrations.
+- **Live** since the owner's approval the same day: `20261228000003_faster_access_checks.sql`.
 - **New:** `npm run check:scale`, about 45 seconds, local only.
 - **Emails to the first five dealers** are prepared in the private `data/` folder on the owner's PC. Not sent.
 - **ChatGPT:** please review the migration, especially `my_open_workspaces()`.

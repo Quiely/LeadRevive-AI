@@ -1,0 +1,14 @@
+{
+  "dealer": "Example Prestige Cars",
+  "companyNumber": "00000000",
+  "fictional": true,
+  "benchmarkAllowed": false,
+  "hours": [["09:00", "18:00"], ["09:00", "18:00"], ["09:00", "18:00"], ["09:00", "18:00"], ["09:00", "18:00"], ["09:00", "17:00"], null],
+  "enquiries": [
+    { "question": "Is it still available?", "sent": "2026-11-03 21:05", "replied": "2026-11-04 10:05", "automatic": "2026-11-03 21:05", "answered": true, "nextStep": false, "followedUp": false },
+    { "question": "Can I book a test drive?", "sent": "2026-11-05 11:20", "replied": "2026-11-05 11:45", "answered": true, "nextStep": false, "followedUp": false },
+    { "question": "Would you take my car in part exchange?", "sent": "2026-11-07 17:40", "replied": null, "answered": false, "nextStep": false, "followedUp": false },
+    { "question": "What would finance cost?", "sent": "2026-11-09 08:10", "replied": "2026-11-09 10:10", "answered": true, "nextStep": true, "followedUp": true },
+    { "question": "Can I book a test drive?", "sent": "2026-11-15 14:15", "replied": "2026-11-16 09:15", "answered": true, "nextStep": true, "followedUp": false }
+  ]
+}
