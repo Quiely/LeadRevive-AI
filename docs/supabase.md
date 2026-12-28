@@ -33,6 +33,8 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 | 20261220000006_owner_dashboard.sql | 2026-12-20 | SQL Editor, commit 3ecde86 (SHA-256 checked first). Verified: all 48 functions identical to the tested copy, none executable by anon, `private` schema closed to users. Then the owner was added to `private.platform_owners` by hand (1 row) and the test dealership marked as a test |
 | 20261221000001_opt_out_race.sql | 2026-12-21 | Supabase connector (apply_migration), commit dae30d4, after checking the 4 functions it replaces matched the tested copy. Verified: the 8 affected functions identical to the tested copy, the new lock functions not executable by anon or authenticated |
 | 20261221000002_lock_order.sql | 2026-12-21 | Supabase connector, commit 670eec1. Verified: all 9 affected functions identical to the tested copy. Fixes the deadlock the live race test found |
+| 20261228000001_abuse_limits.sql | 2026-12-28 | Supabase connector, commit ead1f48, after hosted checks passed. Verified in a rolled-back test as a signed-in user: a normal enquiry saves, a 100 KB one and a batch of 501 are refused. Function identical to the tested copy, 5 triggers, 2 checks, 8 indexes, no trigger function callable by users |
+| 20261222000001_owner_mfa.sql | **Not applied** | Waiting for the owner to enrol an authenticator |
 
 **Dashboard sign-in:** use **Continue with ChatGPT** (the owner's wgwwells1 account). "Continue with GitHub" opens a different, empty account.
 
