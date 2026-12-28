@@ -18,6 +18,7 @@
     "check:postgres": "node scripts/check-postgres.ts",
     "check:release": "npm run typecheck && npm run app:build && npm test && npm run check:postgres",
     "check:browser": "node scripts/check-browser.mjs",
+    "check:scale": "node scripts/check-scale.ts",
     "check:live": "node scripts/check-live.mjs"
   },
   "devDependencies": {

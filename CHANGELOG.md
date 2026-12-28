@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28 (Claude)
+- Database access is worked out once per query instead of once per row. Added `npm run check:scale` and an investor review.
 - Lead insight for Drive Growth and Pro: explainable buying signals, keen buyers waiting, possible duplicates, a suggested next step, and an accuracy check on the dealer's own results.
 - Company view in the owner dashboard.
 - Proposed £149 enquiry check page, and a private sales pipeline that enforces the outreach rules.

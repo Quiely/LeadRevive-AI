@@ -5,7 +5,7 @@ Checked by Claude against the code and official pages on 20 December 2026. If a 
 ## Who does what
 - Dealer = **controller** of its customers' data. LeadRevive AI = **processor** for it.
 - LeadRevive AI = **controller** for dealer users' accounts, its own emails and website visits.
-- Legal name of the operator: **[OWNER TO DECIDE: own name as sole trader, or a limited company]**. Contact hello@leadrevive.uk. No postal address published yet.
+- Legal name of the operator: **the owner's own name, as a sole trader trading as LeadRevive AI** (decided 28 December 2026; the name itself stays out of this public repository). Contact hello@leadrevive.uk. No postal address published yet.
 
 ## What the app holds about a dealer's customers
 Name, email, phone, where the enquiry came from, what they asked (message text), vehicle, budget, part-exchange and finance interest (yes/no), status, notes, contact log, follow-up and appointment dates, draft and approved replies, opt-out state. Opt-out list entries hold a SHA-256 hash of the email or phone, not the address itself. Dealers are told not to enter sensitive details; free-text boxes can't prevent it.

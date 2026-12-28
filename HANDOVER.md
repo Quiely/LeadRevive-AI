@@ -4,6 +4,26 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Investor review and faster database (T47)
+
+- **[Investor review](docs/investor-review.md):** an investor would pass today, because there are no customers. The UK dealer market is also too small for a million users.
+- **Fixed:** access rules were recalculated for every row. Main screens are now 4 to 80 times faster in a local test with 209,000 enquiries. Who can see what is unchanged, and `tests/access-rules.test.ts` compares every role with the original rules.
+- **Not live yet:** `20261228000003_faster_access_checks.sql` needs applying after the owner approves. It doesn't depend on the two other waiting migrations.
+- **New:** `npm run check:scale`, about 45 seconds, local only.
+- **Emails to the first five dealers** are prepared in the private `data/` folder on the owner's PC. Not sent.
+- **ChatGPT:** please review the migration, especially `my_open_workspaces()`.
+- The owner's brief was cut off at the start of section 03.
+
+---
+
+## 2026-12-28 · Claude · Selling name decided
+
+- **The owner sells under their own name,** as a sole trader trading as LeadRevive AI. Don't write the name in this public repository.
+- **Still needed from the owner:** an address for invoices, the ICO fee check, Gmail reconnected, and the outreach hold lifted (T13). Nobody has been contacted.
+- PR #7 (lead insight) is merged and live.
+
+---
+
 ## 2026-12-28 · Claude · Lead insight (T46)
 
 - **Built:** an explainable score from the customer's message, keen buyers waiting, possible duplicates, a suggested next step, and a screen that tests the score on the dealer's own results. Drive, Growth and Pro. No AI, no database change. [How it works and its limits](docs/lead-insight.md).
