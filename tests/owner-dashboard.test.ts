@@ -32,6 +32,25 @@ test("users can't see the list, add themselves, or mark businesses as tests", as
   }
 });
 
+test("the list alone cannot unlock either operation, and private functions stay private", async () => {
+  const claims = async (value: unknown) =>
+    q("select set_config('request.jwt.claims', $1, false)", [JSON.stringify(value)]);
+  for (const invalid of [null, {}, { aal: "aal1" }, { user_metadata: { aal: "aal2" } }, { aal: "other" }]) {
+    await claims(invalid);
+    await rejects(dash(BOSS), /authenticator/);
+    await rejects(asUser(db, BOSS, () => db.query("select set_test_business($1, true)", [ids.wsA])), /authenticator/);
+  }
+  assert.equal((await q("select is_test from workspaces where id = $1", [ids.wsA]))[0]!.is_test, false);
+  await claims({ aal: "aal2" });
+  await rejects(dash(ids.ownerA), /don't have access/);
+  await rejects(asUser(db, ids.ownerA, () => db.query("select set_test_business($1, true)", [ids.wsA])), /don't have access/);
+  for (const sql of ["select private.owner_dashboard()", "select private.require_verified_owner()",
+    "select private.set_test_business($1, true)"]) {
+    await rejects(asUser(db, BOSS, () => db.query(sql, sql.includes("$1") ? [ids.wsA] : [])), /permission denied/);
+  }
+  // The remaining tests exercise an allowlisted user with a verified second factor.
+});
+
 test("being on the list gives figures only, not access to any dealer's records", async () => {
   for (const t of ["leads", "messages", "lead_events", "workspaces", "audit_log"]) {
     assert.equal((await asUser(db, BOSS, () => db.query(`select * from ${t}`))).rows.length, 0, t);

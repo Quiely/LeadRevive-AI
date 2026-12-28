@@ -4,6 +4,7 @@ import { createClient, type Session } from "@supabase/supabase-js";
 import type { CloudBackend } from "./backend.ts";
 import { RepoError } from "./repo.ts";
 import { SupabaseRepo } from "./supabaseRepo.ts";
+import { ownerAccess } from "./ownerAccess.ts";
 
 export interface SupabaseConfig {
   url: string;
@@ -44,6 +45,7 @@ export function openSupabaseBackend(config: SupabaseConfig): CloudBackend {
 
   return {
     mode: "supabase",
+    ownerAccess: ownerAccess(sb.auth.mfa),
 
     async sendSignInLink(email) {
       const address = email.trim().toLowerCase();

@@ -231,10 +231,13 @@ function History({ repo, ws, id, revision }: PanelProps) {
 
 export function LeadDetail(props: DetailProps) {
   const { repo, ws, id, revision, back, setDirty } = props;
-  // Two forms can be open at once: leaving is only safe when neither has unsaved changes.
+  // Track each editor separately. Saving a vehicle must not clear a draft warning.
   const [progressDirty, setProgressDirty] = useState(false);
   const [vehicleDirty, setVehicleDirty] = useState(false);
-  useEffect(() => setDirty(progressDirty || vehicleDirty), [progressDirty, vehicleDirty, setDirty]);
+  const [messageDirty, setMessageDirty] = useState(false);
+  const [contactDirty, setContactDirty] = useState(false);
+  useEffect(() => setDirty(progressDirty || vehicleDirty || messageDirty || contactDirty),
+    [progressDirty, vehicleDirty, messageDirty, contactDirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
   const load = useCallback(() => repo.getLead(ws.id, id), [repo, ws.id, id]);
   const { data: lead, error, retry, loading } = useLoad(load, revision);
@@ -259,6 +262,11 @@ export function LeadDetail(props: DetailProps) {
             </div>
             {loading && <Loading label="Refreshing…" />}
           </div>
+          <nav className="lead-shortcuts" aria-label="Jump to enquiry section">
+            <a href="#contact-log">Contact log</a>
+            <a href="#reply-panel">Replies</a>
+            <a href="#schedule">Follow-ups &amp; appointments</a>
+          </nav>
           <div className="detail-grid">
             <div className="stack">
               <Contact {...props} lead={lead} />
@@ -269,9 +277,9 @@ export function LeadDetail(props: DetailProps) {
             </div>
             <div className="stack">
               <VehicleCard {...props} lead={lead} setDirty={setVehicleDirty} />
-              <ContactLog {...props} lead={lead} />
-              <Messages {...props} lead={lead} leadLoading={loading || Boolean(error)} />
-              <Schedule {...props} />
+              <ContactLog {...props} lead={lead} setDirty={setContactDirty} />
+              <Messages {...props} lead={lead} setDirty={setMessageDirty} leadLoading={loading || Boolean(error)} />
+              <div id="schedule" className="stack" tabIndex={-1}><Schedule {...props} /></div>
             </div>
           </div>
         </>}

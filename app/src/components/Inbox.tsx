@@ -1,8 +1,10 @@
+import { ukDate } from "../data/ukDate.ts";
+import { workOn, attentionRows } from "./inboxWork.ts";
 import { useCallback, useEffect, useState } from "react";
 import { getPlan, hasFeature } from "../../../src/shared/plans.ts";
 import type { Repo } from "../data/repo.ts";
 import { LEAD_STATUSES } from "../data/types.ts";
-import type { AttentionItem, Lead, TodaySummary, WorkspaceSummary } from "../data/types.ts";
+import type { AttentionItem, AttentionReason, Lead, TodaySummary, WorkspaceSummary } from "../data/types.ts";
 import { REASON_HELP, REASON_LABELS, attentionByLead, sinceText } from "./attention.ts";
 import {
   Badge, Empty, ErrorBox, Loading, formatDate, title, today, useLoad,
@@ -26,6 +28,9 @@ interface Props {
   setStatus: (value: string) => void;
   todayFilter: TodayFilter;
   setTodayFilter: (value: TodayFilter) => void;
+  reason: AttentionReason | "";
+  setReason: (reason: AttentionReason | "") => void;
+  refresh: () => void;
   revision: number;
 }
 
@@ -53,14 +58,6 @@ function budget(value: string | undefined): string | null {
   return Number.isFinite(amount) ? pounds.format(amount) : null;
 }
 
-function localDay(date: Date): string {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
 function daysBetween(earlier: string, later: string): number {
   // Compare calendar dates independently of daylight-saving transitions.
   return Math.round(
@@ -73,7 +70,7 @@ function age(receivedAt: string, date: string): string {
   const received = new Date(receivedAt);
   if (Number.isNaN(received.getTime())) return "Date unavailable";
 
-  const days = daysBetween(localDay(received), date);
+  const days = daysBetween(ukDate(received), date);
   if (days < 0) return formatDate(receivedAt);
   if (days === 0) return "Today";
   return `${days} ${days === 1 ? "day" : "days"} ago`;
@@ -105,7 +102,7 @@ function matchesToday(
   lead: Lead,
   filter: TodayFilter,
   date: string,
-  appointmentIds: ReadonlySet<string>,
+  workIds: ReadonlySet<string>,
   attention: ReadonlyMap<string, AttentionItem>,
 ): boolean {
   if (!filter) return true;
@@ -119,17 +116,17 @@ function matchesToday(
     case "overdueFollowUps":
       return Boolean(lead.nextFollowUpOn && lead.nextFollowUpOn < date);
     case "followUpsDueToday":
-      return lead.nextFollowUpOn === date;
     case "appointmentsToday":
-      return appointmentIds.has(lead.id);
+      return workIds.has(lead.id);
   }
   return true;
 }
 
 export function Inbox({
   repo, ws, open, create, report, cars, templates, businessData, search, setSearch, status, setStatus,
-  todayFilter, setTodayFilter, revision,
+  todayFilter, setTodayFilter, reason, setReason, refresh, revision,
 }: Props) {
+  const [page, setPage] = useState({ key: "", limit: 50 });
   const [query, setQuery] = useState(search);
   const [date, setDate] = useState(today);
   const plan = getPlan(ws.division, ws.tier);
@@ -157,28 +154,18 @@ export function Inbox({
   }, []);
 
   const loadSummary = useCallback(
-    () => repo.today(ws.id),
-    [repo, ws.id]
+    async () => ({ date, counts: await repo.today(ws.id) }),
+    [repo, ws.id, date]
   );
 
   const summary = useLoad(loadSummary, revision);
 
-  useEffect(() => {
-    // Refresh workspace counts when the local calendar day changes.
-    const now = new Date();
-    const midnight = new Date(
-      now.getFullYear(), now.getMonth(), now.getDate() + 1
-    );
-    const timer = window.setTimeout(
-      summary.retry,
-      midnight.getTime() - now.getTime() + 100
-    );
-    return () => window.clearTimeout(timer);
-  }, [date, summary.retry]);
-
+  // The hook keeps its previous result until its next effect. Never put a new filter's
+  // label on the old rows, even for that first render after the selection changes.
+  const selection = JSON.stringify([ws.id, query, status, todayFilter, date, revision]);
   const load = useCallback(async () => {
     const selected = LEAD_STATUSES.find(item => item === status);
-    const [leads, scheduled, queue] = await Promise.all([
+    const [leads, scheduled, tasks, queue] = await Promise.all([
       repo.listLeads(ws.id, {
         ...(selected ? { status: selected } : {}),
         ...(query.trim() ? { search: query.trim() } : {}),
@@ -186,29 +173,20 @@ export function Inbox({
       appointments && todayFilter === "appointmentsToday"
         ? repo.listAppointments(ws.id)
         : Promise.resolve([]),
+      followUps && todayFilter === "followUpsDueToday"
+        ? repo.listTasks(ws.id)
+        : Promise.resolve([]),
       repo.attentionQueue(ws.id),
     ]);
     const attention = attentionByLead(queue);
 
-    const appointmentIds = new Set(
-      scheduled
-        .filter(item =>
-          !item.cancelledAt && localDay(new Date(item.startsAt)) === date)
-        .map(item => item.leadId)
-    );
+    const workIds = workOn(date, scheduled, tasks);
 
     const visible = leads.filter(lead =>
-      matchesToday(lead, todayFilter, date, appointmentIds, attention)
+      matchesToday(lead, todayFilter, date, workIds, attention)
     );
 
-    if (todayFilter === "needsAttention") {
-      // Longest-waiting first.
-      visible.sort((a, b) =>
-        attention.get(a.id)!.waitingSince.localeCompare(attention.get(b.id)!.waitingSince));
-      return { leads: visible, attention };
-    }
-
-    if (prioritise) {
+    if (prioritise && todayFilter !== "needsAttention") {
       visible.sort((a, b) => {
         const difference =
           priority(a, date, followUps) - priority(b, date, followUps);
@@ -223,17 +201,25 @@ export function Inbox({
       });
     }
 
-    return { leads: visible, attention };
+    return { leads: visible, attention, selection };
   }, [
     repo, ws.id, prioritise, followUps, appointments,
-    query, status, todayFilter, date,
+    query, status, todayFilter, date, selection,
   ]);
 
   const { data: loaded, error, loading, retry } = useLoad(load, revision);
-  const data = loaded?.leads;
+  const matching = loaded?.selection === selection ? loaded.leads : undefined;
+  const attentionMode = todayFilter === "needsAttention";
+  const data = matching && attentionMode && loaded
+    ? attentionRows(matching, loaded.attention, reason) : matching;
+  const key = selection + reason;
+  const limit = page.key === key ? page.limit : 50;
+  const reasons = Object.keys(REASON_LABELS) as AttentionReason[];
+  const refreshing = loading || summary.loading;
   const filtered = Boolean(search || status || todayFilter);
 
   function clear() {
+    setReason("");
     setSearch("");
     setQuery("");
     setStatus("");
@@ -241,29 +227,28 @@ export function Inbox({
   }
 
   function chooseToday(key: keyof TodaySummary) {
-    setSearch("");
-    setQuery("");
-    setStatus("");
+    clear();
     setTodayFilter(todayFilter === key ? "" : key);
   }
 
   return (
-    <section className="stack">
+    <section className="stack inbox-screen">
       <div className="row page-heading">
-        <div>
-          <h1>Leads inbox</h1>
-          <p>{prioritise
-            ? "Overdue and due follow-ups first, then new enquiries."
-            : "Manage enquiries and keep track of next steps."}</p>
-        </div>
+        <h1>Leads inbox</h1>
         <div className="actions">
-          {ws.division === "drive" && (
-            <button className="ghost" onClick={cars}>Interested buyers</button>
-          )}
-          <button className="ghost" onClick={report}>Performance report</button>
-          <button className="ghost" onClick={templates}>Reply templates</button>
-          <button onClick={create}>
+          <button className="add-enquiry" onClick={create}>
             <span aria-hidden="true">＋</span> New enquiry
+          </button>
+          {ws.division === "drive" && (
+            <button className="ghost" onClick={cars} aria-label="Interested buyers">
+              <span className="long-label">Interested </span><span>buyers</span>
+            </button>
+          )}
+          <button className="ghost" onClick={report} aria-label="Performance report">
+            <span className="long-label">Performance </span><span>report</span>
+          </button>
+          <button className="ghost" onClick={templates} aria-label="Reply templates">
+            <span className="long-label">Reply </span><span>templates</span>
           </button>
         </div>
       </div>
@@ -271,12 +256,18 @@ export function Inbox({
       <section className="today-summary" aria-labelledby="today-heading"
         aria-busy={summary.loading}>
         <div className="row">
-          <h2 id="today-heading">Today</h2>
-          <small>{formatDate(date)}</small>
+          <h2 id="today-heading">Today <small>{formatDate(date)} · UK</small></h2>
+          <button type="button" className="refresh" aria-label="Refresh inbox"
+            disabled={refreshing} onClick={refresh}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.7 6"/>
+            </svg>
+            {refreshing ? "Updating…" : "Refresh"}
+          </button>
         </div>
         {summary.error
           ? <ErrorBox message={summary.error} retry={summary.retry} />
-          : !summary.data
+          : summary.data?.date !== date || summary.loading
             ? <Loading label="Loading today's summary…" />
             : <div className="today-cards">
               {cards.map(key => (
@@ -286,7 +277,7 @@ export function Inbox({
                   aria-controls="inbox-results"
                   onClick={() => chooseToday(key)}>
                   <span>{labels[key]}</span>
-                  <strong>{summary.data?.[key]}</strong>
+                  <strong>{summary.data?.counts[key]}</strong>
                 </button>
               ))}
             </div>}
@@ -295,15 +286,16 @@ export function Inbox({
       <div className="panel inbox">
         <div className="filters">
           <label>
-            Search leads
+            <span className="sr-only">Search leads</span>
             <input type="search" value={search}
-              placeholder="Name, phone, email or interest…"
+              placeholder="Search leads" title="Name, phone, email, stock reference or interest"
               onChange={event => setSearch(event.target.value)} />
           </label>
           <label>
-            Status
+            <span className="sr-only">Status</span>
             <select value={status}
               onChange={event => {
+                setReason("");
                 setStatus(event.target.value);
                 setTodayFilter("");
               }}>
@@ -318,7 +310,18 @@ export function Inbox({
           </button>}
         </div>
 
-        <div id="inbox-results" aria-busy={loading || query !== search}>
+        {attentionMode && !error && !loading && query === search && matching && loaded && <div className="reason-filters" role="group" aria-label="Reason for attention">
+          <button type="button" aria-pressed={!reason} onClick={() => setReason("")}>All reasons</button>
+          {reasons.map(item => {
+            const count = matching.filter(lead => loaded.attention.get(lead.id)?.reasons.includes(item)).length;
+            if (!count && reason !== item) return null;
+            return <button type="button" key={item} title={REASON_HELP[item]}
+              aria-pressed={reason === item} onClick={() => setReason(item)}>
+              {REASON_LABELS[item]} <b>{count}</b>
+            </button>;
+          })}
+        </div>}
+        <div id="inbox-results" tabIndex={-1} aria-busy={loading || query !== search || (!data && !error)}>
           {error ? <ErrorBox message={error} retry={retry} />
             : loading || !data || query !== search
               ? <Loading label="Finding enquiries…" />
@@ -326,6 +329,7 @@ export function Inbox({
                 <div className="list-summary row">
                   <strong aria-live="polite" aria-atomic="true">
                     {todayFilter && `${labels[todayFilter]} · `}
+                    {reason && REASON_LABELS[reason] + " · "}
                     {data.length} {data.length === 1 ? "lead" : "leads"}
                   </strong>
                   {todayFilter === "needsAttention"
@@ -334,9 +338,9 @@ export function Inbox({
                 </div>
                 {!data.length ? (
                   <Empty>
-                    <h2>{todayFilter === "needsAttention" ? "Nothing needs attention"
+                    <h2>{attentionMode && !reason && !search ? "Nothing needs attention"
                       : filtered ? "No matching leads" : "Your inbox is clear"}</h2>
-                    <p>{todayFilter === "needsAttention"
+                    <p>{attentionMode && !reason && !search
                       ? "No leads meet the attention rules right now. New enquiries appear after two business hours without a reply."
                       : filtered
                       ? "Try a different search or clear your filters."
@@ -352,9 +356,10 @@ export function Inbox({
                       <span>Status</span><span>Received</span><span />
                     </div>
                     <ul className="lead-list">
-                      {data.map(lead => {
+                      {data.slice(0, limit).map(lead => {
                         const amount = budget(lead.details.budget);
                         const due = followUps ? dueLabel(lead, date) : null;
+                        const alsoDueToday = todayFilter === "followUpsDueToday" && lead.nextFollowUpOn !== date;
                         const needs = loaded?.attention.get(lead.id);
                         // The follow-up badge already says it; don't repeat it.
                         const reasons = (needs?.reasons ?? []).filter(r => !(due && r === "overdue_follow_up"));
@@ -377,6 +382,7 @@ export function Inbox({
                                       {needs && sinceText(needs, reason)}
                                     </span>
                                   ))}
+                                  {alsoDueToday && <span className="badge due">Follow-up due today</span>}
                                   {due && (
                                     <span className={`badge ${
                                       lead.nextFollowUpOn === date
@@ -412,6 +418,14 @@ export function Inbox({
                         );
                       })}
                     </ul>
+                    {data.length > limit && <div className="more-leads">
+                      <button type="button" className="ghost" onClick={() => {
+                        setPage({ key, limit: limit + 50 });
+                        requestAnimationFrame(() => document.querySelectorAll<HTMLButtonElement>(".lead-row")[limit]?.focus());
+                      }}>
+                        Show more · {limit} of {data.length}
+                      </button>
+                    </div>}
                   </>
                 )}
               </>}

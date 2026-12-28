@@ -1,4 +1,5 @@
 // Wording for the "Needs attention" queue, shared by the inbox and the lead page.
+import { ukDate } from "../data/ukDate.ts";
 import type { AttentionItem, AttentionReason, ContactChannel } from "../data/types.ts";
 
 export const REASON_LABELS: Record<AttentionReason, string> = {
@@ -28,13 +29,15 @@ export const CHANNEL_LABELS: Record<ContactChannel, string> = {
 
 /** "45 min", "3 hrs", "2 days": clock time since something happened (not business hours). */
 export function waited(sinceIso: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(sinceIso)) / 60_000));
+  const since = Date.parse(sinceIso);
+  if (!Number.isFinite(since)) return "an unknown time";
+  const minutes = Math.max(0, Math.floor((now - since) / 60_000));
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return `${hours} ${hours === 1 ? "hr" : "hrs"}`;
   // From two days on, count calendar days like the rest of the inbox ("Received 4 days ago").
-  const day = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
-  return `${Math.round((day(now) - day(Date.parse(sinceIso))) / 86_400_000)} days`;
+  const day = (ms: number) => Date.parse(ukDate(new Date(ms)));
+  return `${Math.round((day(now) - day(since)) / 86_400_000)} days`;
 }
 
 /** " · enquired 3 hrs ago" / " · 3 hrs ago" for the reasons where the clock matters. */

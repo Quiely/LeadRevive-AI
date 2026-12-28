@@ -15,6 +15,7 @@ const reasons = {
 interface MessageProps extends PanelProps {
   lead: Lead;
   leadLoading: boolean;
+  setDirty: (dirty: boolean) => void;
 }
 
 interface CardProps extends MessageProps {
@@ -39,7 +40,7 @@ function channelName(channel: Message["channel"]): string {
 }
 
 function MessageCard({
-  message, repo, ws, refresh, lead, leadLoading, focusRequest,
+  message, repo, ws, refresh, lead, leadLoading, focusRequest, setDirty,
 }: CardProps) {
   const [body, setBody] = useState(message.body);
   const { busy, error, run } = useAction();
@@ -51,6 +52,13 @@ function MessageCard({
   const notes = draft && outbound ? unfinishedNotes(body) : [];
   const [copied, setCopied] = useState("");
   const editable = draft && outbound && !lead.optedOut;
+  // Only the one open outbound draft can affect navigation. Historical cards
+  // must not reset the active editor when they render.
+  useEffect(() => {
+    if (!editable || !changed) return;
+    setDirty(true);
+    return () => setDirty(false);
+  }, [editable, changed, setDirty]);
   const recipient = recipientFor(message, lead);
   const channel = channelName(message.channel);
 
@@ -119,7 +127,7 @@ function MessageCard({
                   ? `No recipient available for ${channel}. Update the contact details before approval.`
                   : message.channel === "manual"
                     ? <>Manual delivery to <bdi>{recipient}</bdi></>
-                    : <>Will be sent by {channel} to <bdi>{recipient}</bdi></>}
+                    : <>Review {channel} recipient · <bdi>{recipient}</bdi></>}
             </strong>
           )}
         </div>
@@ -229,6 +237,8 @@ export function Messages(props: MessageProps) {
   const load = useCallback(() => repo.listMessages(ws.id, id), [repo, ws.id, id]);
   const { data, error, loading, retry } = useLoad(load, revision);
   const action = useAction();
+  const [editing, setEditing] = useState(false);
+  useEffect(() => props.setDirty(editing), [editing, props.setDirty]);
   const loadTemplates = useCallback(() => repo.listTemplates(ws.id), [repo, ws.id]);
   const templates = useLoad(loadTemplates, revision);
   const [choice, setChoice] = useState("general");
@@ -271,7 +281,7 @@ export function Messages(props: MessageProps) {
   }
 
   return (
-    <section className="panel stack" aria-busy={loading || action.busy}>
+    <section id="reply-panel" className="panel stack" tabIndex={-1} aria-busy={loading || action.busy}>
       <div className="row">
         <h2>Messages</h2>
       </div>
@@ -286,7 +296,7 @@ export function Messages(props: MessageProps) {
               ))}
             </select>
           </label>
-          <button disabled={action.busy || loading || leadLoading || !chosen}
+          <button disabled={editing || action.busy || loading || leadLoading || !chosen}
             onClick={draft}>
             {action.busy ? "Preparing…" : "Draft a reply"}
           </button>
@@ -305,7 +315,7 @@ export function Messages(props: MessageProps) {
             <p>Prepare a template reply here, approve it, send it yourself, then mark it as sent.</p>
           </Empty>
         ) : data.map(message => (
-          <MessageCard {...props} message={message}
+          <MessageCard {...props} setDirty={setEditing} message={message}
             focusRequest={target.id === message.id ? target.request : 0}
             key={`${message.id}-${message.contentVersion}-${message.status}`} />
         ))}

@@ -289,11 +289,12 @@ function EnquiryForm({
   );
 }
 
-export function NewLead({ repo, ws, back, created }: NewLeadProps) {
+export function NewLead({ repo, ws, back, created, setDirty }: NewLeadProps & { setDirty: (value: boolean) => void }) {
   const { busy, error, run, setError } = useAction();
   const [mode, setMode] = useState<"manual" | "paste">("manual");
   const [raw, setRaw] = useState("");
   const [parsed, setParsed] = useState<ParsedEnquiry | null>(null);
+  const [reviewEdited, setReviewEdited] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
 
   function clearError() {
@@ -320,6 +321,8 @@ export function NewLead({ repo, ws, back, created }: NewLeadProps) {
   }
 
   function editEmail() {
+    if (reviewEdited && !window.confirm("Discard the edits on this review and return to the pasted email?")) return;
+    setReviewEdited(false);
     clearError();
     setParsed(null);
   }
@@ -418,7 +421,10 @@ export function NewLead({ repo, ws, back, created }: NewLeadProps) {
   }
 
   return (
-    <div className="narrow stack">
+    <div className="narrow stack" onChange={() => {
+      setDirty(true);
+      if (mode === "paste" && parsed) setReviewEdited(true);
+    }}>
       <Back onClick={back} />
       <div>
         <h1>New enquiry</h1>

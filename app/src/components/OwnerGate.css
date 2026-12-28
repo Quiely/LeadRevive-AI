@@ -1,0 +1,4 @@
+.owner-gate { max-width: 29rem; margin: 5vh auto; padding: clamp(1.25rem, 5vw, 2rem); }
+.owner-gate img { display: block; max-width: 100%; height: auto; margin-inline: auto; background: white; padding: 10px; }
+.owner-gate code { display: block; overflow-wrap: anywhere; padding: 1rem 0; }
+.owner-gate input { font: 1.55rem monospace; letter-spacing: .3em; text-align: center; }

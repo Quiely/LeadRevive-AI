@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { CONTACT_CHANNELS } from "../data/types.ts";
 import type { ContactChannel, ContactEvent, Lead } from "../data/types.ts";
@@ -20,7 +20,7 @@ function who(event: ContactEvent, me: string): string {
 }
 
 /** What needs doing for this lead, plus a log of real contact in either direction. */
-export function ContactLog({ repo, ws, id, revision, refresh, lead }: PanelProps & { lead: Lead }) {
+export function ContactLog({ repo, ws, id, revision, refresh, lead, setDirty }: PanelProps & { lead: Lead; setDirty: (dirty: boolean) => void }) {
   const load = useCallback(async () => {
     const [events, queue] = await Promise.all([repo.listContacts(ws.id, id), repo.attentionQueue(ws.id)]);
     return { events, needs: queue.find((item) => item.leadId === id) ?? null };
@@ -32,6 +32,7 @@ export function ContactLog({ repo, ws, id, revision, refresh, lead }: PanelProps
   const [channel, setChannel] = useState<ContactChannel>("phone");
   const [when, setWhen] = useState("");
   const [note, setNote] = useState("");
+  useEffect(() => setDirty(Boolean(note || when)), [note, when, setDirty]);
   const outboundBlocked = lead.optedOut && direction === "outbound";
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -54,7 +55,7 @@ export function ContactLog({ repo, ws, id, revision, refresh, lead }: PanelProps
   }
 
   return (
-    <section className="panel stack" aria-busy={loading || action.busy}>
+    <section id="contact-log" tabIndex={-1} className="panel stack" aria-busy={loading || action.busy}>
       <h2>Contact log</h2>
 
       {data?.needs && (

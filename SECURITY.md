@@ -26,3 +26,6 @@
 
 ## Reporting a problem
 Open a private security advisory on GitHub, not a public issue.
+
+## Owner dashboard release branch
+Both owner operations require the private user allowlist and a second factor on the signed-in session. The app's button is only for navigation. The database must enforce access even if the app is bypassed. Enrolment, separate recovery access and migration checks are covered in the [release procedure](docs/owner-release.md). Verify them before rollout. Never put a setup code, token, screenshot of a QR code, backup, personal inbox address or support record in a public issue or commit.
