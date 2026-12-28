@@ -18,6 +18,19 @@ Prices below were displayed on supplier pages reviewed on 22 December 2026. They
 | [Dealer Control Hub](https://dealercontrolhub.com/) | Entry price £199 per month excluding VAT. Larger packages start at £499 and £899. | Find out who owns first response and which report helps a manager catch missed calls. |
 | [Cersus](https://cersus.co.uk/products/cersus-dms) | £49, £99 and £199 a month by stock level, plus a stated £250 setup fee. | Check whether the dealer needs a full management system or just help following up. |
 
+Rechecked on 28 December 2026 from the suppliers' own pages, excluding VAT:
+
+| Supplier | Price a month | Relevant to LeadRevive | Not clear from the page |
+|---|---|---|---|
+| [Autolytix](https://autolytix.co.uk/) | £40, £75 or £100 by vehicles in stock | One inbox, AI reply drafts, automatic follow-up sequences, rolling monthly contract, 30-day trial | How well the follow-ups work |
+| [MotorDesk](https://motordesk.com/pricing/) | £269 for 50 vehicles and 5 staff | Website, one inbox, AI reply drafts, no minimum term, 30-day trial | Prices of the other plans |
+| [Dealix](https://www.dealix.co.uk/) | £99, £249 or £499 | AI auto-reply listed on Growth | Reports and follow-up sequences appear both in plans and on the roadmap |
+| [Dealer Control Hub](https://dealercontrolhub.com/) | From £199, £499 or £899 | Reply-time monitoring only on the top plan | Setup fee and contract |
+
+**What this means.** At £299 for Essential we cost more than products that also include a website, stock tools or AI drafts, which we don't have yet. Price is not our advantage and the site must not claim it is. What we can show today is narrower: only confirmed contact counts, waiting time runs on the dealer's own opening hours, and buyers who went quiet after a first reply are flagged. Test that against £99 and £149 as well as £299 in the first five demos. The owner decides any price change.
+
+We found no independent, current UK figure for abandoned follow-ups. Trade articles quote supplier studies we could not open, so don't quote a percentage in marketing.
+
 The £299/£599/£999 proposals are commercially unproven. Keep a record of price objections before investing in integrations. A £10 Starter interest test offers a checklist and three replies. It creates no membership, billing obligation or data entitlement. Measure explicit requests, then test willingness to pay separately.
 
 ## Five-minute walkthrough
