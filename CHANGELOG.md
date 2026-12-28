@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28 (Claude)
+- Company view in the owner dashboard.
 - Proposed £149 enquiry check page, and a private sales pipeline that enforces the outreach rules.
 - Fixed an unreadable button on the Starter page.
 - Size and daily limits stop one account from filling the shared database. Opt-outs are never limited.

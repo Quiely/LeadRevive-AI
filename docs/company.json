@@ -1,0 +1,25 @@
+{
+  "note": "Goals and owner decisions shown in Your business > Company. Public file: no names, prospects, figures from the live system or secrets. Update it in the same PR as the work.",
+  "updated": "2026-12-28",
+  "goals": [
+    { "title": "Contact the first ten dealers", "measure": "contacted", "target": 10 },
+    { "title": "Hold five demos or calls", "measure": "demos", "target": 5 },
+    { "title": "Agree the first sale", "measure": "won", "target": 1 },
+    { "title": "Get Drive ready for real customers", "measure": "ready", "target": 6 }
+  ],
+  "ready": [
+    { "title": "Paid database plan, so it can't pause and is backed up", "done": false },
+    { "title": "A restore of the live database has been tested", "done": false },
+    { "title": "Supabase data processing agreement accepted", "done": false },
+    { "title": "Privacy notice and dealer agreement approved", "done": false },
+    { "title": "Owner's authenticator required by the live database", "done": false },
+    { "title": "Entry price for Drive decided", "done": false }
+  ],
+  "decisions": [
+    { "title": "Set up your authenticator", "why": "Unlocks the sales pipeline and locks this dashboard properly.", "task": "T37" },
+    { "title": "Choose the name you sell under, and check the ICO fee", "why": "Both are needed before the first invoice.", "task": "T44" },
+    { "title": "Lift the outreach hold", "why": "No dealer can be contacted until you do.", "task": "T13" },
+    { "title": "Approve a paid database plan before any pilot", "why": "The free plan pauses after about a week unused.", "task": "T41" },
+    { "title": "Decide which Drive prices to test", "why": "£299 is above broader rival products.", "task": "T7" }
+  ]
+}

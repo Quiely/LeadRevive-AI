@@ -6,6 +6,7 @@ import type { OwnerDashboard as Dashboard } from "../data/types.ts";
 import {
   Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
+import CompanyView from "./CompanyView.tsx";
 import SalesPipeline from "./SalesPipeline.tsx";
 import "./OwnerDashboard.css";
 
@@ -158,7 +159,7 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
     });
   }
 
-  const [sales, setSales] = useState(false);
+  const [view, setView] = useState<"company" | "dealers" | "sales">("company");
   const busy = loading || action.busy;
   const header = (
     <>
@@ -176,13 +177,13 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
         </button>
       </div>
       <div className="actions" role="group" aria-label="Dashboard section">
-        <button type="button" className={sales ? "ghost" : ""} aria-pressed={!sales} onClick={() => setSales(false)}>Dealers</button>
-        <button type="button" className={sales ? "" : "ghost"} aria-pressed={sales} onClick={() => setSales(true)}>Sales</button>
+        {(["company", "dealers", "sales"] as const).map(name => <button key={name} type="button"
+          className={view === name ? "" : "ghost"} aria-pressed={view === name} onClick={() => setView(name)}>{title(name)}</button>)}
       </div>
     </>
   );
 
-  if (sales) return <div className="owner-dashboard stack">{header}<SalesPipeline repo={repo} /></div>;
+  if (view === "sales") return <div className="owner-dashboard stack">{header}<SalesPipeline repo={repo} /></div>;
   if (loading || error || !data) return (
     <div className="owner-dashboard stack">
       {header}
@@ -190,6 +191,9 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
         <Loading label="Getting your business figures…" />}
     </div>
   );
+
+  if (view === "company") return <div className="owner-dashboard stack">{header}
+    <CompanyView repo={repo} dashboard={data} open={setView} /></div>;
 
   const t = data.totals;
   const dealers = data.businesses.filter(b => !b.isTest)
