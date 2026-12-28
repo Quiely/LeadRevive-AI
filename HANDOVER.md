@@ -4,6 +4,14 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Selling name decided
+
+- **The owner sells under their own name,** as a sole trader trading as LeadRevive AI. Don't write the name in this public repository.
+- **Still needed from the owner:** an address for invoices, the ICO fee check, Gmail reconnected, and the outreach hold lifted (T13). Nobody has been contacted.
+- PR #7 (lead insight) is merged and live.
+
+---
+
 ## 2026-12-28 · Claude · Lead insight (T46)
 
 - **Built:** an explainable score from the customer's message, keen buyers waiting, possible duplicates, a suggested next step, and a screen that tests the score on the dealer's own results. Drive, Growth and Pro. No AI, no database change. [How it works and its limits](docs/lead-insight.md).

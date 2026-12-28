@@ -17,8 +17,8 @@ So sell a one-off **Enquiry check for £149** first ([page](../site/enquiry-chec
 
 ## Needed before the first sale (owner)
 1. ~~Approve the £149 price and the terms on the page.~~ Done.
-2. Choose the seller's name. A sole trader must show their own name and a contact address on invoices, even when using a business name.
-3. Use the ICO's online self-assessment to see whether the data protection fee applies.
+2. ~~Choose the seller's name.~~ The owner's own name, as a sole trader trading as LeadRevive AI. Still needed: an address where legal documents can be delivered. Invoices must show both ([GOV.UK](https://www.gov.uk/invoicing-and-taking-payment-from-customers/invoices-what-they-must-include)). Keep the name and address out of this public repository.
+3. Use the ICO's online self-assessment to see whether the [data protection fee](https://www.gov.uk/data-protection-register-notify-ico-personal-data) applies.
 4. Lift the outreach hold, then press Send on each message.
 
 VAT is only added if the business is VAT registered. Check with whoever handles the tax before the first invoice.

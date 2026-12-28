@@ -17,7 +17,7 @@
   ],
   "decisions": [
     { "title": "Set up your authenticator", "why": "Unlocks the sales pipeline and locks this dashboard properly.", "task": "T37" },
-    { "title": "Choose the name you sell under, and check the ICO fee", "why": "Both are needed before the first invoice.", "task": "T44" },
+    { "title": "Choose an address for invoices, and check the ICO fee", "why": "Both are needed before the first invoice.", "task": "T44" },
     { "title": "Lift the outreach hold", "why": "No dealer can be contacted until you do.", "task": "T13" },
     { "title": "Approve a paid database plan before any pilot", "why": "The free plan pauses after about a week unused.", "task": "T41" },
     { "title": "Decide which Drive prices to test", "why": "£299 is above broader rival products.", "task": "T7" }
