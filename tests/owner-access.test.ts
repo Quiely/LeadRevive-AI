@@ -79,3 +79,37 @@ test("a missing factor id or non-image QR fails closed", async () => {
     await assert.rejects(ownerAccess(api as unknown as Parameters<typeof ownerAccess>[0]).start(), /start setup/);
   }
 });
+
+// Supabase Auth refuses a second factor with the same (blank) name while an unfinished one remains.
+function unfinished(options: { removeFails?: boolean } = {}) {
+  const factors = [
+    { id: "half-done", factor_type: "totp", status: "unverified" },
+    { id: "other-kind", factor_type: "phone", status: "unverified", friendly_name: "Phone" },
+  ];
+  const removed: string[] = [];
+  const api = {
+    getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null }),
+    listFactors: async () => ({ data: { all: [...factors], totp: [] }, error: null }),
+    unenroll: async ({ factorId }: { factorId: string }) => {
+      if (options.removeFails) return { data: null, error: { message: "private provider detail" } };
+      removed.push(factorId);
+      factors.splice(factors.findIndex((f) => f.id === factorId), 1);
+      return { data: { id: factorId }, error: null };
+    },
+    enroll: async () => factors.some((f) => !f.friendly_name)
+      ? { data: null, error: { code: "mfa_factor_name_conflict" } }
+      : { data: { id: "fresh", totp: { qr_code: "data:image/svg+xml;utf-8,test", secret: "test" } }, error: null },
+  };
+  return { removed, access: ownerAccess(api as unknown as Parameters<typeof ownerAccess>[0]) };
+}
+
+test("setup can be restarted after an unfinished attempt, removing only that attempt", async () => {
+  const { access, removed } = unfinished();
+  assert.equal((await access.start()).id, "fresh");
+  assert.deepEqual(removed, ["half-done"]);
+});
+
+test("a failed clean-up stops setup without exposing provider details", async () => {
+  const { access } = unfinished({ removeFails: true });
+  await assert.rejects(access.start(), /^Error: Couldn’t clear an unfinished setup\. Try again in a few minutes\.$/);
+});
