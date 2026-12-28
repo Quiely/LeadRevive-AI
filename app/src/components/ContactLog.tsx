@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { CONTACT_CHANNELS } from "../data/types.ts";
 import type { ContactChannel, ContactEvent, Lead } from "../data/types.ts";
 import { CHANNEL_LABELS, REASON_HELP, REASON_LABELS, sinceText } from "./attention.ts";
+import { chaseSince, chaseText } from "./chase.ts";
 import { Empty, ErrorBox, Loading, formatDate, useAction, useLoad } from "./UI.tsx";
 import type { PanelProps } from "./UI.tsx";
 
@@ -33,6 +34,9 @@ export function ContactLog({ repo, ws, id, revision, refresh, lead, setDirty }: 
   const [when, setWhen] = useState("");
   const [note, setNote] = useState("");
   useEffect(() => setDirty(Boolean(note || when)), [note, when, setDirty]);
+  // Open enquiries only: an opt-out, a sale or a lost deal must never read as a prompt to chase.
+  const chase = data && !lead.optedOut && lead.status !== "won" && lead.status !== "lost"
+    ? chaseText(chaseSince(data.events, lead)) : "";
   const outboundBlocked = lead.optedOut && direction === "outbound";
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -72,6 +76,8 @@ export function ContactLog({ repo, ws, id, revision, refresh, lead, setDirty }: 
           </ul>
         </div>
       )}
+
+      {chase && <p className="chase">{chase}</p>}
 
       <form className="stack" onSubmit={submit}>
         <div className="form-grid">

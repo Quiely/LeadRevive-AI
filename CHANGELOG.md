@@ -1,6 +1,7 @@
 # Changelog
 
-## 2026-12-28 (Claude, review branch)
+## 2026-12-28 (Claude)
+- The contact log shows how many times a buyer has been chased and which of phone or email is untried.
 - Owner authenticator setup can be restarted after an unfinished attempt.
 - Added `npm run check:live` for the website, app and sign-in service. Restored live sign-in after the free database plan paused.
 

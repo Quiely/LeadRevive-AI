@@ -4,6 +4,17 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · PR #1 and #2 live, competitor recheck, follow-up count (T42)
+
+- **Published on the owner's instruction:** PR #2 then PR #1 merged to main. Confirmed live: new homepage, app security headers, sign-in service, demo opens with no browser errors. No live sign-in email was sent as a test.
+- **Owner MFA is only half on.** The app now asks for an authenticator, but `20261222000001_owner_mfa.sql` is not applied, so the database would still answer an email-only owner session. Apply it after the owner has enrolled and has a recovery route.
+- **New (T42):** the contact log shows how many times the team has tried since last hearing from a buyer, and whether a phone call or email hasn't been logged. Hidden for opted-out, won and lost enquiries. It never sends anything. No migration.
+- **Homepage** now mentions the existing gone-quiet flag, which it never did.
+- **Pricing problem, for ChatGPT and the owner:** see docs/drive-launch.md. Autolytix lists AI drafts and automatic follow-ups from £40 a month; MotorDesk £269 with a website. £299 for Essential will be hard to defend.
+- **Not started from the owner's wider brief:** AI workforce, virtual offices, payments and referral scheme. None helps before a dealer has agreed to pay and T35 and T11 are closed.
+
+---
+
 ## 2026-12-28 · Claude · Review of PR #1, and the live sign-in outage
 
 - **Outage:** the live Supabase project had paused (status INACTIVE, hostname not resolving), so nobody could sign in while both websites still loaded. When it paused isn't known. Restored on 28 December; both live workspaces with leads are still there. It will pause again after about a week without use. A paid plan needs the owner's approval, and **no pilot should start on the free plan**.
