@@ -10,6 +10,7 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 - **Fixed:** a signed-up user could store unlimited records of unlimited size and fill the shared database. `20261228000001_abuse_limits.sql` adds size limits and rolling 24-hour limits per workspace (500 enquiries, 1,000 messages, 2,000 contacts, 1,000 tasks, 500 appointments). The backend and opt-outs are not limited. It also closes direct access to internal trigger functions and adds three indexes.
 - **Tests:** 5 new; 4 of them failed before the change, including a 3 MB enquiry being accepted.
 - **If import or bulk upload is built later,** run it through the backend or raise the 500 limit.
+- **Applied live** on 28 December and verified; see docs/supabase.md.
 - PR #3 is merged and live.
 
 ---
