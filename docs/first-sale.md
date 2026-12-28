@@ -24,12 +24,12 @@ So sell a one-off **Enquiry check for £149** first ([page](../site/enquiry-chec
 VAT is only added if the business is VAT registered. Check with whoever handles the tax before the first invoice.
 
 ## Doing a check
-1. **Get written agreement by email** from an owner or director: *"Please send [DEALERSHIP] five test enquiries between [DATE] and [DATE] at the times below, to [WEBSITE FORM / SALES EMAIL]. I can authorise this. Fee £149, once."*
+1. **Get written agreement by email** from an owner or director: *"Please send [DEALERSHIP] five test enquiries between [DATE] and [DATE] at the times below, to [WEBSITE FORM / SALES EMAIL]. I can authorise this. Fee £149, once."* Ask separately whether their reply times may join the unnamed comparison ([wording](reply-benchmark.md#permission-to-ask-for-in-writing)). A no changes nothing.
 2. Invoice. Start when it's paid.
 3. Send five enquiries about cars they really have in stock: one weekday evening, one weekend, one in opening hours, one early morning, one owner's choice. Use our own name and a LeadRevive address. Never invent a person, never use AutoTrader or another advertising site, and never book a real test drive slot.
 4. For each, note: sent, first reply, question answered (yes/no), next step offered (yes/no), follow-ups within five days. An automatic "we got your message" is noted separately and isn't a reply.
 5. Tell the team it was a test once the last one is done.
-6. Write the report: the five results, what went well, and three changes in order. No staff names.
+6. Make the report with `npm run reply-check` ([how](reply-benchmark.md#doing-a-report)). Check it, and add what went well in your email. No staff names.
 7. Hold the call. Ask: *"Which of these would you fix first, and what would it be worth to you each month?"* Record the answer.
 
 ## First message (v2, for approval)

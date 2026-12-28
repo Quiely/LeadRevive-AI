@@ -49,6 +49,9 @@ Final run, all passed, no deadlocks, every opt-out committed:
 - backend sends first (3 runs): sent before the opt-out, correctly left as sent
 The pg_cron jobs were removed afterwards. The test data and the `race_test` schema are still there until the clean-up (after a backup).
 
+## Faster access checks (2026-12-28)
+`20261228000003_faster_access_checks.sql` applied live after the owner's approval. Before: all nine rules matched the repository. After: for every live account and a stranger, all six tables showed exactly what the original rules allow (24 comparisons, 0 differences, stranger saw nothing). Signed-out visitors can't call the new function. Still waiting: `20261222000001` (owner MFA), then `20261228000002` (sales pipeline).
+
 ## Auth settings (2026-12-19)
 - Since 2026-12-20: Site URL `https://app.leadrevive.uk`; redirect URLs `https://app.leadrevive.uk/**` and `http://localhost:4332/**`. Email goes through Resend as hello@leadrevive.uk ([deployment.md](deployment.md)); the Gmail notes below are history.
 - Sign-in method: email magic link (passwordless, implicit flow: the link works in any browser on the same device). The link redirects to localhost, so it must be opened on the PC running the app until the app is published. The built-in sender only delivers to the project team's addresses and is rate-limited to **2 emails per hour (locked)**, so real dealers need custom SMTP first (T27).

@@ -50,4 +50,5 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T44 | First sale: £149 enquiry check, sales pipeline | Claude | review | [Plan](docs/first-sale.md). Price, terms and page approved and live. Outreach still needs the owner |
 | T45 | Company view | Claude | done | Goals and decisions live in docs/company.json |
 | T46 | Lead insight: explainable score, missed buyers, duplicates, accuracy check | Claude | done | [How it works](docs/lead-insight.md). Accuracy unproven until real results exist |
-| T47 | Investor review, faster access checks, speed test | Claude | review | [Review](docs/investor-review.md). Apply `20261228000003` live after approval. Next: load finished enquiries only on request |
+| T47 | Investor review, faster access checks, speed test | Claude | done | [Review](docs/investor-review.md). Live. Next: load finished enquiries only on request |
+| T48 | Reply benchmark: report engine and unnamed comparison | Claude | review | [Plan](docs/reply-benchmark.md). Needs paid checks before it holds any data |
