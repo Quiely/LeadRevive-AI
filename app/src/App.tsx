@@ -7,6 +7,7 @@ import { Inbox } from "./components/Inbox.tsx";
 import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
+import { Insight } from "./components/Insight.tsx";
 import { Report } from "./components/Report.tsx";
 import { Cars } from "./components/Cars.tsx";
 import { Templates } from "./components/Templates.tsx";
@@ -142,7 +143,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } | { page: "insight" } |
   { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
@@ -253,6 +254,7 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
             businessData={() => navigate({ page: "data" })}
             templates={() => navigate({ page: "templates" })}
             cars={() => navigate({ page: "cars", key: null })}
+            insight={() => navigate({ page: "insight" })}
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
             reason={reason} setReason={setReason} refresh={() => setRevision(value => value + 1)}
@@ -268,6 +270,9 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
         )}
         {screen.page === "report" && (
           <Report repo={repo} ws={ws} back={back} revision={revision} />
+        )}
+        {screen.page === "insight" && (
+          <Insight repo={repo} ws={ws} back={back} open={open} revision={revision} />
         )}
         {screen.page === "data" && (
           <BusinessData repo={repo} ws={ws} back={back} deleted={businessDeleted} />

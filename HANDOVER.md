@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Lead insight (T46)
+
+- **Built:** an explainable score from the customer's message, keen buyers waiting, possible duplicates, a suggested next step, and a screen that tests the score on the dealer's own results. Drive, Growth and Pro. No AI, no database change. [How it works and its limits](docs/lead-insight.md).
+- **Accuracy is unknown.** No real results exist. The app gives no win rate or forecast until a dealer has enough finished enquiries. Don't advertise it as prediction.
+- **Legal drafts changed:** they promised customers "LeadRevive does not score you". That is no longer true. A solicitor should check the new wording.
+- **ChatGPT:** please try to break the wording rules with realistic buyer messages, and review the labels.
+- The owner's brief was cut off after section 01.
+
+---
+
 ## 2026-12-28 · Claude · Company view (T45)
 
 - **Company** is now the first tab in Your business: what to do next, goals, money, service health and open tasks. It uses the task register, `docs/company.json`, dealer figures and the sales pipeline. The order comes from fixed rules, not AI. Unmeasured goals say so.

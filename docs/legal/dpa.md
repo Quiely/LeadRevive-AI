@@ -128,7 +128,7 @@ Confidentiality and protection obligations continue while LeadRevive holds any c
 | Sensitive data | Not intended. Free-text fields may receive it accidentally |
 | Controller's rights and duties | Issue lawful instructions, oversee processing, exercise audit rights and meet controller obligations |
 
-Priority ordering uses dates and status. There is no individual scoring or automated decision-making. Dealers send their own messages.
+Priority ordering uses dates, status and, on Growth and Pro, a score from fixed rules that read the words of the enquiry message (docs/lead-insight.md). It is worked out in the user's browser and not stored. It uses no personal characteristics, and there is no solely automated decision-making. [SOLICITOR TO CONFIRM: whether this is profiling, and whether a DPIA is needed.] Dealers send their own messages.
 
 ## Schedule 2 — Security and pilot limitations
 

@@ -186,6 +186,18 @@ try {
     await trigger.click();
     assert.match(await dialog, /unsaved changes/);
   };
+  await button("Lead insight").click();
+  await page.getByText(/Not enough results yet\. It needs at least 10 sales/).waitFor();
+  await page.getByText("No forecast yet.", { exact: false }).waitFor();
+  await checkWidths("Lead insight");
+  await accessibility("Lead insight");
+  await button(/Quinn Fiction/).click();
+  await page.getByText("Reply and offer a time to see the car").waitFor();
+  await page.getByText(/Strong buying signals · 55 points/).click();
+  await page.getByText("Asks if it's still for sale").waitFor();
+  await checkWidths("Suggested next step");
+  await accessibility("Suggested next step");
+  await button(/Leads inbox/).click();
   await button("New enquiry").click();
   await page.locator("input[name=name]:visible").fill("Fictional buyer");
   await confirmLeave(button("Sign out"), false);
@@ -243,7 +255,7 @@ try {
   await button("End walkthrough").click();
   await button("Sign out").click();
   await button(/Sam Owner/).waitFor();
-  console.log("PASS email sign-in screen, isolated mobile dealer tour, draft, report, pilot link and sign-out");
+  console.log("PASS email sign-in screen, isolated mobile dealer tour, lead insight, draft, report, pilot link and sign-out");
   await checkOwnerView({ page, preview, button, accessibility, checkWidths, origins });
   assert.deepEqual(errors, []);
 } finally {

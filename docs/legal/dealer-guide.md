@@ -28,7 +28,7 @@ Adapt this to your dealership and include it alongside your existing privacy inf
 >
 > LeadRevive AI processes this information on our instructions. Its database is hosted in Germany. Some support and service providers may process information outside the UK and European Economic Area [INSERT VERIFIED TRANSFER SAFEGUARDS].
 >
-> Replies are prepared using templates and reviewed by our staff. LeadRevive does not score you or make automated decisions about you.
+> Replies are prepared using templates and reviewed by our staff. Fixed rules may read your message for signs of what you need, such as asking for a test drive, to help our staff decide who to call first. A person always decides how to respond, and nothing is decided automatically.
 >
 > We use your information on the basis of [INSERT APPLICABLE LAWFUL BASES]. We keep enquiry records for [PERIOD OR CRITERIA].
 >

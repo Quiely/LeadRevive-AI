@@ -2,6 +2,7 @@ import { ukDate } from "../data/ukDate.ts";
 import { workOn, attentionRows } from "./inboxWork.ts";
 import { useCallback, useEffect, useState } from "react";
 import { getPlan, hasFeature } from "../../../src/shared/plans.ts";
+import { scoreLead } from "../../../src/shared/insight.ts";
 import type { Repo } from "../data/repo.ts";
 import { LEAD_STATUSES } from "../data/types.ts";
 import type { AttentionItem, AttentionReason, Lead, TodaySummary, WorkspaceSummary } from "../data/types.ts";
@@ -20,6 +21,7 @@ interface Props {
   create: () => void;
   report: () => void;
   cars: () => void;
+  insight: () => void;
   templates: () => void;
   businessData: () => void;
   search: string;
@@ -123,7 +125,7 @@ function matchesToday(
 }
 
 export function Inbox({
-  repo, ws, open, create, report, cars, templates, businessData, search, setSearch, status, setStatus,
+  repo, ws, open, create, report, cars, insight, templates, businessData, search, setSearch, status, setStatus,
   todayFilter, setTodayFilter, reason, setReason, refresh, revision,
 }: Props) {
   const [page, setPage] = useState({ key: "", limit: 50 });
@@ -191,6 +193,11 @@ export function Inbox({
         const difference =
           priority(a, date, followUps) - priority(b, date, followUps);
         if (difference !== 0) return difference;
+        // Among enquiries nobody has picked up yet, the clearest buying signals first.
+        if (ws.division === "drive" && actionable(a) && a.status === "new" && b.status === "new") {
+          const signals = scoreLead(b).points - scoreLead(a).points;
+          if (signals) return signals;
+        }
 
         if (followUps && actionable(a) && actionable(b) &&
           a.nextFollowUpOn && b.nextFollowUpOn &&
@@ -203,7 +210,7 @@ export function Inbox({
 
     return { leads: visible, attention, selection };
   }, [
-    repo, ws.id, prioritise, followUps, appointments,
+    repo, ws.id, ws.division, prioritise, followUps, appointments,
     query, status, todayFilter, date, selection,
   ]);
 
@@ -242,6 +249,11 @@ export function Inbox({
           {ws.division === "drive" && (
             <button className="ghost" onClick={cars} aria-label="Interested buyers">
               <span className="long-label">Interested </span><span>buyers</span>
+            </button>
+          )}
+          {ws.division === "drive" && prioritise && (
+            <button className="ghost" onClick={insight} aria-label="Lead insight">
+              <span className="long-label">Lead </span><span>insight</span>
             </button>
           )}
           <button className="ghost" onClick={report} aria-label="Performance report">
@@ -382,6 +394,8 @@ export function Inbox({
                                       {needs && sinceText(needs, reason)}
                                     </span>
                                   ))}
+                                  {prioritise && ws.division === "drive" && actionable(lead) && scoreLead(lead).band === "strong" &&
+                                    <span className="badge">Strong buying signals</span>}
                                   {alsoDueToday && <span className="badge due">Follow-up due today</span>}
                                   {due && (
                                     <span className={`badge ${

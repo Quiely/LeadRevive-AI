@@ -4,6 +4,7 @@ import { LEAD_STATUSES } from "../data/types.ts";
 import type { Lead, LeadStatus } from "../data/types.ts";
 import { ContactLog } from "./ContactLog.tsx";
 import { CustomerData } from "./CustomerData.tsx";
+import { InsightPanel } from "./InsightPanel.tsx";
 import { Messages } from "./Messages.tsx";
 import { Schedule } from "./Schedule.tsx";
 import { VehicleCard } from "./VehicleCard.tsx";
@@ -276,6 +277,7 @@ export function LeadDetail(props: DetailProps) {
               <CustomerData {...props} lead={lead} key={`data-${lead.id}`} />
             </div>
             <div className="stack">
+              <InsightPanel {...props} lead={lead} />
               <VehicleCard {...props} lead={lead} setDirty={setVehicleDirty} />
               <ContactLog {...props} lead={lead} setDirty={setContactDirty} />
               <Messages {...props} lead={lead} setDirty={setMessageDirty} leadLoading={loading || Boolean(error)} />

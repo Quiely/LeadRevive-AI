@@ -41,15 +41,18 @@ async function seedDemo(db: PGlite): Promise<void> {
     [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id]);
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
   const drive: Array<[string, string, string, Record<string, string>, string, number]> = [
-    ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "89500", partExchange: "Yes", finance: "Yes" },
+    ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "89500", partExchange: "Yes", finance: "Yes",
+      message: "Is the GT still available? I'd like a test drive on Saturday and I have a car to part exchange. What would finance look like?" },
       "Arrived 21:47 as a forwarded marketplace enquiry, after the showroom closed. No reply yet.", -1],
-    ["Casey Sample", "contacted", "DEMO-214", { vehicle: "Example Grand Tourer", registration: "DEMO2", askingPrice: "114950", budget: "112000", partExchange: "No", finance: "Unspecified" },
+    ["Casey Sample", "contacted", "DEMO-214", { vehicle: "Example Grand Tourer", registration: "DEMO2", askingPrice: "114950", budget: "112000", partExchange: "No", finance: "Unspecified",
+      message: "Please could you send me a brochure? I'm just looking for now." },
       "Brochure sent 9 days ago. No reply since. Follow-up due today.", -9],
     ["Morgan Fiction", "appointment", "DEMO-087", { vehicle: "Fictional Roadster", budget: "74000", partExchange: "Yes", finance: "No" },
       "Test drive booked for tomorrow at 11:00.", -4],
     ["Riley Demo", "qualified", "DEMO-330", { vehicle: "Example Touring SUV", budget: "68000", partExchange: "Unspecified", finance: "Yes" },
       "Finance pre-check requested. Prefers contact after 6pm.", -2],
-    ["Quinn Fiction", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "", partExchange: "Unspecified", finance: "Unspecified" },
+    ["Quinn Fiction", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "", partExchange: "Unspecified", finance: "Unspecified",
+      message: "Hi, is this still available? Could I come and see it this week?" },
       "Asked if the car is still available. Nobody has replied.", -4], // always overdue, whatever day the demo is opened
   ];
   let n = 0;
