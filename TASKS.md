@@ -46,4 +46,5 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T40 | Drive website, application and pricing clarity, dealer queue and private dashboard | ChatGPT | review | PR #1 covers the phone layout, application fallback, complete inbox paging and private session checks. Hosted checks remain in T35 and T37 |
 | T41 | Keep live sign-in up: paid plan before pilots, scheduled `check:live` | Owner + Claude | todo | Paused and restored 2026-12-28. Spend needs the owner's approval |
 | T42 | Follow-up count and untried channel in the contact log | Claude | done | 3 tests. Also decide the entry price: docs/drive-launch.md |
-| T43 | Rated audit; storage-abuse limits | Claude | review | [Audit](docs/audit-2026-12-28.md). Migration 20261228000001 |
+| T43 | Rated audit; storage-abuse limits | Claude | done | [Audit](docs/audit-2026-12-28.md). Migration 20261228000001 |
+| T44 | First sale: £149 enquiry check, sales pipeline | Claude | review | [Plan](docs/first-sale.md). Owner approves price, terms and outreach |

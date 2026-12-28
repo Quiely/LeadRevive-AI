@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-28 (Claude)
+- Proposed £149 enquiry check page, and a private sales pipeline that enforces the outreach rules.
+- Fixed an unreadable button on the Starter page.
 - Size and daily limits stop one account from filling the shared database. Opt-outs are never limited.
 - The contact log shows how many times a buyer has been chased and which of phone or email is untried.
 - Owner authenticator setup can be restarted after an unfinished attempt.

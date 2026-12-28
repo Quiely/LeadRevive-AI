@@ -6,6 +6,7 @@ import type { OwnerDashboard as Dashboard } from "../data/types.ts";
 import {
   Empty, ErrorBox, Loading, formatDate, title, useAction, useLoad,
 } from "./UI.tsx";
+import SalesPipeline from "./SalesPipeline.tsx";
 import "./OwnerDashboard.css";
 
 type Business = Dashboard["businesses"][number];
@@ -157,6 +158,7 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
     });
   }
 
+  const [sales, setSales] = useState(false);
   const busy = loading || action.busy;
   const header = (
     <>
@@ -173,9 +175,14 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
           {loading && data ? "Refreshing…" : "Refresh"}
         </button>
       </div>
+      <div className="actions" role="group" aria-label="Dashboard section">
+        <button type="button" className={sales ? "ghost" : ""} aria-pressed={!sales} onClick={() => setSales(false)}>Dealers</button>
+        <button type="button" className={sales ? "" : "ghost"} aria-pressed={sales} onClick={() => setSales(true)}>Sales</button>
+      </div>
     </>
   );
 
+  if (sales) return <div className="owner-dashboard stack">{header}<SalesPipeline repo={repo} /></div>;
   if (loading || error || !data) return (
     <div className="owner-dashboard stack">
       {header}

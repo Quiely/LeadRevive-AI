@@ -16,6 +16,12 @@ const businesses = [
   { ...sample, id: "sample-b", name: "Fictional Garage", subscription: "trialing" },
   { ...sample, id: "sample-c", name: "Excluded Test", subscription: null, isTest: true },
 ];
+const blankProspect = { companyNumber: null, checkedOn: null, town: null, website: null, contact: null, stage: "research",
+  offer: "enquiry_check", valuePence: 0, nextAction: null, nextOn: null, lostReason: null, demoOn: null, offerOn: null,
+  closedOn: null, optedOutOn: null, contacts: [] };
+const prospects = [{ ...blankProspect, id: "p1", business: "Fictional Prestige", companyNumber: "01234567", checkedOn: "2026-12-20",
+  town: "Exampleton", contact: "sales@example.invalid", stage: "offer", valuePence: 14900, offerOn: "2026-12-20",
+  nextAction: "Ask about the offer", nextOn: "2026-12-22" }];
 const session = window.ownerFixture = { verified: false, enrolled: false, reads: 0, writes: 0, refused: false };
 const access = ownerAccess({
   getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: session.verified ? "aal2" : "aal1" } }),
@@ -57,6 +63,22 @@ const repo = {
       })),
     };
   },
+  salesPipeline: async () => {
+    if (!session.verified || session.refused) throw new Error("Access refused for this fixture");
+    return structuredClone({ today: "2026-12-22", prospects });
+  },
+  saveProspect: async (id, input) => {
+    const clean = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, v === "" ? null : v]));
+    if (id) Object.assign(prospects.find(p => p.id === id), clean);
+    else prospects.push({ ...blankProspect, ...clean, id: "added-" + prospects.length });
+  },
+  logProspectContact: async (id, contact) => {
+    const p = prospects.find(x => x.id === id);
+    if (contact.channel === "phone" && contact.direction === "outbound") throw new Error("Please don't cold call: wait for a reply first");
+    p.contacts.unshift(contact); p.stage = "contacted";
+  },
+  optOutProspect: async id => { Object.assign(prospects.find(p => p.id === id), { stage: "lost", optedOutOn: "2026-12-22" }); },
+  deleteProspect: async id => { prospects.splice(prospects.findIndex(p => p.id === id), 1); },
   setTestBusiness: async (id, value) => {
     if (!session.verified || session.refused) throw new Error("Access refused for this fixture");
     session.writes++;

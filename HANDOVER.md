@@ -4,6 +4,18 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · First sale: enquiry check and sales pipeline (T44)
+
+- **Decision needed from the owner:** [sell a one-off £149 enquiry check first](docs/first-sale.md). It needs no customer data, database plan or data agreement. Merging the PR publishes the price and terms at /enquiry-check, so don't merge until the owner approves them.
+- **Sales pipeline** in Your business: prospects, contact history, next actions, deal values, CSV import. `20261228000002_sales_pipeline.sql` enforces the outreach rules and requires the owner's authenticator. **Not applied live**; it needs the owner MFA migration first. Until then the Sales tab says it isn't switched on yet.
+- No forecast is shown until five offers have been decided. Agreed deals are never called income.
+- **Prospects:** 18 businesses in the owner's private `data/` folder, all active on Companies House on 28 December. Nobody has been contacted.
+- **Fixed:** the last button on the Starter page had lime text on a lime background. The browser check now catches this.
+- **Not done:** graphics, demo video, campaign sending. The owner's brief was cut off at section 4.
+- ChatGPT: please review the offer wording and the migration.
+
+---
+
 ## 2026-12-28 · Claude · Rated audit and storage-abuse fix (T43)
 
 - **Audit:** [17 weaknesses with severity and status](docs/audit-2026-12-28.md). The three critical ones need the owner: database plan, legal details, price.

@@ -260,6 +260,40 @@ export interface VehicleInterest {
   leadIds: string[];
 }
 
+/** A business the platform owner might sell to. Business contact details only, never a dealer's customers. */
+export interface Prospect {
+  id: string;
+  business: string;
+  companyNumber: string | null;
+  /** The day it was seen as active on Companies House. */
+  checkedOn: string | null;
+  town: string | null;
+  website: string | null;
+  contact: string | null;
+  stage: "research" | "ready" | "contacted" | "replied" | "demo" | "offer" | "won" | "lost";
+  offer: "enquiry_check" | "essential" | "growth" | "pro";
+  valuePence: number;
+  nextAction: string | null;
+  nextOn: string | null;
+  lostReason: string | null;
+  demoOn: string | null;
+  offerOn: string | null;
+  closedOn: string | null;
+  optedOutOn: string | null;
+  /** Newest first. */
+  contacts: ProspectContact[];
+}
+export interface ProspectContact {
+  direction: "outbound" | "inbound";
+  channel: "email" | "contact_form" | "linkedin" | "phone" | "meeting";
+  happenedOn: string;
+  note: string | null;
+}
+export type ProspectInput = { business: string } & Partial<Record<
+  "companyNumber" | "checkedOn" | "town" | "website" | "contact" | "nextAction" | "nextOn" | "lostReason", string>> &
+  Partial<Pick<Prospect, "stage" | "offer" | "valuePence">>;
+export interface SalesPipeline { today: string; prospects: Prospect[] }
+
 /** The platform owner's private figures. Business names, plans and counts only: never customer details. */
 export interface OwnerDashboard {
   producedAt: string;

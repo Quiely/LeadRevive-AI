@@ -72,6 +72,9 @@ try {
     await page.goto(site + "/" + path);
     await page.evaluate(() => document.fonts.ready);
     await checkWidths(path, 1440);
+    // Axe reports identical text and background colours as "needs review", not as a failure.
+    assert.deepEqual(await page.locator("a.button").evaluateAll(all => all.filter(el => {
+      const s = getComputedStyle(el); return s.color === s.backgroundColor; }).map(el => el.innerText)), [], path + " unreadable buttons");
     await accessibility(path);
     await page.setViewportSize({ width: 360, height: 850 });
     await accessibility(path + " mobile");

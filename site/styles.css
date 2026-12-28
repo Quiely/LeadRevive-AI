@@ -379,7 +379,7 @@ nav a { padding-block: .55rem; }
 .questions summary::marker { color: var(--lime); }
 .questions summary:hover, .questions details[open] summary { color: var(--lime); }
 .questions p { margin: 0 0 1.35rem; }
-.questions a, .legal p a { color: var(--lime); }
+.questions a:not(.button), .legal p a { color: var(--lime); }
 .closing { padding-block: var(--space); border-top: 1px solid var(--line); text-align: center; }
 .closing .actions { justify-content: center; }
 .closing h2 + p { margin-top: 1rem; }
