@@ -1,0 +1,10 @@
+.insight-step { font-size: 1.1rem; color: var(--lime); }
+.insight-signals li { padding-block: .6rem; border-bottom: 1px solid var(--line); gap: .3rem 1rem; }
+.insight-signals li:last-child { border-bottom: 0; }
+.insight-list { display: grid; gap: .6rem; }
+.insight-list button {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .35rem .9rem;
+  width: 100%; min-height: 48px; text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+.insight-list small { flex-basis: 100%; }
+.insight-group { display: grid; gap: .3rem; padding-left: .8rem; border-left: 3px solid var(--lime); }

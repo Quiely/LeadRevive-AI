@@ -9,7 +9,7 @@ Checked by Claude against the code and official pages on 20 December 2026. If a 
 
 ## What the app holds about a dealer's customers
 Name, email, phone, where the enquiry came from, what they asked (message text), vehicle, budget, part-exchange and finance interest (yes/no), status, notes, contact log, follow-up and appointment dates, draft and approved replies, opt-out state. Opt-out list entries hold a SHA-256 hash of the email or phone, not the address itself. Dealers are told not to enter sensitive details; free-text boxes can't prevent it.
-No scoring of people and no automated decisions. "Priority" order is by dates and status only. **No AI processes this data today**: drafts come from templates.
+No automated decisions. "Priority" order uses dates and status and, on Growth and Pro for Drive, a score from fixed rules that read the enquiry message (added 28 December 2026, docs/lead-insight.md). The score is worked out in the browser and not stored. **No AI processes this data today**: drafts come from templates.
 
 ## Dealer users
 Work email, role, sign-in times, and a log of who approved messages, recorded opt-outs, changed the team or an enquiry's status, and logged contact. Other edits (e.g. to notes or vehicle details) aren't logged. Sign-in by emailed code; no passwords. The app keeps the sign-in session in the browser's local storage (strictly necessary). No cookies set by us, analytics or ad trackers.

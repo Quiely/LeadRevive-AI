@@ -48,4 +48,5 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T42 | Follow-up count and untried channel in the contact log | Claude | done | 3 tests. Also decide the entry price: docs/drive-launch.md |
 | T43 | Rated audit; storage-abuse limits | Claude | done | [Audit](docs/audit-2026-12-28.md). Migration 20261228000001 |
 | T44 | First sale: £149 enquiry check, sales pipeline | Claude | review | [Plan](docs/first-sale.md). Price, terms and page approved and live. Outreach still needs the owner |
-| T45 | Company view | Claude | review | Goals and decisions live in docs/company.json |
+| T45 | Company view | Claude | done | Goals and decisions live in docs/company.json |
+| T46 | Lead insight: explainable score, missed buyers, duplicates, accuracy check | Claude | review | [How it works](docs/lead-insight.md). Accuracy unproven until real results exist |
