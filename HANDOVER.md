@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Rated audit and storage-abuse fix (T43)
+
+- **Audit:** [17 weaknesses with severity and status](docs/audit-2026-12-28.md). The three critical ones need the owner: database plan, legal details, price.
+- **Fixed:** a signed-up user could store unlimited records of unlimited size and fill the shared database. `20261228000001_abuse_limits.sql` adds size limits and rolling 24-hour limits per workspace (500 enquiries, 1,000 messages, 2,000 contacts, 1,000 tasks, 500 appointments). The backend and opt-outs are not limited. It also closes direct access to internal trigger functions and adds three indexes.
+- **Tests:** 5 new; 4 of them failed before the change, including a 3 MB enquiry being accepted.
+- **If import or bulk upload is built later,** run it through the backend or raise the 500 limit.
+- PR #3 is merged and live.
+
+---
+
 ## 2026-12-28 · Claude · PR #1 and #2 live, competitor recheck, follow-up count (T42)
 
 - **Published on the owner's instruction:** PR #2 then PR #1 merged to main. Confirmed live: new homepage, app security headers, sign-in service, demo opens with no browser errors. No live sign-in email was sent as a test.
