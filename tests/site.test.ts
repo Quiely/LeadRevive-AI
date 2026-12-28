@@ -9,6 +9,8 @@ const SITE = join(import.meta.dirname, "..", "site");
 const read = (f: string): string => readFileSync(join(SITE, f), "utf8").replace(/\r\n/g, "\n"); // Git may check out CRLF on Windows
 const pages = readdirSync(SITE).filter((f) => f.endsWith(".html"));
 const index = read("index.html");
+/** The error page is never listed, shared or indexed. */
+const listed = pages.filter((f) => f !== "404.html");
 
 const LABELS: Record<string, Feature> = {
   "Enquiry dashboard": "enquiry_dashboard",
@@ -103,7 +105,7 @@ test("contact details use the business address, not a personal inbox", () => {
 });
 
 test("each page has search and social-sharing metadata", () => {
-  for (const page of pages) {
+  for (const page of listed) {
     const html = read(page);
     for (const needle of [
       '<meta name="description"',
@@ -118,6 +120,26 @@ test("each page has search and social-sharing metadata", () => {
   }
   for (const f of ["robots.txt", "sitemap.xml", "og-image.png", "favicon.svg"]) assert.ok(existsSync(join(SITE, f)), `missing ${f}`);
   assert.match(read("robots.txt"), /Sitemap: https:\/\/leadrevive\.uk\/sitemap\.xml/);
+});
+
+test("a wrong address gets a real error page that works from any folder", () => {
+  const html = read("404.html");
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.ok(!read("sitemap.xml").includes("404"));
+  for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) assert.match(link!, /^(\/|https:|mailto:|#)/, `${link} would break at /a/b`);
+});
+
+test("every page links to the terms, privacy notice and contact page", () => {
+  for (const page of pages) for (const target of ["terms", "privacy", "contact"]) {
+    assert.match(read(page), new RegExp(`href="/?${target}\\.html"`), `${page} has no link to ${target}`);
+  }
+});
+
+test("the terms and the offer page agree on what the customer is promised", () => {
+  for (const promise of [/£149/, /Cancel before the first test enquiry goes out/, /within 10 working days of the last enquiry, you get your money back/,
+    /within 60 days, we take the £149 off your first paid month/, /Nothing renews/]) {
+    for (const page of ["terms.html", "enquiry-check.html"]) assert.match(read(page), promise, page);
+  }
 });
 
 test("no secrets in anything that gets published", () => {
@@ -136,7 +158,7 @@ test("no secrets in anything that gets published", () => {
 
 test("all proposed division links resolve to a specific group and each page has a unique canonical", () => {
   const catalog = read("sitemap.xml");
-  for (const page of pages) {
+  for (const page of listed) {
     const html = read(page);
     const slug = page === "index.html" ? "" : page.replace(/\.html$/, "");
     const url = "https://leadrevive.uk/" + slug;
