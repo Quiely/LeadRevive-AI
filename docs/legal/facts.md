@@ -14,6 +14,8 @@ No automated decisions. "Priority" order uses dates and status and, on Growth an
 ## Dealer users
 Work email, role, sign-in times, and a log of who approved messages, recorded opt-outs, changed the team or an enquiry's status, and logged contact. Other edits (e.g. to notes or vehicle details) aren't logged. Sign-in by emailed code; no passwords. The app keeps the sign-in session in the browser's local storage (strictly necessary). No cookies set by us, analytics or ad trackers.
 
+Help requests hold the user's email, message and our reply, and go after two years or sooner if the owner deletes them. App problem reports hold a short technical description with quoted text, emails, links and numbers removed, and a per-account daily count kept about a week (built 28 December 2026, live once `20261228000004` is applied).
+
 ## Providers
 | Provider | Does | Where | Terms |
 |---|---|---|---|

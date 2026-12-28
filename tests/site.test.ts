@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { FEATURE_STATUS, READY_DIVISIONS } from "../src/shared/features.ts";
 import { PLANS, DIVISIONS, TIERS, type Feature } from "../src/shared/plans.ts";
 
 const SITE = join(import.meta.dirname, "..", "site");
@@ -65,6 +66,20 @@ test("the site shows exactly the nine memberships, matching src/shared/plans.ts"
   }
   assert.equal(shown, PLANS.length);
   assert.equal(PLANS.length, 9);
+});
+
+test("every feature that isn't built is under In development, and nothing built is", () => {
+  let checked = 0;
+  for (const [i, [, card]] of [...index.matchAll(/<article class="panel plan">([\s\S]*?)<\/article>/g)].entries()) {
+    const ready = (READY_DIVISIONS as readonly string[]).includes(DIVISIONS[Math.floor(i / 3)]!);
+    for (const [, kind, list] of card!.matchAll(/<ul class="list( proposed)?">([\s\S]*?)<\/ul>/g)) {
+      for (const [, label] of list!.matchAll(/<li>([^<]+)<\/li>/g)) {
+        assert.equal(!ready || FEATURE_STATUS[LABELS[label!]!].status === "planned", Boolean(kind), `card ${i}: ${label}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 40, "only checked " + checked);
 });
 
 test("the privacy notice matches docs/legal/facts.md on the points we got wrong before", () => {

@@ -21,6 +21,12 @@ test("the owner's decisions point at tasks that are still open", () => {
   for (const { task, title } of company.decisions) assert.notEqual(tasks.get(task)?.status ?? "done", "done", `${title} (${task})`);
 });
 
+test("waiting customers and serious app problems come before sales, and an unavailable inbox adds nothing", () => {
+  const moves = nextMoves(company, totals, 13, { ...sales, due: 1 }, { waiting: 2, problems: 1 });
+  assert.deepEqual(moves.slice(0, 3).map((m) => m.title), ["Reply to 2 customer requests", "Look at 1 serious app problem", "Do 1 sales action due today or earlier"]);
+  assert.equal(nextMoves(company, totals, 13, null, null).length, company.decisions.length);
+});
+
 test("goals without a measurement say so instead of showing zero", () => {
   const without = goalProgress(company, null);
   assert.deepEqual(without.filter((g) => g.measure !== "ready").map((g) => g.value), [null, null, null]);

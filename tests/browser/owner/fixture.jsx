@@ -22,7 +22,14 @@ const blankProspect = { companyNumber: null, checkedOn: null, town: null, websit
 const prospects = [{ ...blankProspect, id: "p1", business: "Fictional Prestige", companyNumber: "01234567", checkedOn: "2026-12-20",
   town: "Exampleton", contact: "sales@example.invalid", stage: "offer", valuePence: 14900, offerOn: "2026-12-20",
   nextAction: "Ask about the offer", nextOn: "2026-12-22" }];
-const session = window.ownerFixture = { verified: false, enrolled: false, reads: 0, writes: 0, refused: false };
+const session = window.ownerFixture = { verified: false, enrolled: false, reads: 0, writes: 0, refused: false,
+  supportOff: false, breakSupport: false, reports: [] };
+const support = {
+  requests: [{ id: "r1", topic: "using", message: "How do I add a colleague?", status: "open", reply: null, createdAt: now,
+    repliedAt: null, email: "buyer@example.invalid", business: "Example Motors" }],
+  problems: [{ id: "p1", kind: "crash", screen: "inbox", detail: "TypeError: x is undefined", version: "abc1234", times: 3,
+    firstSeen: now, lastSeen: now, fixedAt: null, fixNote: null, cameBack: 0 }],
+};
 const access = ownerAccess({
   getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: session.verified ? "aal2" : "aal1" } }),
   listFactors: async () => {
@@ -79,6 +86,16 @@ const repo = {
   },
   optOutProspect: async id => { Object.assign(prospects.find(p => p.id === id), { stage: "lost", optedOutOn: "2026-12-22" }); },
   deleteProspect: async id => { prospects.splice(prospects.findIndex(p => p.id === id), 1); },
+  supportInbox: async () => {
+    if (!session.verified || session.refused) throw new Error("Access refused for this fixture");
+    if (session.supportOff) throw new Error("This part isn't switched on yet.");
+    if (session.breakSupport) return { requests: null, problems: [] };
+    return structuredClone(support);
+  },
+  deleteSupport: async id => { support.requests.splice(support.requests.findIndex(r => r.id === id), 1); },
+  answerSupport: async (id, reply) => { Object.assign(support.requests.find(r => r.id === id), { status: reply ? "answered" : "closed", reply: reply || null }); },
+  markProblemFixed: async (id, note) => { Object.assign(support.problems.find(p => p.id === id), { fixedAt: now, fixNote: note }); },
+  reportProblem: async (...report) => { session.reports.push(report); },
   setTestBusiness: async (id, value) => {
     if (!session.verified || session.refused) throw new Error("Access refused for this fixture");
     session.writes++;

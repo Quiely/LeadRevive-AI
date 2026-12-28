@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-28 (Claude)
+- A crash now shows a message and a Reload button instead of a blank screen. Problems reach the owner without customer details.
+- Help page: common questions, support requests, and what each plan really includes today.
+- Support tab in the owner dashboard. Waiting customers and serious problems lead "What to do next".
+- Terms, Contact and error pages. The error page returns a real "not found".
+- Releases stop if the app contains a secret or grows past its size limit.
 - `npm run reply-check` makes the enquiry check report and, with enough permissions, an unnamed comparison between dealers.
 - Database access is worked out once per query instead of once per row. Added `npm run check:scale` and an investor review.
 - Lead insight for Drive Growth and Pro: explainable buying signals, keen buyers waiting, possible duplicates, a suggested next step, and an accuracy check on the dealer's own results.

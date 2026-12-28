@@ -1,6 +1,7 @@
 // Shared by the local (PGlite) and Supabase repos: row mapping, friendly errors and input tidying.
 import { RepoError } from "./repo.ts";
 import type {
+  AppProblem, OwnerSupport, SupportRequest,
   Appointment, AttentionItem, AttentionReason, ContactEvent, ContactInput, Division, DraftResult, Lead, LeadInput, LeadPatch,
   Message, OwnerDashboard, Prospect, ProspectContact, ProspectInput, SalesPipeline, PerformanceReport, PeriodFigures, RelatedEnquiry, Task, TemplateInput, TodaySummary, Usage, VehicleInterest, WorkspaceSummary,
 } from "./types.ts";
@@ -341,4 +342,17 @@ export function validateAppointment(startsAt: string): string {
 export function validateFollowUp(dueOn: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) throw new RepoError("invalid", "Please choose a date.");
   return dueOn;
+}
+
+export function supportRequest(r: Row): SupportRequest {
+  return { id: str(r.id), topic: r.topic as SupportRequest["topic"], message: str(r.message), status: r.status as SupportRequest["status"],
+    reply: strOrNull(r.reply), createdAt: str(r.created_at), repliedAt: strOrNull(r.replied_at) };
+}
+export function supportFrom(j: Row): OwnerSupport {
+  return {
+    requests: (j.requests as Row[]).map(r => ({ ...supportRequest(r), email: strOrNull(r.email), business: strOrNull(r.business) })),
+    problems: (j.problems as Row[]).map(p => ({ id: str(p.id), kind: p.kind as AppProblem["kind"], screen: str(p.screen), detail: str(p.detail),
+      version: str(p.version), times: Number(p.times), firstSeen: str(p.first_seen), lastSeen: str(p.last_seen),
+      fixedAt: strOrNull(p.fixed_at), fixNote: strOrNull(p.fix_note), cameBack: Number(p.came_back) })),
+  };
 }

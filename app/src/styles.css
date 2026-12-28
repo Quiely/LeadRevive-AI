@@ -525,3 +525,9 @@ dd { white-space: pre-wrap; }
   .drive-guide > div:has(+ button) p { display: none; }
   .drive-guide > button { padding: .6rem .75rem; font-size: .8rem; }
 }
+
+/* Help and support */
+.help-link { min-height: 32px; padding: .1rem .8rem; font-size: .85rem; }
+.support-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.feature-list { display: grid; gap: .9rem; }
+.feature-list small { display: block; }

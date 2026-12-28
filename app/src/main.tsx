@@ -3,10 +3,13 @@ import { createRoot } from "react-dom/client";
 import type { Backend } from "./data/backend.ts";
 import { SUPABASE } from "./config.ts";
 import App from "./App.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { Brand } from "./components/UI.tsx";
+import { watchForProblems } from "./data/problems.ts";
 import "./styles.css";
 
 const demo = new URLSearchParams(location.search).has("demo");
+watchForProblems(window);
 const root = createRoot(document.getElementById("root")!);
 
 // `?demo` opens the in-browser demo (fictional data, no sign-in). Its database engine is large,
@@ -29,7 +32,7 @@ root.render(
 );
 
 openBackend()
-  .then((backend) => root.render(<StrictMode><App backend={backend} /></StrictMode>))
+  .then((backend) => root.render(<StrictMode><ErrorBoundary><App backend={backend} /></ErrorBoundary></StrictMode>))
   .catch(() => {
     root.render(
       <main className="boot-error" role="alert">

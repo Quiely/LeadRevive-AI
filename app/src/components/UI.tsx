@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { reportProblem } from "../data/problems.ts";
 import type { Repo } from "../data/repo.ts";
 import type { WorkspaceSummary } from "../data/types.ts";
 
@@ -12,6 +13,14 @@ export interface PanelProps {
 }
 
 export function errorText(error: unknown): string {
+  if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
+    return "Couldn't reach LeadRevive. Check your connection and try again.";
+  }
+  // A programming mistake, not a message meant for the customer.
+  if (error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError || error instanceof SyntaxError) {
+    reportProblem("background", error);
+    return "Something went wrong. Please try again.";
+  }
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 

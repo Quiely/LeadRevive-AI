@@ -8,11 +8,12 @@ import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
-  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, prospectRow, prospectsFrom, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
+  contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, prospectRow, prospectsFrom, supportFrom, supportRequest, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
+  OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -170,6 +171,27 @@ export class LocalRepo implements Repo {
     return this.asUser(async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${placeholders}) as r`, args)).rows[0].r);
   }
 
+  async supportInbox(): Promise<OwnerSupport> {
+    return supportFrom(await this.rpc<Row>("support_inbox", []));
+  }
+  async answerSupport(id: string, reply: string): Promise<void> {
+    await this.rpc<unknown>("answer_support", [id, reply]);
+  }
+  async deleteSupport(id: string): Promise<void> {
+    await this.rpc<unknown>("delete_support", [id]);
+  }
+  async markProblemFixed(id: string, note: string): Promise<void> {
+    await this.rpc<unknown>("mark_problem_fixed", [id, note]);
+  }
+  async askSupport(workspaceId: string, topic: SupportTopic, message: string): Promise<void> {
+    await this.rpc<unknown>("ask_support", [workspaceId, topic, message]);
+  }
+  async mySupportRequests(): Promise<SupportRequest[]> {
+    return (await this.rpc<Row[]>("my_support_requests", [])).map(supportRequest);
+  }
+  async reportProblem(kind: string, screen: string, detail: string, version: string): Promise<void> {
+    await this.rpc<unknown>("report_problem", [kind, screen, detail, version]);
+  }
   async isPlatformOwner(): Promise<boolean> {
     return (await this.rpc<unknown>("is_platform_owner", [])) === true;
   }
