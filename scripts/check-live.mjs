@@ -5,6 +5,7 @@ import { SUPABASE } from "../app/src/config.ts";
 
 const targets = [
   ["Website", "https://leadrevive.uk/", {}],
+  ["Offer page", "https://leadrevive.uk/enquiry-check", {}],
   ["App", "https://app.leadrevive.uk/", {}],
   ["Sign-in service", new URL("/auth/v1/health", SUPABASE.url), { apikey: SUPABASE.publishableKey }],
 ];

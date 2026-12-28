@@ -315,3 +315,13 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .5rem .8rem;
   width: 100%; min-height: 48px; text-align: left; white-space: normal; overflow-wrap: anywhere;
 }
+
+.company-moves { display: grid; }
+.company-moves li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+  padding-block: .8rem; border-top: 1px solid var(--line);
+}
+.company-moves li:first-child { border-top: 0; padding-top: 0; }
+.company-moves li > div { flex: 1 1 240px; min-width: 0; }
+.company-goals { display: grid; gap: 1rem; }
+.owner-dashboard .panel a { color: var(--lime); }

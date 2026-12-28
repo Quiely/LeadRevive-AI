@@ -1,6 +1,6 @@
 # The first paying customer
 
-Prepared by Claude, 28 December 2026. **Proposal: the owner has not approved the price, the terms or any contact.**
+Prepared by Claude, 28 December 2026. The owner approved the £149 price and terms on 28 December and the page is live. **Contacting dealers is not approved yet.**
 
 ## Shortest route
 Drive Essential can't take a paying customer yet. It needs a paid database plan, tested backups, a data agreement and approved legal documents, and £299 is above rivals ([evidence](drive-launch.md)).
@@ -16,7 +16,7 @@ So sell a one-off **Enquiry check for £149** first ([page](../site/enquiry-chec
 | Nobody replies | Change the message before contacting more |
 
 ## Needed before the first sale (owner)
-1. Approve the £149 price and the terms on the page.
+1. ~~Approve the £149 price and the terms on the page.~~ Done.
 2. Choose the seller's name. A sole trader must show their own name and a contact address on invoices, even when using a business name.
 3. Use the ICO's online self-assessment to see whether the data protection fee applies.
 4. Lift the outreach hold, then press Send on each message.

@@ -4,9 +4,19 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Company view (T45)
+
+- **Company** is now the first tab in Your business: what to do next, goals, money, service health and open tasks. It uses the task register, `docs/company.json`, dealer figures and the sales pipeline. The order comes from fixed rules, not AI. Unmeasured goals say so.
+- **When you finish work,** update `docs/company.json` (goals, readiness, owner decisions) along with TASKS.md. Tests fail if a task has an unknown status or a decision points at a finished task. Tasks show as of the last published version.
+- **Daily live check** is built and rehearsed but not in the repository yet: the GitHub login on the owner's PC lacks the `workflow` permission. It is on the local branch `claude/live-check`. Until then run `npm run check:live` by hand.
+- **Live now:** PR #5 is merged and the owner approved the £149 enquiry check price and terms.
+- The owner's brief was cut off after "Infrastructure health".
+
+---
+
 ## 2026-12-28 · Claude · First sale: enquiry check and sales pipeline (T44)
 
-- **Decision needed from the owner:** [sell a one-off £149 enquiry check first](docs/first-sale.md). It needs no customer data, database plan or data agreement. Merging the PR publishes the price and terms at /enquiry-check, so don't merge until the owner approves them.
+- **Approved and live:** [sell a one-off £149 enquiry check first](docs/first-sale.md). It needs no customer data, database plan or data agreement.
 - **Sales pipeline** in Your business: prospects, contact history, next actions, deal values, CSV import. `20261228000002_sales_pipeline.sql` enforces the outreach rules and requires the owner's authenticator. **Not applied live**; it needs the owner MFA migration first. Until then the Sales tab says it isn't switched on yet.
 - No forecast is shown until five offers have been decided. Agreed deals are never called income.
 - **Prospects:** 18 businesses in the owner's private `data/` folder, all active on Companies House on 28 December. Nobody has been contacted.

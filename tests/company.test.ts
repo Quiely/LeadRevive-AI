@@ -1,0 +1,38 @@
+// The company view: its files stay readable, and it never shows a number nobody measured.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { goalProgress, nextMoves, parseTasks, type Company, type Sales } from "../app/src/components/company.ts";
+
+const file = (name: string) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+const company = JSON.parse(file("docs/company.json")) as Company;
+const totals = { dealers: 0, newThisMonth: 0, active7d: 0, paying: 0, trialing: 0, pastDue: 0, payingPence: 0, listPence: 0, enquiries30d: 0 };
+const sales = { contacted: 3, demos: 1, won: 0, due: 0, stale: 0 } as Sales;
+
+test("every row of the real task register is understood, with no repeated ids", () => {
+  const text = file("TASKS.md"), tasks = parseTasks(text);
+  assert.equal(tasks.length, text.match(/^\| T\d+/gm)!.length);
+  assert.equal(new Set(tasks.map((t) => t.id)).size, tasks.length);
+  assert.throws(() => parseTasks("| T1 | A task | Claude | finished-ish | |"), /T1 has an unknown status/);
+});
+
+test("the owner's decisions point at tasks that are still open", () => {
+  const tasks = new Map(parseTasks(file("TASKS.md")).map((t) => [t.id, t]));
+  for (const { task, title } of company.decisions) assert.notEqual(tasks.get(task)?.status ?? "done", "done", `${title} (${task})`);
+});
+
+test("goals without a measurement say so instead of showing zero", () => {
+  const without = goalProgress(company, null);
+  assert.deepEqual(without.filter((g) => g.measure !== "ready").map((g) => g.value), [null, null, null]);
+  assert.deepEqual(goalProgress(company, sales).slice(0, 3).map((g) => g.value), [3, 1, 0]);
+  assert.equal(company.goals.find((g) => g.measure === "ready")!.target, company.ready.length);
+  assert.throws(() => goalProgress({ ...company, goals: [{ title: "x", measure: "luck", target: 1 }] }, sales), /Unknown measure/);
+});
+
+test("customer problems come first, then service risk, sales and decisions", () => {
+  const moves = nextMoves(company, { ...totals, pastDue: 1 }, 450, { ...sales, due: 2, stale: 1 });
+  assert.deepEqual(moves.slice(0, 4).map((m) => m.title.split(" ")[0]), ["Contact", "Free", "Do", "Delete"]);
+  assert.match(moves[0]!.title, /1 dealer with/);
+  assert.equal(moves.length, 4 + company.decisions.length);
+  assert.equal(nextMoves(company, totals, 13, null).length, company.decisions.length);
+});

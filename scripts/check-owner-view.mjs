@@ -33,6 +33,15 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     await page.getByText(/Code not accepted/).waitFor();
     assert.equal(await page.evaluate(() => window.ownerFixture.reads), 0);
     await enter("012345");
+    await page.getByText("What to do next").waitFor();
+    await page.getByText("Do 1 sales action due today or earlier").waitFor();
+    await page.getByText("0 of 10", { exact: true }).waitFor();
+    for (const item of await page.locator(".owner-dashboard summary").all()) await item.click();
+    await checkWidths("Company view");
+    await accessibility("Company view");
+    await button("Open sales").click();
+    await page.getByRole("heading", { name: "Businesses" }).waitFor();
+    await button("Dealers").click();
     const dealer = page.getByRole("row").filter({hasText: "Example Motors"});
     await dealer.waitFor();
     await checkWidths("Private dashboard");
@@ -94,6 +103,7 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     await page.getByLabel("Six-digit authenticator code").waitFor();
     assert.equal(await page.evaluate(() => window.ownerFixture.reads), before);
     await enter("012345");
+    await button("Dealers").click();
     await totals.waitFor();
     await page.evaluate(() => { window.ownerFixture.refused = true; });
     await button("Refresh").click();
@@ -101,7 +111,7 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     assert.equal(await totals.count(), 0);
     await button("Sign out").click();
     await button("Email me a sign-in link").waitFor();
-    console.log("PASS simulated owner setup, challenge, account filters, test exclusion, sales pipeline, resume, denied refresh and sign-out");
+    console.log("PASS simulated owner setup, challenge, company view, account filters, test exclusion, sales pipeline, resume, denied refresh and sign-out");
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }
