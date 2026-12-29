@@ -24,6 +24,8 @@ export interface Repo {
   optOutProspect(id: string): Promise<void>;
   deleteProspect(id: string): Promise<void>;
   /** Customer requests and app problems. Owner only. */
+  /** The owner's marketplace controls. The database checks the owner and their second factor every time. */
+  market<T>(fn: string, args?: Record<string, unknown>): Promise<T>;
   supportInbox(): Promise<OwnerSupport>;
   /** An empty reply closes the request. The reply appears in the customer's Help page; nothing is emailed. */
   answerSupport(id: string, reply: string): Promise<void>;

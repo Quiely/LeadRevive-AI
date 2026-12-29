@@ -55,4 +55,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T49 | Public launch and safety: crash handling, help, support requests, launch pages, release guard | Claude | review | [Feature register](docs/features.md), [recovery plan](docs/recovery.md). Database update waits for T37 |
 | T50 | Black Diamond design: shared tokens, homepage, showroom, membership card, studio | Claude | review | [Brand guide](docs/brand.md). Next: ready-made demo database |
 | T51 | Master audit, customer journey test, running costs and Supabase plan | Claude | review | [Audit](docs/master-audit.md), [90-day plan](docs/supabase-90-days.md) |
+| T53 | Marketplace: nine experiences, four memberships, private enquiries, owner controls | Claude | review | [Details](docs/marketplace.md). Database not applied |
+| T54 | Marketplace photos: upload, size limits, checks | Claude | todo | Needs storage. Before opening |
+| T55 | Marketplace privacy notice and terms, then legal review | ChatGPT + Owner | todo | Before opening |
 | T52 | Let owners and admins invite staff | Claude | todo | Launch blocker 6 in the audit |

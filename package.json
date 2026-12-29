@@ -18,7 +18,8 @@
     "check:postgres": "node scripts/check-postgres.ts",
     "check:release": "npm run typecheck && npm run app:build && npm run check:bundle && npm test && npm run check:postgres",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "check:browser": "node scripts/check-browser.mjs",
+    "check:browser": "node scripts/check-browser.mjs && node scripts/check-market.mjs",
+    "check:market": "node scripts/check-market.mjs",
     "reply-check": "node scripts/reply-check.ts",
     "check:scale": "node scripts/check-scale.ts",
     "check:live": "node scripts/check-live.mjs"

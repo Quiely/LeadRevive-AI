@@ -3,6 +3,7 @@
 // migration-3 functions, which the local test suite also exercises).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RepoError, type Repo } from "./repo.ts";
+import { marketError } from "../market/api.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
 import {
@@ -70,6 +71,11 @@ export class SupabaseRepo implements Repo {
     return must<T>(await this.sb.rpc(fn, args));
   }
 
+  async market<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+    const { data, error } = await this.sb.rpc(fn, args);
+    if (error) throw marketError(error);
+    return data as T;
+  }
   async supportInbox(): Promise<OwnerSupport> {
     return supportFrom(await this.rpc<Row>("support_inbox", {}));
   }

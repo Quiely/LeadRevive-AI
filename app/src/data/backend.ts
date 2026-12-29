@@ -1,4 +1,5 @@
 import type { ownerAccess } from "./ownerAccess.ts";
+import type { MarketCall } from "../market/api.ts";
 // How the app gets a Repo. Two kinds of backend:
 //   - "local": the in-browser demo (fictional data, demo users, no email).
 //   - "supabase": the live project, with magic-link email sign-in.
@@ -9,6 +10,8 @@ export interface LocalBackend {
   readonly mode: "local";
   readonly demoUsers: readonly DemoUser[];
   signIn(userId: string): Repo;
+  /** The marketplace as one demo user, or as a visitor. */
+  market(userId: string | null): MarketCall;
   /** Wipes this browser's demo data and reloads the page. */
   resetDemo(): Promise<void>;
 }
@@ -16,6 +19,8 @@ export interface LocalBackend {
 export interface CloudBackend {
   readonly mode: "supabase";
   readonly ownerAccess: ReturnType<typeof ownerAccess>;
+  /** The marketplace as whoever is signed in, or as a visitor. */
+  market(): MarketCall;
   /** Emails a one-time sign-in link. Resolves when the email has been requested. */
   sendSignInLink(email: string): Promise<void>;
   /**

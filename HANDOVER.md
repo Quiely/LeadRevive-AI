@@ -4,6 +4,17 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-29 · Claude · Marketplace (T53)
+
+- **Built:** nine experiences, four memberships, listings, private enquiries and the owner's controls. Read [marketplace.md](docs/marketplace.md) first.
+- **Try it:** `npm run app`, then `/market.html?demo`. Three demo people show the different memberships.
+- **Not open:** `20261229000002_marketplace.sql` isn't applied. It needs the owner MFA migration first.
+- **Not built:** checkout, photos, email notifications, AI tools, priority support.
+- **Owner to decide:** whether the £299 to £999 dealer plans stay beside the new £2.99 to £9.99 memberships. Nothing was removed.
+- **ChatGPT:** please review the migration's permissions, and draft the privacy notice for buyers and private sellers.
+
+---
+
 ## 2026-12-29 · Claude · Master audit (T51)
 
 - **Verdict: not ready for public launch.** Read the [master audit](docs/master-audit.md): blockers, status by area and the 20-step journey.

@@ -342,3 +342,14 @@
   .project dl { grid-template-columns: 1fr; gap: .5rem; }
   .project dl div { display: flex; justify-content: space-between; align-items: baseline; }
 }
+.market-table { overflow-x: auto; }
+.market-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.market-table th, .market-table td { padding: .6rem .7rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.market-table th:first-child { text-align: left; }
+.market-table thead th { color: var(--muted); font-weight: 500; white-space: normal; }
+.market-tier { flex-wrap: wrap; align-items: end; }
+.market-tier > div { flex: 1 1 14rem; }
+.market-tier label { flex: 0 1 9rem; }
+.market-check { display: flex; gap: .7rem; align-items: center; }
+.market-check input { width: 1.2rem; min-height: 0; }
+.owner-plans code { overflow-wrap: anywhere; font-size: .8rem; }
