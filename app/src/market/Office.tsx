@@ -2,11 +2,13 @@ import { useCallback, useState, type FormEvent } from "react";
 import { DIVISIONS } from "../../../src/shared/plans.ts";
 import type { Division } from "../data/types.ts";
 import { formatDate, useAction, useLoad } from "../components/UI.tsx";
-import { levelFor, monthly, pounds, priceOf, range, type Account, type Card, type Enquiry, type MyListing, type Sent, type Theme } from "./api.ts";
+import { levelFor, monthly, pounds, priceOf, range, type Account, type Card, type Enquiry, type MyListing, type MyPhoto, type Sent, type Theme } from "./api.ts";
 import { Agents, MyRequests } from "./Buying.tsx";
 import { FactInputs } from "./FactInputs.tsx";
 import { BENEFITS, CATEGORIES, DIVISION, STAGES, TIER_NAME } from "./content.ts";
 import { draft, review, toFacts, toValues } from "./helper.ts";
+import { Photos } from "./Photos.tsx";
+import { names } from "./photo.ts";
 import { Field, Problem, Tile, type Shared } from "./Market.tsx";
 
 const TABS = [["", "Listings"], ["enquiries", "Enquiries"], ["agents", "Buying agents"], ["requests", "Requests"], ["saved", "Saved"], ["sent", "Sent"], ["membership", "Membership"], ["account", "Account"]] as const;
@@ -30,13 +32,18 @@ function Listings(props: Props) {
   const load = useCallback(() => session.call<MyListing[]>("market_my_listings"), [session.call]);
   const { data, error, retry } = useLoad(load);
   const [editing, setEditing] = useState<MyListing | "new" | null>(null);
+  const loadPhotos = useCallback(() => session.call<MyPhoto[]>("market_my_photos"), [session.call]);
+  const photos = useLoad(loadPhotos), count = (id: string) => photos.data?.filter(p => p.listing === id && p.state !== "refused").length ?? 0;
+  const [showing, setShowing] = useState<Pick<MyListing, "id" | "title" | "division"> | null>(null);
   const [said, setSaid] = useState("");
   const act = useAction();
   const done = (message: string) => { setEditing(null); setSaid(message); retry(); refresh(); };
   if (!account.allowance) return <div className="none"><h2>Have something to sell?</h2><p>Listing needs an Essential, Professional or Elite membership. Browsing and enquiring stay free.</p><a className="button" href="#/office/membership">Compare memberships</a></div>;
-  if (editing) return <Editor {...props} listing={editing === "new" ? null : editing} close={() => setEditing(null)} done={done} />;
+  if (showing) return <Photos session={session} listing={showing} close={() => { setShowing(null); photos.retry(); }} />;
+  if (editing) return <Editor {...props} listing={editing === "new" ? null : editing} close={() => setEditing(null)} done={(message, made) => { done(message); if (made) setShowing(made); }} />;
   const close = (l: MyListing, status: string, message: string) => { if (status === "deleted" && !confirm(`Delete "${l.title}" and its ${l.enquiries} enquiries? This can't be undone.`)) return;
-    void act.run(async () => { await session.call("market_close_listing", { p_id: l.id, p_status: status }); done(message); }); };
+    void act.run(async () => { await session.call("market_close_listing", { p_id: l.id, p_status: status }); done(message);
+      if (status === "deleted") await clear(session, photos.data?.filter(p => p.listing === l.id)); }); };
   return <div className="stack">
     <div className="between"><p role="status">{said}</p><button type="button" disabled={account.used >= account.allowance} onClick={() => setEditing("new")}>Add a listing</button></div>
     {(error || act.error) && <Problem>{error || act.error}</Problem>}
@@ -45,24 +52,27 @@ function Listings(props: Props) {
       <div><h2>{l.title}</h2><p>{priceOf(l)} in {props.home.experiences.find(e => e.division === l.division && e.level === l.level)?.name ?? `${DIVISION[l.division].name}, price on request`}</p>
         <p className={`status status-${l.status}`}>{STATUS[l.status]}{l.review_note && l.status === "refused" && `: ${l.review_note}`}</p></div>
       <dl><div><dt>Enquiries</dt><dd>{l.enquiries}</dd></div>{l.figures && <><div><dt>Opens</dt><dd>{l.figures.opens}</dd></div><div><dt>Saves</dt><dd>{l.figures.saves}</dd></div></>}</dl>
-      <Advice listing={l} fields={props.home.fields} />
+      <Advice listing={l} fields={props.home.fields} photos={count(l.id)} />
       {l.market && l.price !== null && <p className="compare">{Math.abs(l.price - l.market.middle) < l.market.middle * .02 ? "About the middle price" : `${pounds(Math.abs(l.price - l.market.middle))} ${l.price > l.market.middle ? "above" : "below"} the middle price`} of {l.market.compared} other {l.market.same ? "listings for the same make and model" : "listings in this experience"}. These are asking prices, not sale prices.</p>}
-      <div className="buttons"><button type="button" className="quiet" onClick={() => setEditing(l)}>{l.status === "live" || l.status === "pending" ? "Edit" : "Edit and relist"}</button>
+      <div className="buttons"><button type="button" className="quiet" onClick={() => setEditing(l)}>{l.status === "live" || l.status === "pending" ? "Edit" : "Edit and relist"}</button><button type="button" className="quiet" aria-label={`Photos of ${l.title}, ${count(l.id)} added`} onClick={() => setShowing(l)}>Photos ({count(l.id)})</button>
         {(l.status === "live" || l.status === "pending") && <><button type="button" className="quiet" disabled={act.busy} onClick={() => close(l, "sold", "Marked as sold")}>Mark sold</button><button type="button" className="quiet" disabled={act.busy} onClick={() => close(l, "withdrawn", "Withdrawn")}>Withdraw</button></>}
         <button type="button" className="quiet" disabled={act.busy} onClick={() => close(l, "deleted", "Deleted")}>Delete</button></div>
     </li>)}</ul>
   </div>;
 }
 
+/** The rows are already gone, so nobody can see these. If tidying up fails, the owner is shown the leftovers. */
+const clear = (session: Props["session"], photos: MyPhoto[] = []) => photos.length ? session.photos.remove(photos.flatMap(p => names(p.id))).catch(() => {}) : Promise.resolve();
+
 /** What the figures say, and what would help. Rates wait for enough openings to mean something. */
-function Advice({ listing: l, fields }: { listing: MyListing; fields: Shared["home"]["fields"] }) {
+function Advice({ listing: l, fields, photos }: { listing: MyListing; fields: Shared["home"]["fields"]; photos: number }) {
   if (l.status !== "live" && l.status !== "pending") return null;
-  const r = review(l.division, fields.filter(f => f.division === l.division), l), f = l.figures;
+  const r = review(l.division, fields.filter(f => f.division === l.division), { ...l, photos }), f = l.figures;
   return <div className="advice">{f && <p>{[f.opens >= 20 && (l.enquiries ? `${(l.enquiries / f.opens * 100).toFixed(1)} enquiries for every 100 opens` : `No enquiries from ${f.opens} opens yet`), f.reply_hours !== null && `you first reply in about ${f.reply_hours < 1 ? "an hour" : `${Math.round(f.reply_hours)} hours`}`].filter(Boolean).join(", ") || "More figures appear once it has been opened 20 times"}. {f.wanted > 0 && <a href={`#/wanted/${l.division}/${l.level}`}>{f.wanted} {f.wanted === 1 ? "buyer's request fits" : "buyers' requests fit"} this</a>}</p>}
     {r.tips.length ? <details><summary>Answers {r.good} of the {r.total} things buyers look for</summary><ul>{r.tips.map(t => <li key={t}>{t}</li>)}</ul></details> : <p>Answers everything buyers usually look for.</p>}</div>;
 }
 
-function Editor({ session, home, listing, close, done }: Props & { listing: MyListing | null; close: () => void; done: (message: string) => void }) {
+function Editor({ session, home, listing, close, done }: Props & { listing: MyListing | null; close: () => void; done: (message: string, made?: Pick<MyListing, "id" | "title" | "division">) => void }) {
   const [division, setDivision] = useState<Division>(listing?.division ?? "drive");
   const [price, setPrice] = useState(listing ? listing.price === null ? "" : String(listing.price) : "");
   const [hidden, setHidden] = useState(listing ? listing.price === null : false);
@@ -73,8 +83,8 @@ function Editor({ session, home, listing, close, done }: Props & { listing: MyLi
   const write = () => { if (summary.trim() && !confirm("Replace the title and description you've written?")) return; const d = draft(division, toFacts(fields, values), CATEGORIES[division][category] ?? "", area); setTitle(d.title); setSummary(d.summary); };
   const place = levelFor(home.experiences, division, hidden || !price ? null : Number(price));
   const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = new FormData(e.currentTarget); const get = (k: string) => String(f.get(k) ?? "");
-    void run(async () => { const r = await session.call<{ status: string; level: string | null }>("market_save_listing", { p_id: listing?.id ?? null, p: { division, category, title, summary, area, facts: toFacts(fields, values), price: hidden ? null : Number(price), reference: get("reference") } });
-      done(r.status === "live" ? "Saved. Buyers see the change now." : "Saved. We'll check it before buyers see it."); }); };
+    void run(async () => { const r = await session.call<{ id: string; status: string; level: string | null }>("market_save_listing", { p_id: listing?.id ?? null, p: { division, category, title, summary, area, facts: toFacts(fields, values), price: hidden ? null : Number(price), reference: get("reference") } });
+      done(r.status === "live" ? "Saved. Buyers see the change now." : "Saved. We'll check it before buyers see it.", listing ? undefined : { id: r.id, title, division }); }); };
   return <form className="editor stack" onSubmit={submit}><h2>{listing ? "Edit listing" : "Add a listing"}</h2>
     <Field label="What are you listing?"><select value={division} disabled={!!listing} onChange={e => { const d = e.target.value as Division; setDivision(d); setValues({}); setCategory(Object.keys(CATEGORIES[d])[0]!); }}>{DIVISIONS.map(d => <option key={d} value={d}>{d === "drive" ? "A car" : d === "estates" ? "A property" : "A business opportunity"}</option>)}</select></Field>
     <Field label="Kind"><select value={category} onChange={e => setCategory(e.target.value)}>{Object.entries(CATEGORIES[division]).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
@@ -89,7 +99,7 @@ function Editor({ session, home, listing, close, done }: Props & { listing: MyLi
     <Field label={`${DIVISION[division].reference} (optional)`} hint="Never shown to buyers. It stops the same thing being advertised twice."><input name="reference" maxLength={40} defaultValue={listing?.reference ?? ""} /></Field>
     {!listing && division === "partners" && <label className="tick"><input type="checkbox" required />This isn't an offer of shares, loans, crypto or any other investment, and it doesn't promise a return.</label>}
     {!listing && <label className="tick"><input type="checkbox" required />I own this or have permission to advertise it, and the details are true.</label>}
-    {error && <Problem>{error}</Problem>}<div className="buttons"><button disabled={busy}>{busy ? "Saving…" : "Save listing"}</button><button type="button" className="quiet" onClick={close}>Cancel</button></div></form>;
+    {error && <Problem>{error}</Problem>}<div className="buttons"><button disabled={busy}>{busy ? "Saving…" : listing ? "Save listing" : "Save and add photos"}</button><button type="button" className="quiet" onClick={close}>Cancel</button></div></form>;
 }
 
 function Inbox({ session, account, refresh }: Props) {
@@ -139,5 +149,5 @@ function Details({ session, account, refresh }: Props) {
       {account.tier === "elite" ? <Field label="Office look"><select name="theme" defaultValue={account.theme ?? ""}><option value="">Standard</option>{([["pearl", "Pearl"], ["midnight", "Midnight"], ["obsidian", "Obsidian"]] as [Theme, string][]).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field> : <small>Elite lets you choose how your office looks.</small>}
       {error && <Problem>{error}</Problem>}<p role="status">{said}</p><button disabled={busy}>Save</button></form>
     <section className="danger"><h2>Delete your marketplace account</h2><p>Removes your listings, saved items, buying agents, requests, and every enquiry you've sent or received. This can't be undone.</p>{remove.error && <Problem>{remove.error}</Problem>}
-      <button type="button" className="quiet" disabled={remove.busy} onClick={() => { if (confirm("Delete your marketplace account and everything in it? This can't be undone.")) void remove.run(async () => { await session.call("market_delete_account"); location.hash = "#/"; session.signOut(); }); }}>Delete my account</button></section></div>;
+      <button type="button" className="quiet" disabled={remove.busy} onClick={() => { if (confirm("Delete your marketplace account and everything in it? This can't be undone.")) void remove.run(async () => { const mine = await session.call<MyPhoto[]>("market_my_photos"); await session.call("market_delete_account"); await clear(session, mine); location.hash = "#/"; session.signOut(); }); }}>Delete my account</button></section></div>;
 }

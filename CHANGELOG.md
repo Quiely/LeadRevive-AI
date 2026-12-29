@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-29 (Claude)
+- Listing photos: up to 15 each, hidden location removed, checked by the owner before buyers see them.
 - Marketplace: search by make, mileage, bedrooms and more, and buying agents that watch for new listings and price cuts.
 - Buyer requests, where the buyer stays private until they choose a seller.
 - Private conversations with offers, counteroffers and viewing times.

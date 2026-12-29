@@ -1,4 +1,5 @@
 import type { ownerAccess } from "./ownerAccess.ts";
+import type { PhotoFiles } from "./photoFiles.ts";
 import type { MarketCall } from "../market/api.ts";
 // How the app gets a Repo. Two kinds of backend:
 //   - "local": the in-browser demo (fictional data, demo users, no email).
@@ -12,6 +13,7 @@ export interface LocalBackend {
   signIn(userId: string): Repo;
   /** The marketplace as one demo user, or as a visitor. */
   market(userId: string | null): MarketCall;
+  photos(userId: string | null): PhotoFiles;
   /** Wipes this browser's demo data and reloads the page. */
   resetDemo(): Promise<void>;
 }
@@ -21,6 +23,7 @@ export interface CloudBackend {
   readonly ownerAccess: ReturnType<typeof ownerAccess>;
   /** The marketplace as whoever is signed in, or as a visitor. */
   market(): MarketCall;
+  photos(): PhotoFiles;
   /** Emails a one-time sign-in link. Resolves when the email has been requested. */
   sendSignInLink(email: string): Promise<void>;
   /**

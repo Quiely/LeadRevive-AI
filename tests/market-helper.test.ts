@@ -27,6 +27,6 @@ test("the listing helper only repeats what was typed", () => {
 test("listing advice and search boxes", () => {
   const fields = [{ key: "mileage", kind: "number" }, { key: "year", kind: "number" }, { key: "make", kind: "text" }] as FactField[];
   assert.deepEqual(toWants(fields, { mileage: "30000", year: "2019", make: "" }), { mileage: { max: 30000 }, year: { min: 2019 } });
-  const poor = review("drive", fields, { title: "Car", summary: "Nice car.", price: null, facts: {} });
+  const poor = review("drive", fields, { title: "Car", summary: "Nice car.", price: null, facts: {}, photos: 0 });
   assert.equal(poor.good, 0); assert.equal(poor.tips.length, poor.total);
 });

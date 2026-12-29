@@ -353,3 +353,4 @@
 .market-check { display: flex; gap: .7rem; align-items: center; }
 .market-check input { width: 1.2rem; min-height: 0; }
 .owner-plans code { overflow-wrap: anywhere; font-size: .8rem; }
+.market-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1rem; } .market-photos .photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #000; margin-bottom: .5rem; }

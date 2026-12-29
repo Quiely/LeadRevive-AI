@@ -15,7 +15,7 @@ const ROWS: Row[] = [
   ["drive", "performance", "Sample Touring RS", 82500, "Cheshire", "A very fast estate with ceramic brakes and room for the dog. Two owners."],
   ["drive", "premium", "Demo Electric GT", 58750, "Milton Keynes", "Long-range battery, air suspension and the balance of an eight-year battery warranty."],
   ["drive", "supercar", "Example V10 Spyder", 189500, "London", "Delivered new in the UK, 6,300 miles, front lift and full protective film."],
-  ["drive", "supercar", "Demo V12 Berlinetta", 350000, "Cheshire", "Naturally aspirated twelve-cylinder flagship in pearl white with a carbon interior. 2,900 miles."],
+  ["drive", "supercar", "Demo V12 Berlinetta", 350000, "Cheshire", "Naturally aspirated twelve-cylinder flagship in black with a carbon interior. 2,900 miles."],
   ["drive", "hypercar", "Sample Hybrid One of 80", 1450000, "By appointment", "Carbon tub, 1,000 horsepower and delivery mileage. Offered with its original factory specification."],
   ["drive", "collectible", "Example 1963 Grand Tourer", 675000, "Oxfordshire", "Matching numbers, restored over four years with a photographic record. Eligible for historic events."],
   ["drive", "collectible", "Demo Prototype, ex-works", null, "By appointment", "One of three built. The owner will discuss the price with serious collectors."],
@@ -47,7 +47,7 @@ const CARS: Record<string, [make: string, model: string, year: number, mileage: 
   "Example Hot Hatch 2.0T": ["Example", "Hot Hatch", 2020, 24000, "Manual", "Petrol", "Hatchback", "Red"], "Sample Compact Saloon 320": ["Sample", "Compact Saloon", 2020, 28000, "Automatic", "Petrol", "Saloon", "Black"],
   "Demo Executive L": ["Demo", "Executive L", 2022, 19000, "Automatic", "Hybrid", "Saloon", "Graphite"], "Example Coupé S": ["Example", "Coupé S", 2021, 14200, "Manual", "Petrol", "Coupé", "White"],
   "Sample Touring RS": ["Sample", "Touring RS", 2022, 17500, "Automatic", "Petrol", "Estate", "Green"], "Demo Electric GT": ["Demo", "Electric GT", 2023, 9800, "Automatic", "Electric", "Saloon", "Grey"],
-  "Example V10 Spyder": ["Example", "V10 Spyder", 2021, 6300, "Automatic", "Petrol", "Convertible", "Yellow"], "Demo V12 Berlinetta": ["Demo", "V12 Berlinetta", 2020, 2900, "Automatic", "Petrol", "Coupé", "Pearl white"],
+  "Example V10 Spyder": ["Example", "V10 Spyder", 2021, 6300, "Automatic", "Petrol", "Convertible", "Yellow"], "Demo V12 Berlinetta": ["Demo", "V12 Berlinetta", 2020, 2900, "Automatic", "Petrol", "Coupé", "Black"],
   "Sample Hybrid One of 80": ["Sample", "Hybrid One", 2023, 40, "Automatic", "Hybrid", "Coupé", "Carbon"], "Example 1963 Grand Tourer": ["Example", "Grand Tourer", 1963, 52000, "Manual", "Petrol", "Coupé", "Red"],
 };
 const HOMES: Record<string, object> = {

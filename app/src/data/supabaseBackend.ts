@@ -5,6 +5,7 @@ import type { CloudBackend } from "./backend.ts";
 import { RepoError } from "./repo.ts";
 import { SupabaseRepo } from "./supabaseRepo.ts";
 import { ownerAccess } from "./ownerAccess.ts";
+import { supabasePhotos } from "./photoFiles.ts";
 import { marketError } from "../market/api.ts";
 
 export interface SupabaseConfig {
@@ -52,6 +53,8 @@ export function openSupabaseBackend(config: SupabaseConfig): CloudBackend {
       if (error) throw marketError(error);
       return data as T;
     },
+
+    photos: () => supabasePhotos(sb),
 
     async sendSignInLink(email) {
       const address = email.trim().toLowerCase();

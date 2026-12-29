@@ -33,6 +33,7 @@ async function ownerDatabase() {
   for (const file of (await readdir(dir)).filter(f => f.endsWith(".sql")).sort()) await db.exec(await readFile(dir + file, "utf8"));
   await seedMarket(db);
   await db.query("insert into private.platform_owners (user_id) values ($1)", [boss]);
+  await db.exec("insert into private.market_photos (listing_id, state, position) select id, 'waiting', g from private.market_listings, generate_series(1, 2) g where title = 'Demo Executive L'");
   await db.exec("update private.market_listings set status = 'pending' where title in ('Example Five-door 1.2', 'Demo Executive L')");
   return async (fn, args) => {
     try {
@@ -195,6 +196,28 @@ try {
     await button("Share my details").click(); await page.getByText("Example Motor House can now contact you").waitFor();
     await button("Post a request").click(); await accessible(page, "new request"); await fits(page, "new request");
     console.log("PASS buyer requests stay private, and the listing helper adds nothing");
+
+    // A photo with a location hidden inside goes in. It must come out without it, and stay hidden until it's checked.
+    await go("/drive/signature", /first sight/); await page.getByRole("link", { name: "Demo V12 Berlinetta" }).first().click();
+    await page.getByAltText("Demo V12 Berlinetta, photo 1 of 3").waitFor(); await button("Next").click(); await page.getByAltText("Demo V12 Berlinetta, photo 2 of 3").waitFor();
+    await accessible(page, "gallery"); await fits(page, "gallery");
+    await go("/office", /office/); await button("Sign out").click(); await as(/^Example Motor House/);
+    await button("Photos of Demo Executive L, 0 added").click(); await page.getByRole("heading", { name: "Photos of Demo Executive L" }).waitFor();
+    const plain = await page.screenshot({ type: "jpeg" }), hidden = Buffer.from("Exif\0\0GPS 51.5007 -0.1246");
+    const secret = Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, hidden.length + 2]), hidden, plain.subarray(2)]);
+    assert.ok(secret.includes("GPS 51.5007"));
+    await page.locator('input[type="file"]').setInputFiles([{ name: "front.jpg", mimeType: "image/jpeg", buffer: secret }, { name: "back.jpg", mimeType: "image/jpeg", buffer: plain }, { name: "notes.jpg", mimeType: "image/jpeg", buffer: Buffer.from("<script>alert(1)</script>") }]);
+    await page.getByText("Added 2 photos.", { exact: false }).waitFor(); await page.getByText("notes.jpg: That file can't be opened as a photo. Use a JPEG or PNG.").waitFor();
+    const kept = Buffer.from((await page.getByAltText("Photo 1 of 2").getAttribute("src")).split(",")[1], "base64");
+    assert.deepEqual([...kept.subarray(0, 2)], [0xff, 0xd8]); assert.ok(!kept.includes("GPS") && !kept.includes("Exif"), "hidden location data must be gone");
+    await accessible(page, "photos"); await fits(page, "photos");
+    if (process.env.LR_SHOT) await page.screenshot({ path: process.env.LR_SHOT.replace(".png", "-photos.png"), fullPage: true });
+    const second = await page.getByAltText("Photo 2 of 2").getAttribute("src");
+    await button("Make photo 2 the main photo").click(); await page.getByText("Main photo changed").waitFor();
+    await page.waitForFunction(want => document.querySelector('img[alt="Photo 1 of 2"]')?.src === want, second);
+    await button("Remove photo 2").click(); await page.getByText("Photo removed").waitFor(); await page.getByAltText("Photo 1 of 1").waitFor();
+    await go("/drive/prestige", /./); await page.getByRole("link", { name: "Demo Executive L" }).first().click(); await page.getByText("Illustration, not the actual car").waitFor();
+    console.log("PASS photos lose their hidden location, bad files are refused, and buyers wait for the check");
   }
 
   async function owner() {
@@ -218,6 +241,9 @@ try {
     await essential.getByLabel("Listings").fill("5"); await essential.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved Essential").waitFor();
     await page.locator("strong", { hasText: "Changed membership" }).waitFor();
+    await page.getByRole("heading", { name: "Photos to check (2)" }).waitFor(); await page.getByRole("button", { name: "Refuse photo 2 of Demo Executive L" }).click();
+    await page.getByRole("heading", { name: "Photos to check (1)" }).waitFor(); await accessible(page, "owner photos"); await page.getByRole("button", { name: "Approve 1 photos of Demo Executive L" }).click();
+    await page.getByRole("heading", { name: "Photos to check (0)" }).waitFor();
     await page.getByRole("heading", { name: "Supply and demand" }).waitFor();
     await page.getByText("Demo Business Exchange: no badge").click(); await page.getByRole("button", { name: "Give badge" }).click();
     assert.equal(await page.getByText("Demo Business Exchange now has a badge").count(), 0, "a badge needs every box ticked");
