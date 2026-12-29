@@ -1,4 +1,4 @@
-.insight-step { font-size: 1.1rem; color: var(--lime); }
+.insight-step { font-size: 1.1rem; color: var(--gold); }
 .insight-signals li { padding-block: .6rem; border-bottom: 1px solid var(--line); gap: .3rem 1rem; }
 .insight-signals li:last-child { border-bottom: 0; }
 .insight-list { display: grid; gap: .6rem; }
@@ -7,4 +7,4 @@
   width: 100%; min-height: 48px; text-align: left; white-space: normal; overflow-wrap: anywhere;
 }
 .insight-list small { flex-basis: 100%; }
-.insight-group { display: grid; gap: .3rem; padding-left: .8rem; border-left: 3px solid var(--lime); }
+.insight-group { display: grid; gap: .3rem; padding-left: .8rem; border-left: 3px solid var(--gold); }

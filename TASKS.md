@@ -53,3 +53,4 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T47 | Investor review, faster access checks, speed test | Claude | done | [Review](docs/investor-review.md). Live. Next: load finished enquiries only on request |
 | T48 | Reply benchmark: report engine and unnamed comparison | Claude | review | [Plan](docs/reply-benchmark.md). Needs paid checks before it holds any data |
 | T49 | Public launch and safety: crash handling, help, support requests, launch pages, release guard | Claude | review | [Feature register](docs/features.md), [recovery plan](docs/recovery.md). Database update waits for T37 |
+| T50 | Black Diamond design: shared tokens, homepage, showroom, membership card, studio | Claude | review | [Brand guide](docs/brand.md). Next: ready-made demo database |

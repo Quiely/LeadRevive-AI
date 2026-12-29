@@ -87,6 +87,9 @@ try {
   assert.equal(await basic.locator("#apply").isVisible(), true);
   assert.match(await basic.locator("#apply").getAttribute("href"), /^mailto:hello@leadrevive\.uk/);
   assert.equal(await basic.locator("#application").isVisible(), false);
+  await basic.goto(site + "/drive.html");
+  assert.equal(await basic.locator("#stops article:visible").count(), 5);
+  assert.equal(await basic.locator(".tour-stops").isVisible(), false);
   await basic.close();
   console.log("PASS pricing and email application without JavaScript");
   // Serve this sample alias entirely from the local release folder.
@@ -155,6 +158,14 @@ try {
   assert.match(await readFile(await download.path(), "utf8"), /£1,201/);
   await page.locator("#drive-tab").press("ArrowLeft");
   assert.ok(await page.locator("#partners-plans").isVisible());
+  await page.goto(site + "/drive.html");
+  for (const [stop, heading] of [["The results", /replies achieved/], ["Who to call first", /ring first/]]) {
+    await button(stop).click();
+    assert.equal(await page.locator("#stops article:visible").count(), 1);
+    assert.match(await page.locator("#stops h2:visible").innerText(), heading);
+    assert.equal(await button(stop).getAttribute("aria-pressed"), "true");
+    await page.waitForFunction(() => [...document.querySelectorAll("#stops article:not([hidden]) img")].every(i => i.complete && i.naturalWidth));
+  }
   await page.goto(site + "/starter.html");
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   assert.equal(await page.locator("#ticked").innerText(), "5 of 5 complete");
@@ -196,6 +207,9 @@ try {
   await page.getByText("Waiting for a reply").waitFor();
   await page.getByText("Saved in this demo only.").waitFor();
   assert.equal(await page.getByLabel("Your message").inputValue(), "");
+  await page.reload(); // the demo set-up saves once at the end, so prove later work is saved too
+  await button("Help").click();
+  await page.getByText("How do I add a colleague?").waitFor();
   await checkWidths("Help");
   await accessibility("Help");
   await button(/Leads inbox/).click();

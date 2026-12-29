@@ -42,7 +42,7 @@
 .report-response {
   padding: 1.15rem 1.3rem;
   background: var(--raised);
-  border-left: 4px solid var(--lime);
+  border-left: 4px solid var(--gold);
   border-radius: 0 12px 12px 0;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .report-rate strong {
-  color: var(--lime);
+  color: var(--gold);
   font-size: clamp(2.6rem, 7vw, 4rem);
   line-height: 1.1;
   letter-spacing: -.055em;
@@ -261,7 +261,7 @@
     --raised: #fff;
     --text: #111;
     --muted: #333;
-    --lime: #111;
+    --gold: #111;
     --line: #bbb;
     --amber: #111;
     background: #fff !important;

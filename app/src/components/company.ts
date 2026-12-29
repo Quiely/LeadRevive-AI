@@ -7,6 +7,8 @@ export const TASK_STATUSES = ["todo", "doing", "review", "drafted", "on hold", "
 export interface CompanyTask { id: string; title: string; owner: string; status: (typeof TASK_STATUSES)[number] }
 export interface Company {
   updated: string;
+  /** targetPounds stays null until the owner sets it. */
+  project: { title: string; by: string; targetPounds: number | null };
   goals: { title: string; measure: string; target: number }[];
   ready: { title: string; done: boolean }[];
   decisions: { title: string; why: string; task: string }[];
@@ -21,6 +23,13 @@ export function parseTasks(markdown: string): CompanyTask[] {
     if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new Error(`${id} has an unknown status: ${status}`);
     return { id, title: title.replace(/[`*]/g, ""), owner, status: status as CompanyTask["status"] };
   });
+}
+
+/** Whole months left, never below zero. */
+export function monthsLeft(by: string, now: string): number {
+  const [end, today] = [new Date(by), new Date(now)];
+  const months = (end.getUTCFullYear() - today.getUTCFullYear()) * 12 + end.getUTCMonth() - today.getUTCMonth();
+  return Math.max(0, months - Number(end.getUTCDate() < today.getUTCDate()));
 }
 
 export function goalProgress(company: Company, sales: Sales | null) {

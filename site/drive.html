@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080e14">
+  <meta name="theme-color" content="#060607">
   <meta name="description" content="Explore Drive Growth with fictional buyers and cars. No sign-in needed. The Essential pilot covers the inbox, replies and basic reporting.">
   <title>LeadRevive Drive | LeadRevive AI</title>
   <link rel="canonical" href="https://leadrevive.uk/drive">
@@ -14,13 +14,15 @@
   <meta property="og:title" content="LeadRevive Drive | LeadRevive AI">
   <meta property="og:description" content="Explore Drive Growth with fictional buyers and cars. No sign-in needed. The Essential pilot covers the inbox, replies and basic reporting.">
   <meta property="og:url" content="https://leadrevive.uk/drive">
-  <meta property="og:image" content="https://leadrevive.uk/og-image.png">
+  <meta property="og:image" content="https://leadrevive.uk/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="LeadRevive AI: Every enquiry deserves a reply.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="styles.css">
   <script src="drive.js" type="module"></script>
+  <script src="showroom.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -43,28 +45,75 @@
 
   <main id="main" tabindex="-1">
     <section class="wrap story">
-      <p class="eyebrow signal">Drive / Dealer pilot</p>
-      <h1>The first call <span>of the day.</span></h1>
-      <p class="lead">Explore Drive Growth with fictional buyers and cars. No sign-in needed. The Essential pilot covers the inbox, replies and basic reporting.</p>
+      <h1>The Drive showroom</h1>
+      <p class="lead">Walk round the car to see how Drive looks after your buyers. Every screen is the real app, filled with fictional enquiries.</p>
     </section>
-    <section class="wrap journey">
-      <div>
-        <img class="scene" src="drive.webp" width="1536" height="1024" alt="Fictional GT coupé">
-        <p class="eyebrow">Fictional walkthrough · Growth</p>
-        <h2>Who asked about the coupé?</h2>
-      </div>
-      <div>
-        <ol>
-          <li><span>01</span><div><h3>Open Demo Prestige Cars</h3><p>Choose Sam Owner, then Start walkthrough. Filter by No reply yet and open Quinn Fiction.</p></div></li>
-          <li><span>02</span><div><h3>Look up DEMO-101</h3><p>Both Quinn and Jordan asked about the GT Coupé. Check the vehicle details before offering a viewing.</p></div></li>
-          <li><span>03</span><div><h3>Prepare a personal reply</h3><p>Start with a template. Ask which day suits the buyer, check your wording and approve the draft. The demo sends nothing.</p></div></li>
-          <li><span>04</span><div><h3>Schedule the next step</h3><p>Try a callback reminder on Growth, then choose View results. A saved draft never counts as contact.</p></div></li>
-        </ol>
-        <div class="actions">
-          <a class="button" href="index.html#pilot">Apply for access</a>
-          <a class="button ghost" href="https://app.leadrevive.uk/?demo">Start the walkthrough <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></a>
+    <section class="tour" data-stop="0" aria-label="Drive showroom">
+      <div class="tour-car"><img src="drive.webp" width="1536" height="1024" alt="A fictional graphite grand tourer in a dark showroom" fetchpriority="high"></div>
+      <div class="wrap">
+        <div class="tour-stops" role="group" aria-label="Choose what to see" hidden>
+          <button type="button" aria-pressed="true" aria-controls="stops">Who’s waiting</button>
+          <button type="button" aria-pressed="false" aria-controls="stops">Who to call first</button>
+          <button type="button" aria-pressed="false" aria-controls="stops">The reply</button>
+          <button type="button" aria-pressed="false" aria-controls="stops">Who wants the car</button>
+          <button type="button" aria-pressed="false" aria-controls="stops">The results</button>
         </div>
-        <p class="fine">Use fictional examples only. Never email us customer records.</p>
+        <div id="stops">
+          <article>
+            <div>
+              <h2>See who’s waiting before you open the doors.</h2>
+              <p>Buyers without a reply rise to the top, counted in your opening hours. Overdue follow-ups and today’s appointments sit beside them.</p>
+              <p class="stop-plan">Every Drive plan</p>
+              <p class="fine">In the demo: choose Sam Owner.</p>
+            </div>
+            <img src="showroom-inbox.webp" width="1350" height="930" loading="lazy" alt="The inbox, with two buyers waiting and one follow-up due today">
+          </article>
+          <article>
+            <div>
+              <h2>Know which buyer to ring first, and why.</h2>
+              <p>Drive reads the buyer’s message for signs they’re ready, shows its reasons and suggests a next step. Fixed rules, no AI, and no promise about results.</p>
+              <p class="stop-plan">Growth and Pro</p>
+              <p class="fine">In the demo: open Quinn Fiction.</p>
+            </div>
+            <img src="showroom-insight.webp" width="1350" height="930" loading="lazy" alt="A suggested next step for Quinn Fiction, with the reasons behind it">
+          </article>
+          <article>
+            <div>
+              <h2>Answer in your own words, faster.</h2>
+              <p>Start from a template with the car and the buyer’s name in place. Your team checks it and sends it. Drive never messages a customer itself.</p>
+              <p class="stop-plan">Every Drive plan</p>
+              <p class="fine">In the demo: open Quinn Fiction, then choose Draft a reply.</p>
+            </div>
+            <img src="showroom-reply.webp" width="1350" height="930" loading="lazy" alt="A reply to Quinn Fiction, ready for a person to check">
+          </article>
+          <article>
+            <div>
+              <h2>One car. Everyone who asked about it.</h2>
+              <p>When a price drops or a sale falls through, see who else was interested. Anyone who opted out is left off.</p>
+              <p class="stop-plan">Every Drive plan</p>
+              <p class="fine">In the demo: choose Interested buyers.</p>
+            </div>
+            <img src="showroom-buyers.webp" width="1350" height="930" loading="lazy" alt="Two buyers interested in the same GT Coupé">
+          </article>
+          <article>
+            <div>
+              <h2>See what your team’s replies achieved.</h2>
+              <p>First reply times, missed enquiries and outcomes for any period, ready to print. A saved draft never counts as contact.</p>
+              <p class="stop-plan">Every Drive plan. Breakdowns need Growth or Pro</p>
+              <p class="fine">In the demo: choose Performance report.</p>
+            </div>
+            <img src="showroom-report.webp" width="1350" height="930" loading="lazy" alt="A performance report for the fictional dealership">
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="wrap try" aria-labelledby="try-title">
+      <h2 id="try-title">Now take the keys.</h2>
+      <p class="lead">Open the same dealership yourself. No sign-in, and nothing you type leaves your browser. Please use made-up details.</p>
+      <div class="actions">
+        <a class="button" href="https://app.leadrevive.uk/?demo">Open the live demo</a>
+        <a class="button ghost" href="index.html#pilot">Apply for access</a>
+        <a class="text-link" href="index.html#pricing">Compare memberships</a>
       </div>
     </section>
   </main>

@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-28 (Claude)
+- New look across the website, app and private dashboard. One shared colour file and a brand guide.
+- Interactive Drive showroom using real app screens.
+- Membership card in Help, and a project panel in the Company view.
+- The demo opens in less than half the time.
 - A crash now shows a message and a Reload button instead of a blank screen. Problems reach the owner without customer details.
 - Help page: common questions, support requests, and what each plan really includes today.
 - Support tab in the owner dashboard. Waiting customers and serious problems lead "What to do next".

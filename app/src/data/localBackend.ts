@@ -14,7 +14,12 @@ const migrations = Object.keys(migrationFiles).sort()
 
 export async function openLocalBackend(): Promise<LocalBackend> {
   const db = await PGlite.create(DATA_DIR);
-  await initLocalDatabase(db, migrations);
+  // PGlite saves the whole database after every step. Saving once, at the end of set-up, more than halves a new
+  // visitor's wait, and closing the tab midway can't leave a half-built demo. Don't use relaxedDurability: it raised errors.
+  const save = db.syncToFs.bind(db);
+  db.syncToFs = async () => {};
+  try { await initLocalDatabase(db, migrations); } finally { db.syncToFs = save; }
+  await db.syncToFs();
   return {
     mode: "local",
     demoUsers: DEMO_USERS,

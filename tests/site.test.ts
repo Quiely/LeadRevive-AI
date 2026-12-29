@@ -1,7 +1,7 @@
 // Checks the public marketing site (site/) against the app's single source of truth and the launch checklist.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { FEATURE_STATUS, READY_DIVISIONS } from "../src/shared/features.ts";
 import { PLANS, DIVISIONS, TIERS, type Feature } from "../src/shared/plans.ts";
@@ -128,12 +128,12 @@ test("each page has search and social-sharing metadata", () => {
       '<meta property="og:title"',
       '<meta property="og:description"',
       '<meta property="og:url" content="https://leadrevive.uk/',
-      '<meta property="og:image" content="https://leadrevive.uk/og-image.png"',
+      '<meta property="og:image" content="https://leadrevive.uk/og-image.jpg"',
       '<meta name="twitter:card" content="summary_large_image"',
       '<link rel="icon"',
     ]) assert.ok(html.includes(needle), `${page} is missing ${needle}`);
   }
-  for (const f of ["robots.txt", "sitemap.xml", "og-image.png", "favicon.svg"]) assert.ok(existsSync(join(SITE, f)), `missing ${f}`);
+  for (const f of ["robots.txt", "sitemap.xml", "og-image.jpg", "favicon.svg"]) assert.ok(existsSync(join(SITE, f)), `missing ${f}`);
   assert.match(read("robots.txt"), /Sitemap: https:\/\/leadrevive\.uk\/sitemap\.xml/);
 });
 
@@ -212,6 +212,16 @@ test("Drive calculator options match proposed plan fees plus the free first mont
   assert.deepEqual(fees, [...PLANS.filter(p => p.division === "drive").map(p => p.pricePencePerMonth / 100), 0]);
   assert.match(index, /Starter · £10\/month/);
   assert.match(read("starter.html"), /free preview/i);
+});
+
+test("the website and app share one set of colours, and no page weighs too much", () => {
+  for (const page of pages) assert.match(read(page), /tokens\.css[\s\S]*styles\.css/, page);
+  const app = readFileSync(join(SITE, "..", "app", "src", "styles.css"), "utf8");
+  assert.ok(app.startsWith('@import "../../site/tokens.css";'));
+  for (const css of [app, read("styles.css")]) assert.doesNotMatch(css, /--(?:gold|obsidian|platinum|good|muted):/, "colours belong in tokens.css");
+  for (const file of readdirSync(SITE).filter((f) => /\.(webp|png|jpg)$/.test(f))) {
+    assert.ok(statSync(join(SITE, file)).size <= 160_000, file + " is over 160 KB");
+  }
 });
 
 test("the homepage puts applications first and has a direct email fallback", () => {

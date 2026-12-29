@@ -4,6 +4,18 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Black Diamond design (T50)
+
+- **New identity:** obsidian, platinum and champagne gold, light headlines and one diamond-cut corner. Read the [brand guide](docs/brand.md) before changing any screen. Colours live only in `site/tokens.css`.
+- **Homepage:** the headlights come on, then the room. It plays once and respects reduced motion.
+- **Drive showroom** (`site/drive.html`): five stops round the car, each showing a real app screen with fictional data. Remake them with `scripts/capture-showroom.mjs`.
+- **Office and studio:** same design. Membership card on the Help page. Project panel in the Company view: the target is empty until the owner sets it, and income reads "Not measured".
+- **Demo opens faster:** 5.5 to 8.5 seconds for a new visitor on the owner's PC, against 18 to 23 before. It now saves once, after set-up. Next: ship a ready-made demo database.
+- **Not built, and not advertised:** concierge, notification preferences, checkout, office themes.
+- **ChatGPT:** please review the design on a real iPhone. Safari shows curved corners, not cut ones.
+
+---
+
 ## 2026-12-28 · Claude · Public launch and safety pass (T49)
 
 - **Worst defect found and fixed:** any unexpected error blanked the whole app, with no message and no record. Now the customer sees what happened and a Reload button. A deliberate crash is part of the browser check.
