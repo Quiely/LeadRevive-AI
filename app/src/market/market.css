@@ -192,3 +192,13 @@ input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; m
 .talk dl div { display: grid; grid-template-columns: 6rem 1fr; padding: .4rem 0; border-bottom: 1px solid var(--line); } .careful { border-left: 3px solid var(--amber); } .careful ul { display: grid; gap: .5rem; margin-top: .6rem; padding-left: 1.1rem; }
 .thread { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; } .thread li { max-width: 85%; justify-self: start; padding: .9rem 1.1rem; background: var(--panel); border: 1px solid var(--line); } .thread .mine { justify-self: end; background: var(--raised); } .thread .is-offer { border-color: var(--edge); } .thread p { overflow-wrap: anywhere; }
 @media (max-width: 860px) { .wish form, .talk-body { grid-template-columns: 1fr; } }
+
+/* Photos */
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--panel); } .photo-gone { display: grid; place-items: center; padding: 1rem; color: var(--muted); }
+.gallery { display: grid; gap: .8rem; min-width: 0; } .gallery-main { height: clamp(230px, 52vw, 620px); background: var(--panel); } .gallery-main .photo { object-fit: contain; }
+.gallery-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; } .gallery-small { display: flex; gap: .5rem; flex: 1 1 260px; min-width: 0; overflow-x: auto; padding: 4px; }
+.gallery-small button { flex: 0 0 84px; height: 60px; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 0; background: var(--panel); } .gallery-small [aria-pressed="true"] { border-color: var(--edge); }
+.photo-add { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; align-items: center; } .photo-add ul { padding-left: 1.2rem; }
+.photo-drop { position: relative; display: grid; gap: .3rem; place-items: center; align-content: center; min-height: 170px; padding: 1rem; text-align: center; border: 2px dashed var(--control); cursor: pointer; } .photo-drop span { font-size: 1.2rem; font-weight: 600; } .photo-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .photo-drop:focus-within { outline: 2px solid var(--edge); outline-offset: 3px; }
+.photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1.4rem; } .photo-grid li { display: grid; gap: .6rem; align-content: start; } .photo-frame { aspect-ratio: 4 / 3; }
+@media (max-width: 860px) { .photo-add { grid-template-columns: 1fr; } }

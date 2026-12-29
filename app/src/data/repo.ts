@@ -2,6 +2,7 @@
 // security rules (RLS, plan gates, approval integrity) apply. Two implementations:
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
+import type { PhotoFiles } from "./photoFiles.ts";
 import type {
   OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task,
@@ -25,6 +26,8 @@ export interface Repo {
   deleteProspect(id: string): Promise<void>;
   /** Customer requests and app problems. Owner only. */
   /** The owner's marketplace controls. The database checks the owner and their second factor every time. */
+  /** Files for the listing photos the owner is checking. */
+  readonly photos: PhotoFiles;
   market<T>(fn: string, args?: Record<string, unknown>): Promise<T>;
   supportInbox(): Promise<OwnerSupport>;
   /** An empty reply closes the request. The reply appears in the customer's Help page; nothing is emailed. */

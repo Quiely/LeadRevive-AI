@@ -59,6 +59,6 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T56 | Marketplace intelligence: search, buying agents, requests, offers, badges, demand | Claude | review | [Details](docs/marketplace.md). Database not applied |
 | T57 | Email alerts for buying agents and replies | Claude | todo | After opening. Needs an unsubscribe link and consent |
 | T58 | Auctions | Owner | blocked | Legal advice and real sellers first. [Why](docs/marketplace.md) |
-| T54 | Marketplace photos: upload, size limits, checks | Claude | todo | Needs storage. Before opening |
+| T54 | Marketplace photos: upload, size limits, checks | Claude | review | Built and tested. Database not applied. [Details](docs/marketplace.md) |
 | T55 | Marketplace privacy notice and terms, then legal review | ChatGPT + Owner | todo | Before opening |
 | T52 | Let owners and admins invite staff | Claude | todo | Launch blocker 6 in the audit |

@@ -59,11 +59,12 @@ export function draft(division: Division, f: Facts, kind: string, area: string):
 }
 
 /** What buyers usually look for, and whether this listing answers it. */
-export function review(division: Division, fields: FactField[], l: { title: string; summary: string; price: number | null; facts: Facts }): { good: number; total: number; tips: string[] } {
+export function review(division: Division, fields: FactField[], l: { title: string; summary: string; price: number | null; facts: Facts; photos: number }): { good: number; total: number; tips: string[] } {
   const filled = fields.filter(f => l.facts[f.key] !== undefined).length, text = l.summary.toLowerCase();
   const checks: [boolean, string][] = [
     [filled >= Math.min(5, fields.length), `Fill in more of the details. Buyers' searches can only find what's there (${filled} of ${fields.length} filled in)`],
     [l.summary.trim().length >= 150, "Say more in the description. Aim for three or four sentences"],
+    ...(division === "partners" ? [] : [[l.photos >= 5, `Add at least five photos (${l.photos} so far)`]] as [boolean, string][]),
     [l.price !== null, "Show a price. Buyers filtering by price won't see this listing"],
     ...(division === "drive" ? [[/service|histor/.test(text), "Mention the service history"], [/\bmot\b/.test(text), "Say when the MOT runs out"], [/owner/.test(text), "Say how many owners it's had"], [/scratch|mark|wear|fault|damage|clean|condition|unmarked/.test(text), "Describe the condition, including any faults"]]
       : division === "estates" ? [[/lease|freehold/.test(text), "Say whether it's freehold or leasehold"], [/charge|rent|council tax|costs/.test(text), "Mention the running costs"], [/station|school|walk|minutes|road/.test(text), "Say what's nearby"]]

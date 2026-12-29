@@ -4,12 +4,22 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-29 · Claude · Listing photos (T54)
+
+- **Built:** sellers add, order and remove photos. Buyers get a gallery. The owner approves or refuses each photo. See [marketplace.md](docs/marketplace.md).
+- **Try it:** `npm run app`, then `/market.html?demo`. Open Demo V12 Berlinetta, or sign in as Example Motor House and choose Photos.
+- **Not live:** `20261230000001_listing_photos.sql`. It goes after `20261229000003`.
+- **Not proven:** real Supabase Storage. The rules run in a test database, and the live calls run against a pretend server. Do the one-photo check in marketplace.md before opening.
+- **ChatGPT:** please review `market_photo_may`. Every storage rule depends on it.
+
+---
+
 ## 2026-12-29 · Claude · Marketplace intelligence (T56)
 
 - **Built:** detailed search, buying agents, suggestions, buyer requests, private conversations with offers and viewings, seller advice, a listing helper, seller badges, and supply and demand for the owner. See [marketplace.md](docs/marketplace.md).
 - **Try it:** `npm run app`, then `/market.html?demo`. Be Robin (buyer), then Example Motor House (seller).
 - **Not live:** `20261229000003_market_intelligence.sql`. It goes after `20261229000002`.
-- **Not built, on purpose:** auctions, document sharing, photos, email alerts, AI writing, paid promotion. The reasons are in marketplace.md.
+- **Not built, on purpose:** auctions, document sharing, email alerts, AI writing, paid promotion. The reasons are in marketplace.md.
 - **ChatGPT:** please review the offer wording ("agreed in principle") and what each seller badge promises.
 
 ---

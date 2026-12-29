@@ -6,7 +6,7 @@ import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { RepoError, type Repo } from "./repo.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
-import { SUPABASE_STUB_SQL } from "./supabaseStub.ts";
+import { STORAGE_STUB_SQL, SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
   contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, prospectRow, prospectsFrom, supportFrom, supportRequest, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
@@ -115,7 +115,8 @@ export async function initLocalDatabase(db: PGlite, migrations: readonly Migrati
     create table if not exists local_meta.applied (name text primary key, applied_at timestamptz not null default now());`);
   if (fresh) {
     await db.exec(SUPABASE_STUB_SQL);
-  } else if ((await db.query("select 1 from local_meta.applied limit 1")).rows.length === 0) {
+  } else await db.exec(STORAGE_STUB_SQL); // Demos opened before photos existed.
+  if (!fresh && (await db.query("select 1 from local_meta.applied limit 1")).rows.length === 0) {
     // Demo databases made before tracking existed had exactly the first two migrations.
     for (const m of migrations.filter((x) => x.name < "20261219000003")) {
       await db.query("insert into local_meta.applied (name) values ($1) on conflict do nothing", [m.name]);
@@ -171,6 +172,7 @@ export class LocalRepo implements Repo {
     return this.asUser(async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${placeholders}) as r`, args)).rows[0].r);
   }
 
+  readonly photos = { upload: () => this.market<void>(), urls: () => this.market<Record<string, string>>(), remove: () => this.market<void>() };
   async market<T>(): Promise<T> {
     throw new RepoError("forbidden", "The marketplace controls are only for LeadRevive's owner.");
   }

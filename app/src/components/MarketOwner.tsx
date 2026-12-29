@@ -1,7 +1,9 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import type { Repo } from "../data/repo.ts";
 import type { Division } from "../data/types.ts";
 import { monthly, pounds, priceOf, range, type Badge, type BuyerRequest, type Level, type Theme, type Tier } from "../market/api.ts";
+import { Photo, PhotoSource } from "../market/Photo.tsx";
+import { photoUrls } from "../market/photo.ts";
 import { BADGE, CATEGORIES, DIVISION, TIER_NAME } from "../market/content.ts";
 import { ErrorBox, Loading, formatDate, useAction, useLoad } from "./UI.tsx";
 
@@ -13,6 +15,7 @@ interface Studio {
   waiting: Waiting[]; live: { id: string; division: Division; title: string; price: number | null; featured: boolean }[];
   reports: { listing_id: string; title: string; reason: string; created_at: string }[]; changes: { at: string; action: string; detail: Record<string, unknown> }[];
 }
+interface PhotoQueue { waiting: { id: string; listing: string; title: string; seller: string }[]; leftover: string[]; bytes: number; full: number }
 interface Insight {
   demand: { name: string; live: number; agents: number; requests: number; quiet: number }[]; wanted_most: { division: Division; term: string; people: number }[];
   returning: { old: number; back: number }; offers: { made: number; agreed: number }; requests: (BuyerRequest & { status: "pending" | "live" })[];
@@ -31,6 +34,9 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 export default function MarketOwner({ repo }: { repo: Repo }) {
   const load = useCallback(() => repo.market<Studio>("market_owner"), [repo]);
   const { data, error, retry } = useLoad(load);
+  const loadPhotos = useCallback(() => repo.market<PhotoQueue>("market_owner_photos"), [repo]);
+  const { data: photos, error: photosError, retry: photosAgain } = useLoad(loadPhotos);
+  const urls = useMemo(() => photoUrls(repo.photos), [repo]);
   const loadInsight = useCallback(() => repo.market<Insight>("market_owner_insight"), [repo]);
   const { data: insight, error: insightError, retry: again } = useLoad(loadInsight);
   const [kind, setKind] = useState<Record<string, Badge>>({});
@@ -41,7 +47,7 @@ export default function MarketOwner({ repo }: { repo: Repo }) {
   const change = (fn: string, args: Record<string, unknown>, message: string) => void act.run(async () => {
     const moved = await repo.market<number | null>(fn, args);
     setSaid(message + (typeof moved === "number" ? `. ${moved} ${moved === 1 ? "listing" : "listings"} changed experience` : ""));
-    retry(); again();
+    retry(); again(); photosAgain();
   });
   const form = (go: (f: FormData) => void) => (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go(new FormData(e.currentTarget)); };
   const best = [...data.experiences].sort((a, b) => b.opens30 - a.opens30)[0];
@@ -72,6 +78,14 @@ export default function MarketOwner({ repo }: { repo: Repo }) {
     </section>
     {data.reports.length > 0 && <section className="panel stack"><h2>Reported listings</h2>{data.reports.map(r => <div className="row divider" key={r.listing_id + r.created_at}><div><strong>{r.title}</strong><p>{r.reason}</p></div>
       <button type="button" className="ghost" disabled={act.busy} onClick={() => change("market_owner_review", { p_id: r.listing_id, p_approve: false, p_note: "Taken down after a report. Email hello@leadrevive.uk to discuss it." }, `Took down "${r.title}"`)}>Take down</button></div>)}</section>}
+    {photosError && <ErrorBox message={photosError} retry={photosAgain} />}
+    {photos && <PhotoSource.Provider value={urls}><section className="panel stack"><h2>Photos to check ({photos.waiting.length})</h2><p>Look for the wrong item, copied pictures, contact details, people and paperwork. Buyers see nothing until you approve it.</p>
+      {!photos.waiting.length && <p>Nothing is waiting.</p>}
+      {[...new Set(photos.waiting.map(p => p.listing))].map(l => { const set = photos.waiting.filter(p => p.listing === l), { title, seller } = set[0]!; return <div className="stack divider" key={l}><strong>{title}</strong><p>From {seller}</p>
+        <ul className="market-photos">{set.map((p, i) => <li key={p.id}><Photo id={p.id} alt={`${title}, photo ${i + 1}`} /><button type="button" className="ghost" disabled={act.busy} aria-label={`Refuse photo ${i + 1} of ${title}`} onClick={() => change("market_owner_photo_check", { p_ids: [p.id], p_approve: false }, `Refused a photo of "${title}"`)}>Refuse</button></li>)}</ul>
+        <div><button type="button" disabled={act.busy} aria-label={`Approve ${set.length} photos of ${title}`} onClick={() => change("market_owner_photo_check", { p_ids: set.map(p => p.id), p_approve: true }, `Approved ${set.length} ${set.length === 1 ? "photo" : "photos"} of "${title}"`)}>Approve {set.length === 1 ? "photo" : `all ${set.length}`}</button></div></div>; })}
+      <p>Photo storage: {Math.round(photos.bytes / 1e6)} MB of {photos.full / 1e6} MB used.{photos.bytes > photos.full * .8 && " Nearly full: uploads stop at the limit."}</p>
+      {photos.leftover.length > 0 && <div><p>{photos.leftover.length} files belong to deleted listings. Nobody else can see them.</p><button type="button" className="ghost" disabled={act.busy} onClick={() => void act.run(async () => { await repo.photos.remove(photos.leftover); photosAgain(); })}>Delete them</button></div>}</section></PhotoSource.Provider>}
     <section className="panel stack"><h2>Experience settings</h2><p>Each experience runs from its starting price up to the next one, so there's never a gap. Changing a price moves listings straight away.</p>
       {data.experiences.map(r => <details key={`${r.division}${r.level}${r.from}${r.name}${r.available}`} className="divider"><summary>{r.name}, {range({ from: r.from, below: below(r) })}</summary>
         <form className="stack inset" onSubmit={form(f => { const from = Number(text(f, "from").replace(/\D/g, "")); if (from !== r.from && !confirm(`Start ${r.name} at ${pounds(from)}? Listings will move immediately.`)) return;

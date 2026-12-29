@@ -8,6 +8,9 @@ import { pounds, priceOf, range, type Account, type Card, type Experience, type 
 import { FactInputs } from "./FactInputs.tsx";
 import { BADGE, BADGE_MEANS, CATEGORIES, COPY, DIVISION } from "./content.ts";
 import { describe, toWants } from "./helper.ts";
+import type { PhotoFiles } from "../data/photoFiles.ts";
+import { Photo, PhotoSource } from "./Photo.tsx";
+import { photoUrls } from "./photo.ts";
 import { MARKET_USERS } from "./demo-users.ts";
 import { CardScene, HERO, Scene } from "./Scene.tsx";
 
@@ -17,7 +20,7 @@ const Talk = lazy(() => import("./Talk.tsx").then(m => ({ default: m.Talk })));
 const Requests = lazy(() => import("./Buying.tsx").then(m => ({ default: m.Requests })));
 
 export interface Session {
-  demo: boolean; user: string | null; call: MarketCall; signOut: () => void;
+  demo: boolean; user: string | null; call: MarketCall; photos: PhotoFiles; signOut: () => void;
   signIn?: (id: string) => void; reset?: () => Promise<void>;
   sendLink?: (email: string) => Promise<void>; verify?: (email: string, code: string) => Promise<void>;
 }
@@ -70,7 +73,8 @@ export function Market({ session }: { session: Session }) {
   const waiting = account.data ? account.data.unread + account.data.replies + account.data.answers + account.data.finds : 0;
   const wanted = first === "wanted" ? DIVISIONS.find(d => d === second) : undefined;
   const shared = home.data && { session, home: home.data, account: account.data ?? null, refresh };
-  return <div className="market">
+  const urls = useMemo(() => photoUrls(session.photos), [session.photos]);
+  return <PhotoSource.Provider value={urls}><div className="market">
     <a className="skip" href="#page" onClick={e => { e.preventDefault(); document.getElementById("page")?.focus(); }}>Skip to content</a>
     {session.demo && <p className="demo-bar">Demonstration. Every listing, price and person here is fictional, and nothing leaves this browser.</p>}
     <header className="market-top">
@@ -94,7 +98,7 @@ export function Market({ session }: { session: Session }) {
     </main>
     <footer className="market-foot"><p>LeadRevive introduces buyers and sellers. It doesn't sell, inspect or value anything listed here, and it doesn't arrange investments.</p>
       <p><a href="https://leadrevive.uk/privacy">Privacy</a><a href="https://leadrevive.uk/terms">Terms</a><a href="https://leadrevive.uk/contact">Contact</a></p></footer>
-  </div>;
+  </div></PhotoSource.Provider>;
 }
 
 function Front({ home }: Shared) {
@@ -191,7 +195,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 const headline = (c: Card) => c.division === "drive" ? [c.facts.year, c.facts.mileage !== undefined && `${Number(c.facts.mileage).toLocaleString("en-GB")} miles`, c.facts.transmission] : c.division === "estates" ? [c.facts.bedrooms !== undefined && `${c.facts.bedrooms} bed`, c.facts.bathrooms !== undefined && `${c.facts.bathrooms} bath`, c.facts.floor !== undefined && `floor ${c.facts.floor}`] : [c.facts.industry, c.facts.starts && `starts ${String(c.facts.starts).toLowerCase()}`];
 
 export function Tile({ card, large, note }: { card: Card; large?: boolean; note?: string }) {
-  return <article className={`tile${large ? " tile-large" : ""}`}><div className="tile-art"><CardScene category={card.category} id={card.id} /></div>
+  return <article className={`tile${large ? " tile-large" : ""}`}><div className="tile-art">{card.photos[0] ? <Photo id={card.photos[0]} small={!large} alt=""><CardScene category={card.category} id={card.id} /></Photo> : <CardScene category={card.category} id={card.id} />}</div>
     <div className="tile-words">{note && <p className="note">{note}</p>}<h3><a href={`#/listing/${card.id}`}>{card.title}</a></h3><p className="price">{priceOf(card)}{card.was && <small> was {pounds(card.was)}</small>}</p>{headline(card).some(Boolean) && <p className="keyfacts">{headline(card).filter(Boolean).join(", ")}</p>}<p className="where">{CATEGORIES[card.division][card.category]}, {card.area}</p>{card.checked && <p><span className="badge">{BADGE[card.checked]}</span></p>}{large && <p>{card.summary}</p>}</div></article>;
 }
 
@@ -206,7 +210,7 @@ function Listing({ session, home, account, refresh, id }: Shared & { id: string 
   if (!card || !data) return <p className="waiting" role="status">Opening the listing…</p>;
   return <article className="listing">
     <a className="back" href={`#/${card.division}/${card.level ?? "undisclosed"}`}>Back to {place?.name ?? `${DIVISION[card.division].name}, price on request`}</a>
-    <div className="listing-art"><CardScene category={card.category} id={card.id} /><p>Illustration, not the actual {DIVISION[card.division].one}</p></div>
+    {card.photos.length ? <Gallery card={card} /> : <Drawing card={card} />}
     <div className="listing-body"><div><h1>{card.title}</h1><p className="price">{priceOf(card)}{card.was && <small> was {pounds(card.was)}</small>}</p><p className="summary">{card.summary}</p>
       <dl><div><dt>Kind</dt><dd>{CATEGORIES[card.division][card.category]}</dd></div>{home.fields.filter(f => f.division === card.division && card.facts[f.key] !== undefined).map(f => { const v = card.facts[f.key]!; return <div key={f.key}><dt>{f.label}</dt><dd>{v === true ? "Yes" : v === false ? "No" : typeof v === "number" && f.key !== "year" ? v.toLocaleString("en-GB") : v}</dd></div>; })}<div><dt>Where</dt><dd>{card.area}</dd></div><div><dt>Seller</dt><dd>{card.seller}, {card.trade ? "a business" : "a private seller"}{card.checked && <><span className="badge">{BADGE[card.checked]}</span><small>{BADGE_MEANS[card.checked]}</small></>}</dd></div></dl>
       <button type="button" className="quiet" onClick={() => { void navigator.clipboard.writeText(location.href).then(() => setCopied(true), () => {}); }}>{copied ? "Link copied" : "Copy link to share"}</button>
@@ -216,6 +220,17 @@ function Listing({ session, home, account, refresh, id }: Shared & { id: string 
         : <><h2>Interested?</h2><p>Sign in to ask the seller a question. It's free, and only they see your details.</p><a className="button" href="#/sign-in">Sign in to enquire</a></>}</aside></div>
     {data.similar.length > 0 && <section className="tiles"><h2>Also in {place?.name ?? "this section"}</h2><div className="tile-grid">{data.similar.map(s => <Tile key={s.id} card={s} />)}</div></section>}
   </article>;
+}
+
+function Drawing({ card }: { card: Card }) {
+  return <div className="listing-art"><CardScene category={card.category} id={card.id} /><p>Illustration, not the actual {DIVISION[card.division].one}</p></div>;
+}
+
+function Gallery({ card }: { card: Card }) {
+  const [at, setAt] = useState(0), n = card.photos.length, id = card.photos[at] ?? card.photos[0]!;
+  return <section className="gallery" aria-label="Photos"><div className="gallery-main"><Photo id={id} alt={`${card.title}, photo ${at + 1} of ${n}`}><Drawing card={card} /></Photo></div>
+    {n > 1 && <div className="gallery-row"><button type="button" className="quiet" onClick={() => setAt((at + n - 1) % n)}>Previous</button><span role="status">{at + 1} of {n}</span><button type="button" className="quiet" onClick={() => setAt((at + 1) % n)}>Next</button>
+      <div className="gallery-small">{card.photos.map((p, i) => <button type="button" key={p} aria-label={`Show photo ${i + 1}`} aria-pressed={i === at} onClick={() => setAt(i)}><Photo id={p} small alt="" /></button>)}</div></div>}</section>;
 }
 
 function Ask({ session, id, name }: { session: Session; id: string; name: string }) {
