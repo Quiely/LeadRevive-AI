@@ -1,6 +1,6 @@
 // Words for the nine experiences. Prices and names come from the database, so the owner can change them.
 import type { Division } from "../data/types.ts";
-import type { Level, Tier } from "./api.ts";
+import type { Badge, Level, Tier } from "./api.ts";
 
 export const DIVISION: Record<Division, { name: string; line: string; one: string; reference: string }> = {
   drive: { name: "Drive", line: "Cars, from everyday hatchbacks to the rarest supercars.", one: "car", reference: "Registration" },
@@ -48,10 +48,15 @@ export const COPY: Record<Division, Record<Level, Copy>> = {
 
 /** Only what works today. Limits come from the database. AI tools and priority support aren't built, so they aren't listed. */
 export const BENEFITS: Record<Tier, string[]> = {
-  free: ["Browse all nine experiences", "Save up to 200 favourites", "Send enquiries to sellers"],
-  essential: ["Your own digital office", "Enquiries in one private inbox", "A count of new enquiries in the menu"],
-  professional: ["Everything in Essential", "Track each enquiry from new to won", "Set follow-up dates", "See opens and saves for each listing"],
+  free: ["Browse all nine experiences", "Save up to 200 favourites", "Up to 10 buying agents that watch for you", "Post private buyer requests", "Message sellers and make offers"],
+  essential: ["Your own digital office", "Enquiries and offers in one private inbox", "Answer buyers' requests", "A count of new enquiries in the menu"],
+  professional: ["Everything in Essential", "Track each enquiry from new to won", "Set follow-up dates", "See opens, saves and matching buyer requests", "See how quickly you reply"],
   elite: ["Everything in Professional", "Compare your price with similar listings", "Choose your office's look"],
 };
 export const TIER_NAME: Record<Tier, string> = { free: "Free", essential: "Essential", professional: "Professional", elite: "Elite" };
 export const STAGES: Record<string, string> = { new: "New", replied: "Replied", visit: "Visit booked", won: "Won", lost: "Lost" };
+/** Shown only after the owner has recorded every check for that kind of seller. */
+export const BADGE: Record<Badge, string> = { private: "Identity checked", dealer: "Checked dealer", agency: "Checked agency", business: "Checked business", partner: "Checked partner" };
+export const BADGE_MEANS: Record<Badge, string> = { private: "We've checked this seller's identity and phone number.", dealer: "We've checked this dealer's company, premises and phone number.", agency: "We've checked this agency's company, redress scheme and phone number.", business: "We've checked this business's company and phone number.", partner: "We've checked this company, its phone number and the person's authority to act for it." };
+export const TIMING: Record<string, string> = { soon: "as soon as possible", three_months: "within three months", no_rush: "no rush" };
+export const PAYMENT: Record<string, string> = { to_discuss: "To discuss", bank_transfer: "Bank transfer", finance: "Finance", cheque: "Cheque", cash: "Cash" };

@@ -56,6 +56,9 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T50 | Black Diamond design: shared tokens, homepage, showroom, membership card, studio | Claude | review | [Brand guide](docs/brand.md). Next: ready-made demo database |
 | T51 | Master audit, customer journey test, running costs and Supabase plan | Claude | review | [Audit](docs/master-audit.md), [90-day plan](docs/supabase-90-days.md) |
 | T53 | Marketplace: nine experiences, four memberships, private enquiries, owner controls | Claude | done | [Details](docs/marketplace.md). Demo published. Database not applied |
+| T56 | Marketplace intelligence: search, buying agents, requests, offers, badges, demand | Claude | review | [Details](docs/marketplace.md). Database not applied |
+| T57 | Email alerts for buying agents and replies | Claude | todo | After opening. Needs an unsubscribe link and consent |
+| T58 | Auctions | Owner | blocked | Legal advice and real sellers first. [Why](docs/marketplace.md) |
 | T54 | Marketplace photos: upload, size limits, checks | Claude | todo | Needs storage. Before opening |
 | T55 | Marketplace privacy notice and terms, then legal review | ChatGPT + Owner | todo | Before opening |
 | T52 | Let owners and admins invite staff | Claude | todo | Launch blocker 6 in the audit |

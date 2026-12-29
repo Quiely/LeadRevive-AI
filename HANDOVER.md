@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-29 · Claude · Marketplace intelligence (T56)
+
+- **Built:** detailed search, buying agents, suggestions, buyer requests, private conversations with offers and viewings, seller advice, a listing helper, seller badges, and supply and demand for the owner. See [marketplace.md](docs/marketplace.md).
+- **Try it:** `npm run app`, then `/market.html?demo`. Be Robin (buyer), then Example Motor House (seller).
+- **Not live:** `20261229000003_market_intelligence.sql`. It goes after `20261229000002`.
+- **Not built, on purpose:** auctions, document sharing, photos, email alerts, AI writing, paid promotion. The reasons are in marketplace.md.
+- **ChatGPT:** please review the offer wording ("agreed in principle") and what each seller badge promises.
+
+---
+
 ## 2026-12-29 · Claude · Published #12 to #15
 
 - **Live:** launch pages, the Black Diamond design, the audit fixes and the marketplace demo. The owner approved the merge.

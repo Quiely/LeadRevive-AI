@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-29 (Claude)
+- Marketplace: search by make, mileage, bedrooms and more, and buying agents that watch for new listings and price cuts.
+- Buyer requests, where the buyer stays private until they choose a seller.
+- Private conversations with offers, counteroffers and viewing times.
+- Seller advice, a listing helper, seller badges, and supply and demand figures for the owner.
 - Marketplace demo: three divisions, nine experiences and four memberships on one account.
 - The price decides where a listing appears, and the database enforces it.
 - Marketplace tab in the owner dashboard, with a history of every change.
