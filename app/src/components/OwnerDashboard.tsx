@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Suspense, lazy, useCallback, useState } from "react";
 import { ukDate } from "../data/ukDate.ts";
 import { ALLOWANCE_WARNING_RATIO } from "../../../src/shared/plans.ts";
 import type { Repo } from "../data/repo.ts";
@@ -10,6 +10,8 @@ import CompanyView from "./CompanyView.tsx";
 import SupportInbox from "./SupportInbox.tsx";
 import SalesPipeline from "./SalesPipeline.tsx";
 import "./OwnerDashboard.css";
+
+const MarketOwner = lazy(() => import("./MarketOwner.tsx"));
 
 type Business = Dashboard["businesses"][number];
 
@@ -160,7 +162,7 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
     });
   }
 
-  const [view, setView] = useState<"company" | "dealers" | "sales" | "support">("company");
+  const [view, setView] = useState<"company" | "dealers" | "marketplace" | "sales" | "support">("company");
   const busy = loading || action.busy;
   const header = (
     <>
@@ -178,13 +180,14 @@ export default function OwnerDashboard({ repo, back }: { repo: Repo; back: () =>
         </button>
       </div>
       <div className="actions" role="group" aria-label="Dashboard section">
-        {(["company", "dealers", "sales", "support"] as const).map(name => <button key={name} type="button"
+        {(["company", "dealers", "marketplace", "sales", "support"] as const).map(name => <button key={name} type="button"
           className={view === name ? "" : "ghost"} aria-pressed={view === name} onClick={() => setView(name)}>{title(name)}</button>)}
       </div>
     </>
   );
 
   if (view === "sales") return <div className="owner-dashboard stack">{header}<SalesPipeline repo={repo} /></div>;
+  if (view === "marketplace") return <div className="owner-dashboard stack">{header}<Suspense fallback={<Loading label="Counting listings…" />}><MarketOwner repo={repo} /></Suspense></div>;
   if (view === "support") return <div className="owner-dashboard stack">{header}<SupportInbox repo={repo} /></div>;
   if (loading || error || !data) return (
     <div className="owner-dashboard stack">

@@ -19,6 +19,10 @@ A black car in a dark showroom, one light, one metal. The car photograph does th
 
 Don't use gold for decoration. If everything is gold, nothing is.
 
+## The marketplace's three looks
+
+Select is **Pearl**, Prestige is **Midnight** and Signature is **Obsidian**. They live in `app/src/market/market.css` and re-use the same colour names, so components work in all three. The layouts differ too: Select puts search first, Prestige reads left to right, Signature shows one piece at a time. The drawings in `Scene.tsx` are original.
+
 ## Type
 
 Manrope only. Page titles are light (300 to 350) and large. Buttons and labels are 600 to 700. Use sentence case. No all-caps labels, no numbered labels unless it's a real sequence, and no single coloured word in a heading.

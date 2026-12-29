@@ -41,6 +41,7 @@ Estates and Partners are in development. The website shows every feature in them
 | Owner's dashboard: company and dealers | Working | The live database doesn't require the authenticator yet (T37) |
 | Owner's dashboard: sales and support | Built, not switched on | Authenticator set-up, then `20261222000001`, `20261228000002` and `20261228000004` |
 | Subscriptions and card payments | Not built | A payment provider account and the owner's approval |
+| Marketplace | Built, not open | Database update, privacy notice, photos and checkout. See [marketplace.md](marketplace.md) |
 | Invoices | Not built | An address for invoices |
 | Real customer information | Blocked | Paid database plan, tested restore, signed-off legal documents |
 | Daily check that the service is up | Blocked | GitHub `workflow` permission (T41) |

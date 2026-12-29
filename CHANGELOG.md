@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-29 (Claude)
+- Marketplace demo: three divisions, nine experiences and four memberships on one account.
+- The price decides where a listing appears, and the database enforces it.
+- Marketplace tab in the owner dashboard, with a history of every change.
 - Paid features stop when a subscription ends. Customers can always read, export and delete their data.
 - Running costs in the Company view. A customer journey test with two dealers.
 - Personal email addresses removed from the documentation.

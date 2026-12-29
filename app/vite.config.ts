@@ -12,5 +12,6 @@ export default defineConfig({
   // PGlite ships its own WASM; Vite must not pre-bundle it.
   optimizeDeps: { exclude: ["@electric-sql/pglite"] },
   server: { port: 4332, strictPort: true, host: "127.0.0.1", fs: { allow: [repoRoot] } },
-  build: { outDir: "../dist/app", emptyOutDir: true, target: "es2022" },
+  build: { outDir: "../dist/app", emptyOutDir: true, target: "es2022",
+    rollupOptions: { input: { index: fileURLToPath(new URL("index.html", import.meta.url)), market: fileURLToPath(new URL("market.html", import.meta.url)) } } },
 });

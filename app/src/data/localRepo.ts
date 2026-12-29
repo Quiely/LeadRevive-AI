@@ -171,6 +171,9 @@ export class LocalRepo implements Repo {
     return this.asUser(async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${placeholders}) as r`, args)).rows[0].r);
   }
 
+  async market<T>(): Promise<T> {
+    throw new RepoError("forbidden", "The marketplace controls are only for LeadRevive's owner.");
+  }
   async supportInbox(): Promise<OwnerSupport> {
     return supportFrom(await this.rpc<Row>("support_inbox", []));
   }

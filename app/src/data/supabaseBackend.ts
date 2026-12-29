@@ -5,6 +5,7 @@ import type { CloudBackend } from "./backend.ts";
 import { RepoError } from "./repo.ts";
 import { SupabaseRepo } from "./supabaseRepo.ts";
 import { ownerAccess } from "./ownerAccess.ts";
+import { marketError } from "../market/api.ts";
 
 export interface SupabaseConfig {
   url: string;
@@ -46,6 +47,11 @@ export function openSupabaseBackend(config: SupabaseConfig): CloudBackend {
   return {
     mode: "supabase",
     ownerAccess: ownerAccess(sb.auth.mfa),
+    market: () => async <T>(fn: string, args: Record<string, unknown> = {}) => {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) throw marketError(error);
+      return data as T;
+    },
 
     async sendSignInLink(email) {
       const address = email.trim().toLowerCase();
