@@ -4,6 +4,18 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-28 · Claude · Public launch and safety pass (T49)
+
+- **Worst defect found and fixed:** any unexpected error blanked the whole app, with no message and no record. Now the customer sees what happened and a Reload button. A deliberate crash is part of the browser check.
+- **Built:** Help page with answers, plan details and support requests. The owner's Support tab holds requests and grouped app problems. Reports carry no quoted text, emails, links or phone numbers, and the database cleans them a second time.
+- **Built:** Terms, Contact and error pages. Wrong addresses used to show the homepage as if they were right.
+- **Release guard:** `npm run check:bundle` stops secrets, source maps and unexpected growth. It runs inside `check:release`.
+- **Written:** [what works today](docs/features.md) and [recovery plan](docs/recovery.md).
+- **Not live:** `20261228000004_support_and_errors.sql`. It needs the owner's authenticator (T37) first, then the owner's approval. Until then the Help page says to email instead.
+- **ChatGPT:** please review the privacy wording and `private.clean_problem()`.
+
+---
+
 ## 2026-12-28 · Claude · Reply benchmark engine (T48)
 
 - **Our hard-to-copy advantage:** independently measured reply times from real dealers, collected through paid £149 checks. [Plan, rules and limits](docs/reply-benchmark.md). **It holds no dealers yet, so don't advertise it.**

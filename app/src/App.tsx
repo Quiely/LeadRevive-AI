@@ -7,6 +7,9 @@ import { Inbox } from "./components/Inbox.tsx";
 import type { TodayFilter } from "./components/Inbox.tsx";
 import { NewLead } from "./components/NewLead.tsx";
 import { LeadDetail } from "./components/LeadDetail.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+import { Help } from "./components/Help.tsx";
+import { onScreen, reportFrom } from "./data/problems.ts";
 import { Insight } from "./components/Insight.tsx";
 import { Report } from "./components/Report.tsx";
 import { Cars } from "./components/Cars.tsx";
@@ -143,7 +146,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } | { page: "insight" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } | { page: "insight" } | { page: "help" } |
   { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
@@ -187,7 +190,7 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
   }, [toast, revision]);
 
   function navigate(next: Screen) {
-    if ((screen.page === "lead" || (screen.page === "new" && next.page === "inbox")) && !canLeave()) return;
+    if ((screen.page === "lead" || (["new", "help"].includes(screen.page) && next.page !== screen.page)) && !canLeave()) return;
     setDirty(false);
     setScreen(next);
     // Opening a particular car moves focus to that car's heading instead.
@@ -196,6 +199,8 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
       document.getElementById("screen")?.focus();
     });
   }
+
+  useEffect(() => onScreen(screen.page), [screen.page]);
 
   const back = () => navigate({ page: "inbox" });
   const open = (id: string) => navigate({ page: "lead", id });
@@ -209,6 +214,7 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
             ? "Local demo · Fictional enquiries only"
             : "Early access · Use fictional enquiries only"}
         </div>
+        {screen.page !== "help" && <button type="button" className="ghost help-link" onClick={() => navigate({ page: "help" })}>Help</button>}
         <Meter repo={repo} id={ws.id} revision={revision} />
       </div>
       <main id="screen" tabIndex={-1}>
@@ -271,6 +277,9 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
         {screen.page === "report" && (
           <Report repo={repo} ws={ws} back={back} revision={revision} />
         )}
+        {screen.page === "help" && (
+          <Help repo={repo} ws={ws} back={back} setDirty={setDirty} />
+        )}
         {screen.page === "insight" && (
           <Insight repo={repo} ws={ws} back={back} open={open} revision={revision} />
         )}
@@ -315,10 +324,15 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   const [created, setCreated] = useState<WorkspaceSummary | null>(null);
   const [dirty, setDirty] = useState(false);
   const logout = useAction();
+  useEffect(() => {
+    reportFrom(repo);
+    return () => reportFrom(null);
+  }, [repo]);
   const loadOwner = useCallback(() => repo.isPlatformOwner(), [repo]);
   const owner = useLoad(loadOwner);
   const platformOwner = owner.data === true;
   const [ownerView, setOwnerView] = useState(false);
+  useEffect(() => { if (ownerView) onScreen("studio"); }, [ownerView]);
 
   const loadEmail = useCallback(
     () => cloud ? cloud.currentEmail() : Promise.resolve(null),
@@ -440,6 +454,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
         )}
         {logout.error && <ErrorBox message={logout.error} />}
         {cloud && !ws && owner.error && <ErrorBox message={owner.error} retry={owner.retry} />}
+        <ErrorBoundary key={ownerView ? "studio" : ws?.id ?? "none"}>
         {ownerView && platformOwner && cloud ? (
           <main id="screen" tabIndex={-1}>
             <Suspense fallback={<Loading label="Opening your figures…" />}>
@@ -461,6 +476,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
                 setSelected("");
                 retry();
               }} />}
+        </ErrorBoundary>
       </div>
     </>
   );

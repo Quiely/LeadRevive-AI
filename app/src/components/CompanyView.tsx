@@ -6,6 +6,7 @@ import type { OwnerDashboard } from "../data/types.ts";
 import { formatDate, useLoad } from "./UI.tsx";
 import { goalProgress, nextMoves, parseTasks } from "./company.ts";
 import { summary } from "./sales.ts";
+import { severity } from "./SupportInbox.tsx";
 
 const tasks = parseTasks(tasksText);
 const REPO = "https://github.com/Quiely/LeadRevive-AI";
@@ -13,13 +14,18 @@ const groups = [["In progress or review", ["doing", "review", "drafted"]], ["To 
 const pounds = (pence: number) => (pence / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
 
 export default function CompanyView({ repo, dashboard, open }: {
-  repo: Repo; dashboard: OwnerDashboard; open: (view: "dealers" | "sales") => void;
+  repo: Repo; dashboard: OwnerDashboard; open: (view: "dealers" | "sales" | "support") => void;
 }) {
   const load = useCallback(() => repo.salesPipeline(), [repo]);
   const pipeline = useLoad(load);
   const sales = pipeline.data && !pipeline.error ? summary(pipeline.data.prospects, pipeline.data.today) : null;
+  const loadSupport = useCallback(() => repo.supportInbox(), [repo]);
+  const inbox = useLoad(loadSupport);
+  const support = inbox.data && !inbox.error ? { waiting: inbox.data.requests.filter(r => r.status === "open").length,
+    problems: inbox.data.problems.filter(p => !p.fixedAt && severity(p) === "High").length } : null;
+  const unknown = inbox.loading ? "Checking…" : "Not switched on";
   const mb = dashboard.databaseBytes / 1_000_000;
-  const moves = nextMoves(companyData, dashboard.totals, mb, sales);
+  const moves = nextMoves(companyData, dashboard.totals, mb, sales, support);
   const done = tasks.filter(t => t.status === "done").length;
   return <div className="stack" aria-busy={pipeline.loading}>
     <section className="panel stack">
@@ -57,6 +63,8 @@ export default function CompanyView({ repo, dashboard, open }: {
         <ul className="owner-plans">
           <li className="row"><span>Database</span><strong>Answering now</strong></li>
           <li className="row"><span>Space used</span><strong>{mb.toFixed(0)} of 500 MB</strong></li>
+          <li className="row"><span>Customers waiting for a reply</span><strong>{support ? support.waiting : unknown}</strong></li>
+          <li className="row"><span>Serious app problems</span><strong>{support ? support.problems : unknown}</strong></li>
           <li className="row"><span>Website, app and sign-in</span><span>No daily check yet</span></li>
         </ul>
       </section>

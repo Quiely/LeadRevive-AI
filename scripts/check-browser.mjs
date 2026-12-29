@@ -186,6 +186,19 @@ try {
     await trigger.click();
     assert.match(await dialog, /unsaved changes/);
   };
+  await button("Help").click();
+  await page.getByText("Does LeadRevive send messages for me?").click();
+  await page.getByText("This is the demo.", { exact: false }).waitFor();
+  await page.getByText("You haven't asked us anything yet.").waitFor();
+  await page.getByLabel("Your message").fill("How do I add a colleague?");
+  await confirmLeave(button("Sign out"), false);
+  await button("Try it").click();
+  await page.getByText("Waiting for a reply").waitFor();
+  await page.getByText("Saved in this demo only.").waitFor();
+  assert.equal(await page.getByLabel("Your message").inputValue(), "");
+  await checkWidths("Help");
+  await accessibility("Help");
+  await button(/Leads inbox/).click();
   await button("Lead insight").click();
   await page.getByText(/Not enough results yet\. It needs at least 10 sales/).waitFor();
   await page.getByText("No forecast yet.", { exact: false }).waitFor();
@@ -256,7 +269,7 @@ try {
   await button("Sign out").click();
   await button(/Sam Owner/).waitFor();
   console.log("PASS email sign-in screen, isolated mobile dealer tour, lead insight, draft, report, pilot link and sign-out");
-  await checkOwnerView({ page, preview, button, accessibility, checkWidths, origins });
+  await checkOwnerView({ page, preview, button, accessibility, checkWidths, origins, errors });
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

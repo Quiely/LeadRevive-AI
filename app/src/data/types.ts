@@ -334,3 +334,20 @@ export interface OwnerDashboard {
   }[];
   databaseBytes: number;
 }
+
+export const SUPPORT_TOPICS = {
+  using: "Using LeadRevive", sign_in: "Signing in", membership: "Membership", privacy: "Privacy or my data",
+  problem: "Something isn't working", idea: "A suggestion", complaint: "A complaint",
+} as const;
+export type SupportTopic = keyof typeof SUPPORT_TOPICS;
+export interface SupportRequest {
+  id: string; topic: SupportTopic; message: string; status: "open" | "answered" | "closed";
+  reply: string | null; createdAt: string; repliedAt: string | null;
+}
+export interface OwnerSupportRequest extends SupportRequest { email: string | null; business: string | null }
+/** A group of identical app errors. Holds no customer information. */
+export interface AppProblem {
+  id: string; kind: "crash" | "update" | "background"; screen: string; detail: string; version: string; times: number;
+  firstSeen: string; lastSeen: string; fixedAt: string | null; fixNote: string | null; cameBack: number;
+}
+export interface OwnerSupport { requests: OwnerSupportRequest[]; problems: AppProblem[] }

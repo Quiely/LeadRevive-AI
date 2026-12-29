@@ -7,7 +7,7 @@ import { resolve, join } from "node:path";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 
-export async function checkOwnerView({ page, preview, button, accessibility, checkWidths, origins }) {
+export async function checkOwnerView({ page, preview, button, accessibility, checkWidths, origins, errors }) {
   const outDir = await mkdtemp(join(tmpdir(), "lr-owner-"));
   try {
     await build({ configFile: false, root: resolve("tests/browser/owner"), publicDir: resolve("app/public"),
@@ -87,6 +87,40 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     await button("They said no thanks").click();
     await page.getByText(/Asked not to be contacted/).waitFor();
     assert.equal(await button("Save contact").count(), 0);
+    await button("Support").click();
+    await page.getByText("1 waiting").waitFor();
+    await checkWidths("Support inbox");
+    await accessibility("Support inbox");
+    await page.getByLabel("Reply").fill("Reply to this email and we'll add them.");
+    await button("Send reply").click();
+    await page.getByText("Nobody is waiting for a reply.").waitFor();
+    await page.getByLabel("What fixed it?").fill("PR 12");
+    await button("Mark as fixed").click();
+    await page.getByText("No problems reported.").waitFor();
+    // Before the database update is applied, the studio says so instead of showing zero.
+    await page.evaluate(() => { window.ownerFixture.supportOff = true; });
+    await button("Company").click();
+    await page.getByText("Not switched on").first().waitFor();
+    await button("Support").click();
+    await page.getByText("This part isn't switched on yet.").waitFor();
+    // A screen that crashes must explain itself, report once and leave the rest of the app working.
+    await page.evaluate(() => { window.ownerFixture.supportOff = false; window.ownerFixture.breakSupport = true; });
+    await button("Dealers").click();
+    const beforeCrash = errors.length;
+    await button("Support").click();
+    await page.getByText("This page stopped working").waitFor();
+    await accessibility("Crash message");
+    await button("Reload").waitFor();
+    const reports = await page.evaluate(() => window.ownerFixture.reports);
+    assert.deepEqual(reports.map(r => r.slice(0, 2)), [["crash", "studio"]]);
+    assert.match(reports[0][2], /^TypeError: /);
+    const expected = errors.splice(beforeCrash);
+    assert.ok(expected.length > 0 && expected.every(e => /TypeError|Cannot read|error boundary/i.test(e)), expected.join("\n"));
+    await button("Sign out").waitFor();
+    await button("Reload").click();
+    await button("Your business").click();
+    await button("Set up authenticator").click();
+    await enter("012345");
     await button("Dealers").click();
     await totals.waitFor();
     // Simulate a hidden page and loss of assurance. Stale data must not be remounted.
@@ -111,7 +145,7 @@ export async function checkOwnerView({ page, preview, button, accessibility, che
     assert.equal(await totals.count(), 0);
     await button("Sign out").click();
     await button("Email me a sign-in link").waitFor();
-    console.log("PASS simulated owner setup, challenge, company view, account filters, test exclusion, sales pipeline, resume, denied refresh and sign-out");
+    console.log("PASS simulated owner setup, challenge, company view, account filters, test exclusion, sales pipeline, support inbox, crash recovery, resume, denied refresh and sign-out");
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }

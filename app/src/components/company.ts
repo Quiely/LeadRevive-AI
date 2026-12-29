@@ -12,7 +12,7 @@ export interface Company {
   decisions: { title: string; why: string; task: string }[];
 }
 export type Sales = ReturnType<typeof summary>;
-export interface Move { title: string; why: string; go?: "dealers" | "sales" }
+export interface Move { title: string; why: string; go?: "dealers" | "sales" | "support" }
 
 /** Reads the table in TASKS.md. A row it can't understand is an error, so the register can't quietly drift. */
 export function parseTasks(markdown: string): CompanyTask[] {
@@ -35,11 +35,15 @@ export function goalProgress(company: Company, sales: Sales | null) {
 }
 
 /** Most urgent first: customers with a problem, then service risk, then sales, then the owner's decisions. */
-export function nextMoves(company: Company, totals: OwnerDashboard["totals"], databaseMb: number, sales: Sales | null): Move[] {
+export function nextMoves(company: Company, totals: OwnerDashboard["totals"], databaseMb: number, sales: Sales | null, support: { waiting: number; problems: number } | null = null): Move[] {
   const moves: Move[] = [];
   const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
   if (totals.pastDue) moves.push({ title: `Contact ${many(totals.pastDue, "dealer", "dealers")} with an overdue payment`,
     why: "Find out why before it becomes a cancellation.", go: "dealers" });
+  if (support?.waiting) moves.push({ title: `Reply to ${many(support.waiting, "customer request", "customer requests")}`,
+    why: "A customer is waiting for you.", go: "support" });
+  if (support?.problems) moves.push({ title: `Look at ${many(support.problems, "serious app problem", "serious app problems")}`,
+    why: "A screen stopped working for a customer, or a fixed problem came back.", go: "support" });
   if (databaseMb >= 400) moves.push({ title: "Free up or upgrade the database", why: `${Math.round(databaseMb)} of 500 MB is used. At the limit, dealers can't save anything.` });
   if (sales?.due) moves.push({ title: `Do ${many(sales.due, "sales action", "sales actions")} due today or earlier`,
     why: "Agreed follow-ups come before new prospects.", go: "sales" });

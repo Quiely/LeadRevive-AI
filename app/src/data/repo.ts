@@ -3,6 +3,7 @@
 //   - localRepo.ts: the real schema in the browser (PGlite), for development and demos;
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type {
+  OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task,
   TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
@@ -22,7 +23,20 @@ export interface Repo {
   logProspectContact(id: string, contact: ProspectContact): Promise<void>;
   optOutProspect(id: string): Promise<void>;
   deleteProspect(id: string): Promise<void>;
+  /** Customer requests and app problems. Owner only. */
+  supportInbox(): Promise<OwnerSupport>;
+  /** An empty reply closes the request. The reply appears in the customer's Help page; nothing is emailed. */
+  answerSupport(id: string, reply: string): Promise<void>;
+  /** Permanent. For privacy requests and messages that shouldn't be kept. */
+  deleteSupport(id: string): Promise<void>;
+  markProblemFixed(id: string, note: string): Promise<void>;
   setTestBusiness(workspaceId: string, isTest: boolean): Promise<void>;
+
+  askSupport(workspaceId: string, topic: SupportTopic, message: string): Promise<void>;
+  /** The signed-in user's own requests only. */
+  mySupportRequests(): Promise<SupportRequest[]>;
+  /** Anonymous technical description. Cleaned and limited by the database. Use data/problems.ts, not this. */
+  reportProblem(kind: string, screen: string, detail: string, version: string): Promise<void>;
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;
   /**
