@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { goalProgress, monthsLeft, nextMoves, parseTasks, type Company, type Sales } from "../app/src/components/company.ts";
+import { goalProgress, monthsLeft, nextMoves, parseTasks, runningCosts, type Company, type Sales } from "../app/src/components/company.ts";
 
 const file = (name: string) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const company = JSON.parse(file("docs/company.json")) as Company;
@@ -31,6 +31,13 @@ test("months left count whole months and stop at zero", () => {
   assert.equal(monthsLeft("2027-12-31", "2026-12-28T10:00:00Z"), 12);
   assert.equal(monthsLeft("2027-12-15", "2027-10-20T10:00:00Z"), 1);
   assert.equal(monthsLeft("2027-12-31", "2028-02-01T10:00:00Z"), 0);
+});
+
+test("running costs add up, and an unconfirmed credit is never counted", () => {
+  const costs = company.costs;
+  assert.equal(runningCosts(costs).creditMonths, null);
+  assert.equal(runningCosts({ ...costs, credit: { ...costs.credit, leftDollars: 74 } }).creditMonths, 2);
+  assert.equal(runningCosts({ ...costs, now: [{ title: "a", dollarsAMonth: 1.5 }, { title: "b", dollarsAMonth: 25 }] }).monthly, 26.5);
 });
 
 test("goals without a measurement say so instead of showing zero", () => {

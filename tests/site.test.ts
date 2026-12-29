@@ -1,6 +1,7 @@
 // Checks the public marketing site (site/) against the app's single source of truth and the launch checklist.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { FEATURE_STATUS, READY_DIVISIONS } from "../src/shared/features.ts";
@@ -230,4 +231,13 @@ test("the homepage puts applications first and has a direct email fallback", () 
   assert.match(index, /id="apply" href="mailto:hello@leadrevive\.uk\?subject=Drive%20pilot%20application/);
   assert.match(index, /href="mailto:hello@leadrevive\.uk">hello@leadrevive\.uk/);
   assert.match(index, /pilot uses fictional enquiries only/);
+});
+
+test("the public repository holds no personal email address", () => {
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: join(SITE, ".."), encoding: "utf8" }).split("\0").filter((f) => /\.(md|json|html|m?[jt]sx?|sql|ya?ml|css)$/.test(f));
+  assert.ok(files.length > 50);
+  for (const file of files) {
+    if (!existsSync(join(SITE, "..", file))) continue;
+    assert.doesNotMatch(readFileSync(join(SITE, "..", file), "utf8"), /[\w.+-]+@(?:gmail|googlemail|outlook|hotmail|icloud|yahoo)\.[a-z]/i, file);
+  }
 });

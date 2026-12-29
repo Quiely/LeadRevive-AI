@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 (Claude)
+- Paid features stop when a subscription ends. Customers can always read, export and delete their data.
+- Running costs in the Company view. A customer journey test with two dealers.
+- Personal email addresses removed from the documentation.
+
 ## 2026-12-28 (Claude)
 - New look across the website, app and private dashboard. One shared colour file and a brand guide.
 - Interactive Drive showroom using real app screens.

@@ -1,6 +1,6 @@
 {
   "note": "Goals and owner decisions shown in Your business > Company. Public file: no names, prospects, figures from the live system or secrets. Update it in the same PR as the work.",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "goals": [
     { "title": "Contact the first ten dealers", "measure": "contacted", "target": 10 },
     { "title": "Hold five demos or calls", "measure": "demos", "target": 5 },
@@ -8,6 +8,17 @@
     { "title": "Get Drive ready for real customers", "measure": "ready", "target": 6 }
   ],
   "project": { "title": "Project Lamborghini SVJ", "by": "2027-12-31", "targetPounds": null },
+  "costs": {
+    "checked": "2026-12-29",
+    "now": [
+      { "title": "Database, free plan", "dollarsAMonth": 0 },
+      { "title": "Website and app hosting", "dollarsAMonth": 0 },
+      { "title": "Email sending", "dollarsAMonth": 0 },
+      { "title": "leadrevive.uk, $5.30 a year", "dollarsAMonth": 0.44 }
+    ],
+    "proposed": { "title": "Supabase Pro", "dollarsAMonth": 25 },
+    "credit": { "offeredDollars": 75, "leftDollars": null, "expires": null }
+  },
   "ready": [
     { "title": "Paid database plan, so it can't pause and is backed up", "done": false },
     { "title": "A restore of the live database has been tested", "done": false },
@@ -20,7 +31,7 @@
     { "title": "Set up your authenticator", "why": "Unlocks the sales pipeline and locks this dashboard properly.", "task": "T37" },
     { "title": "Choose an address for invoices, and check the ICO fee", "why": "Both are needed before the first invoice.", "task": "T44" },
     { "title": "Lift the outreach hold", "why": "No dealer can be contacted until you do.", "task": "T13" },
-    { "title": "Approve a paid database plan before any pilot", "why": "The free plan pauses after about a week unused.", "task": "T41" },
+    { "title": "Check your $75 Supabase credit, then decide on Pro", "why": "Pro stops the database pausing and adds daily backups. The credit isn't confirmed yet.", "task": "T41" },
     { "title": "Decide which Drive prices to test", "why": "£299 is above broader rival products.", "task": "T7" }
   ]
 }

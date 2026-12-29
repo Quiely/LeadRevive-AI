@@ -4,13 +4,15 @@ import companyData from "../../../docs/company.json";
 import type { Repo } from "../data/repo.ts";
 import type { OwnerDashboard } from "../data/types.ts";
 import { formatDate, useLoad } from "./UI.tsx";
-import { goalProgress, monthsLeft, nextMoves, parseTasks } from "./company.ts";
+import { goalProgress, monthsLeft, nextMoves, parseTasks, runningCosts } from "./company.ts";
+import type { Company } from "./company.ts";
 import { summary } from "./sales.ts";
 import { severity } from "./SupportInbox.tsx";
 
 const tasks = parseTasks(tasksText);
 const REPO = "https://github.com/Quiely/LeadRevive-AI";
 const groups = [["In progress or review", ["doing", "review", "drafted"]], ["To do", ["todo"]], ["Waiting", ["on hold", "blocked"]]] as const;
+const dollars = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const pounds = (pence: number) => (pence / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
 
 export default function CompanyView({ repo, dashboard, open }: {
@@ -27,6 +29,8 @@ export default function CompanyView({ repo, dashboard, open }: {
   const mb = dashboard.databaseBytes / 1_000_000;
   const moves = nextMoves(companyData, dashboard.totals, mb, sales, support);
   const done = tasks.filter(t => t.status === "done").length;
+  const costs = companyData.costs as Company["costs"];
+  const running = runningCosts(costs);
   const project = companyData.project as { title: string; by: string; targetPounds: number | null };
   return <div className="stack" aria-busy={pipeline.loading}>
     <section className="panel project">
@@ -79,6 +83,18 @@ export default function CompanyView({ repo, dashboard, open }: {
         </ul>
       </section>
     </div>
+    <section className="panel stack">
+      <h2>Running costs</h2>
+      <ul className="owner-plans">
+        {costs.now.map(item => <li className="row" key={item.title}><span>{item.title}</span><strong>{dollars(item.dollarsAMonth)}</strong></li>)}
+        <li className="row"><span>Total a month now</span><strong>{dollars(running.monthly)}</strong></li>
+        <li className="row"><span>{costs.proposed.title}, if you approve it</span><strong>{dollars(costs.proposed.dollarsAMonth)} a month</strong></li>
+        <li className="row"><span>Supabase credit left</span><strong>{costs.credit.leftDollars === null
+          ? `Not confirmed (${dollars(costs.credit.offeredDollars)} offered)` : `${dollars(costs.credit.leftDollars)}, about ${running.creditMonths} months`}</strong></li>
+        <li className="row"><span>Credit expires</span><strong>{costs.credit.expires ? formatDate(costs.credit.expires) : "Not known"}</strong></li>
+      </ul>
+      <small>Published prices before tax, checked {formatDate(costs.checked)}. Not a bill.</small>
+    </section>
     <section className="panel stack">
       <div className="row"><h2>Development tasks</h2><small>{done} of {tasks.length} done</small></div>
       {groups.map(([label, statuses]) => {
