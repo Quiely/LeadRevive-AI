@@ -12,7 +12,7 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T19 | Launch website (`site/`) | ChatGPT + Claude | done | ChatGPT built it; Claude browser-tested it (links, a11y, 360px mobile, pricing matches `plans.ts`) and fixed the review/allowance wording. Contact email set to the owner's Gmail (2026-12-19). Before going live: choose hosting |
 | T20 | Schema hardening after ChatGPT's security reviews | Claude | done | 2 review rounds, all points fixed; 60 tests pass. ChatGPT: "OK for application development" |
 | T22 | Multi-connection concurrency tests on real Postgres (allowance, client limit) | ChatGPT + Claude | review | Reproduced with separate connections on PostgreSQL 17.12 using npm run check:postgres. Claude to review |
-| T21 | Gate features on subscription status | Claude | todo | Phase 4, once Stripe is set up |
+| T21 | Gate features on subscription status | Claude | review | `20261229000001`, tested, not live. Remove the free-pilot line when billing starts |
 | T17 | Drive-only fictional demo dataset + one-click demo reset | Claude | done | `prototype/dealer-demo.js`, open `?demo=drive`; ChatGPT reviewed it, and its 2 changes are applied |
 | T18 | Revise schema with ChatGPT's T16 changes before T8 | Claude | done | Fixes the `members.id` bug; adds attribution, compliance, tasks, usage events |
 | T5 | Review ARCHITECTURE.md and challenge it | ChatGPT | done | Accepted with conditions (ADR-4 to ADR-6) |
@@ -54,3 +54,5 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T48 | Reply benchmark: report engine and unnamed comparison | Claude | review | [Plan](docs/reply-benchmark.md). Needs paid checks before it holds any data |
 | T49 | Public launch and safety: crash handling, help, support requests, launch pages, release guard | Claude | review | [Feature register](docs/features.md), [recovery plan](docs/recovery.md). Database update waits for T37 |
 | T50 | Black Diamond design: shared tokens, homepage, showroom, membership card, studio | Claude | review | [Brand guide](docs/brand.md). Next: ready-made demo database |
+| T51 | Master audit, customer journey test, running costs and Supabase plan | Claude | review | [Audit](docs/master-audit.md), [90-day plan](docs/supabase-90-days.md) |
+| T52 | Let owners and admins invite staff | Claude | todo | Launch blocker 6 in the audit |

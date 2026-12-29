@@ -37,7 +37,7 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 | 20261222000001_owner_mfa.sql | **Not applied** | Waiting for the owner to enrol an authenticator |
 | 20261228000002_sales_pipeline.sql | **Not applied** | Apply after the owner MFA migration |
 
-**Dashboard sign-in:** use **Continue with ChatGPT** (the owner's wgwwells1 account). "Continue with GitHub" opens a different, empty account.
+**Dashboard sign-in:** use **Continue with ChatGPT** (the owner's ChatGPT account). "Continue with GitHub" opens a different, empty account.
 
 ## Live race test: opt-out against approvals (2026-12-21)
 Six real connections at once per case (temporary pg_cron jobs, fictional leads in the "ZZ Race Essential" test business), each opt-out case in both orders.
@@ -57,10 +57,10 @@ The pg_cron jobs were removed afterwards. The test data and the `race_test` sche
 - Sign-in method: email magic link (passwordless, implicit flow: the link works in any browser on the same device). The link redirects to localhost, so it must be opened on the PC running the app until the app is published. The built-in sender only delivers to the project team's addresses and is rate-limited to **2 emails per hour (locked)**, so real dealers need custom SMTP first (T27).
 
 ## Email sending (2026-12-19)
-- **Custom SMTP: the owner's Gmail.** Host `smtp.gmail.com`, port 465, user and sender `wgwwells1@gmail.com`, sender name "LeadRevive AI". The password is a **Google app password** ("Supabase LeadRevive"), which needs 2-Step Verification on. The owner created and pasted it; it's not stored anywhere else.
+- **Custom SMTP: the owner's Gmail.** Host `smtp.gmail.com`, port 465, user and sender `the owner's Google account`, sender name "LeadRevive AI". The password is a **Google app password** ("Supabase LeadRevive"), which needs 2-Step Verification on. The owner created and pasted it; it's not stored anywhere else.
 - With custom SMTP the auth email limit is **30/hour** (editable).
 - Templates with the 6-digit code: [email-templates.md](email-templates.md).
-- **Before dealer pilots:** move to a proper sender on our own domain (Resend; Gmail is meant for personal mail, and Supabase warns that deliverability may suffer). The Resend account exists (wells.warrenhmrc1@gmail.com), and both LeadRevive keys in it were deleted (one was screenshotted). Resend's own "Onboarding" key remains.
+- **Before dealer pilots:** move to a proper sender on our own domain (Resend; Gmail is meant for personal mail, and Supabase warns that deliverability may suffer). The Resend account exists (the owner's Google account), and both LeadRevive keys in it were deleted (one was screenshotted). Resend's own "Onboarding" key remains.
 - To revoke Gmail sending: myaccount.google.com/apppasswords → remove "Supabase LeadRevive".
 
 ## Domain (2026-12-20)

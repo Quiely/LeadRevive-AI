@@ -4,6 +4,16 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-29 · Claude · Master audit (T51)
+
+- **Verdict: not ready for public launch.** Read the [master audit](docs/master-audit.md): blockers, status by area and the 20-step journey.
+- **Fixed:** a cancelled customer would have kept paid features (`20261229000001_subscription_status.sql`, not live). Personal emails removed from this repository, with a test.
+- **Built:** `tests/journey.test.ts` and running costs in the Company view.
+- **Supabase credit:** unconfirmed. [Plan and prices](docs/supabase-90-days.md). Nothing was bought.
+- **ChatGPT:** please review `private.plan_is_live()`, especially the 14 days for a failed payment.
+
+---
+
 ## 2026-12-28 · Claude · Black Diamond design (T50)
 
 - **New identity:** obsidian, platinum and champagne gold, light headlines and one diamond-cut corner. Read the [brand guide](docs/brand.md) before changing any screen. Colours live only in `site/tokens.css`.
@@ -320,8 +330,8 @@ Claude built the figures (migration `20261220000002_performance_report.sql`), Ch
 
 ## 2026-12-20: Live sign-in works end to end (T23, T27)
 
-The owner signed in to the **live** app as wgwwells1@gmail.com and their test workspace "LeadRevive Test Dealership" (Drive, Essential) was created.
-- **Email:** Supabase sends auth emails through the owner's **Gmail** (app password, 2-Step Verification on), 30/hour, as "LeadRevive AI". Both templates include the sign-in code ([docs/email-templates.md](docs/email-templates.md)). Resend can't email wgwwells1@ without our own domain, so it's parked; both LeadRevive Resend keys were deleted (one had been screenshotted).
+The owner signed in to the **live** app as the owner's Google account and their test workspace "LeadRevive Test Dealership" (Drive, Essential) was created.
+- **Email:** Supabase sends auth emails through the owner's **Gmail** (app password, 2-Step Verification on), 30/hour, as "LeadRevive AI". Both templates include the sign-in code ([docs/email-templates.md](docs/email-templates.md)). Resend can't email the owner's address without our own domain, so it's parked; both LeadRevive Resend keys were deleted (one had been screenshotted).
 - **Fixes found by real use:** the magic link only works on the computer running the app (localhost), so sign-in by **code** was added (read on phone, type on PC). Supabase sends **8-digit** codes here and the app first accepted only 6; fixed. Links now work in any browser on the device (implicit flow instead of PKCE).
 - **Live end-to-end check (fictional lead "Test Buyer (fictional)"):** create lead → template draft → meter 1/100 → approve ("Approved by you"). The database shows the workspace owned by the signed-in user, 1 lead, the message approved with the recipient bound and approved_by = owner, usage_periods 1 with exactly 1 usage_event, 2 audit rows, 1 status-history row. No console errors.
 - **Before dealer pilots:** own domain plus a proper sender (Resend), publish the app on HTTPS and point Site URL at it, then remove the test lead.

@@ -10,6 +10,13 @@ export interface Company {
   /** targetPounds stays null until the owner sets it. */
   project: { title: string; by: string; targetPounds: number | null };
   goals: { title: string; measure: string; target: number }[];
+  costs: {
+    checked: string;
+    now: { title: string; dollarsAMonth: number }[];
+    proposed: { title: string; dollarsAMonth: number };
+    /** leftDollars and expires stay null until the owner has seen them on the billing page. */
+    credit: { offeredDollars: number; leftDollars: number | null; expires: string | null };
+  };
   ready: { title: string; done: boolean }[];
   decisions: { title: string; why: string; task: string }[];
 }
@@ -23,6 +30,14 @@ export function parseTasks(markdown: string): CompanyTask[] {
     if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new Error(`${id} has an unknown status: ${status}`);
     return { id, title: title.replace(/[`*]/g, ""), owner, status: status as CompanyTask["status"] };
   });
+}
+
+/** Costs before tax. The number of months is null until the credit has been confirmed. */
+export function runningCosts({ now, proposed, credit }: Company["costs"]) {
+  return {
+    monthly: now.reduce((sum, item) => sum + item.dollarsAMonth, 0),
+    creditMonths: credit.leftDollars === null ? null : Math.floor(credit.leftDollars / proposed.dollarsAMonth),
+  };
 }
 
 /** Whole months left, never below zero. */
