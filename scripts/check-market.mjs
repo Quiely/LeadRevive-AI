@@ -69,7 +69,10 @@ try {
     const found = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations.map(v => [v.id, v.nodes.slice(0, 4).map(n => [n.target, n.failureSummary])]));
     assert.deepEqual(found, [], name);
   };
-  const fits = async (page, name) => { for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 850 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} at ${width}`); } };
+  const fits = async (page, name) => {
+    // A box can pass every accessibility rule and still be invisible.
+    assert.deepEqual(await page.locator(".field input, .field select, .field textarea, .tick input").evaluateAll(all => all.filter(e => e.checkVisibility() && (getComputedStyle(e).opacity !== "1" || e.offsetWidth < 15)).map(e => e.outerHTML.slice(0, 120))), [], `${name}: hidden boxes`);
+    for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 850 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} at ${width}`); } };
 
   async function shopper() {
     const page = await open(), button = name => page.getByRole("button", { name, exact: true });
@@ -78,7 +81,7 @@ try {
     await page.getByRole("heading", { level: 1, name: "Find it at the level you're looking for" }).waitFor();
     await accessible(page, "front"); await fits(page, "front");
     const seen = new Set(), looks = new Set();
-    const pounds = text => Number(text.replace(/[^\d]/g, ""));
+    const pounds = text => Number(text.match(/£([\d,]+)/)[1].replace(/,/g, ""));
     for (const [division, limits] of Object.entries({ drive: [25000, 100000], estates: [500000, 2000000], partners: [10000, 100000] })) {
       await go("/" + division, new RegExp(division, "i"));
       assert.equal(await page.locator(".choice").count(), 3);
@@ -146,6 +149,52 @@ try {
     await as(/^Sample & Partners/); await go("/office/enquiries", /office/);
     await page.getByRole("heading", { name: "No enquiries yet" }).waitFor();
     console.log("PASS free buyer searches, saves and enquires; only the right seller gets it");
+
+    // The buyer describes a car, is shown matches, then agrees a price with the seller.
+    await go("/office", /office/); await button("Sign out").click();
+    await as(/^Robin/); await go("/office/agents", /office/);
+    await page.getByText("New since your last look").first().waitFor();
+    await accessible(page, "agents"); await fits(page, "agents");
+    await page.getByLabel("In your own words").fill("Hot hatch under £25k"); await button("Read it back to me").click();
+    await page.getByText('Listings that mention "hot hatch"').waitFor(); await page.getByText("Up to £25,000").waitFor();
+    assert.equal(await page.getByLabel(/^Where should it look/).inputValue(), "prestige", "£25,000 is the first pound of Prestige");
+    await page.getByLabel(/^Where should it look/).selectOption("select"); await accessible(page, "agent read back"); await button("Start looking").click();
+    const agent = page.locator(".agent", { hasText: "Hot hatch under £25k" });
+    await agent.getByRole("link", { name: "Example Hot Hatch 2.0T" }).waitFor();
+    assert.match(await agent.innerText(), /£19,995 was £21,995/);
+    await go("/drive/select", /sensibly/);
+    await page.getByText("More details").click(); await page.getByLabel("Mileage, at most").fill("30000");
+    await page.getByRole("status").filter({ hasText: "2 listings" }).waitFor(); await accessible(page, "detailed search"); await fits(page, "detailed search");
+    await button("Watch for this").click(); await page.getByText("Your buying agent is watching for this.").waitFor();
+    await go("/office/sent", /office/); await page.getByRole("link", { name: "Open the conversation about Example Hot Hatch 2.0T" }).click();
+    await page.getByRole("heading", { level: 1, name: "Example Hot Hatch 2.0T" }).waitFor(); await page.getByText("You offered £19,000").waitFor();
+    await accessible(page, "conversation"); await fits(page, "conversation");
+    await page.getByLabel("Your offer (£)").fill("19,500"); await button("Send offer").click(); await page.getByText("You offered £19,500").waitFor();
+    await go("/office", /office/); await button("Sign out").click();
+    await as(/^Example Motor House/); await accessible(page, "seller listings"); await fits(page, "seller listings");
+    await go("/office/enquiries", /office/); await page.getByText("Offer on the table: £19,500").waitFor();
+    await page.locator(".enquiries > li", { hasText: "Offer on the table: £19,500" }).getByRole("link", { name: /Open the conversation/ }).click();
+    await button("Accept £19,500").click(); await page.getByRole("heading", { name: "Agreed in principle" }).waitFor();
+    await page.getByText("no payment has been taken").waitFor(); await button("It's complete").click(); await page.getByText("You've said it's complete. Waiting for Robin Fiction.").waitFor();
+    await accessible(page, "agreement");
+    console.log("PASS buying agent, detailed search, offers and an agreement that claims no payment");
+
+    // A seller answers a request. The buyer stays private until they choose.
+    await go("/wanted/drive/select", /buyers want/); await accessible(page, "requests"); await fits(page, "requests");
+    assert.doesNotMatch(await page.locator("main").innerText(), /Robin/);
+    await page.getByRole("button", { name: /^I have one: Hot hatch/ }).click(); await page.getByLabel("Message to the buyer").fill("We have one that fits, with both keys.");
+    await button("Send to the buyer").click(); await page.getByText("You've answered this.", { exact: false }).waitFor();
+    await go("/office", /office/); await button("Add a listing").click();
+    await page.getByLabel("Make", { exact: true }).fill("Example"); await page.getByLabel("Model", { exact: true }).fill("Runabout"); await page.getByLabel("Year", { exact: true }).fill("2019"); await page.getByLabel("Mileage", { exact: true }).fill("30500");
+    await button("Write a first draft from these details").click();
+    assert.equal(await page.getByLabel("Title", { exact: true }).inputValue(), "2019 Example Runabout");
+    assert.equal(await page.getByLabel(/^Description/).inputValue(), "2019 Example Runabout. 30,500 miles.");
+    await accessible(page, "listing helper"); await fits(page, "listing helper"); await button("Cancel").click();
+    await button("Sign out").click(); await as(/^Robin/); await go("/office/requests", /office/);
+    await button("Let Example Motor House contact me").click(); await page.getByLabel("Your name").fill("Robin Fiction"); await page.getByLabel("Email").fill("robin@example.invalid"); await accessible(page, "my requests"); await fits(page, "my requests");
+    await button("Share my details").click(); await page.getByText("Example Motor House can now contact you").waitFor();
+    await button("Post a request").click(); await accessible(page, "new request"); await fits(page, "new request");
+    console.log("PASS buyer requests stay private, and the listing helper adds nothing");
   }
 
   async function owner() {
@@ -153,7 +202,7 @@ try {
     await page.exposeFunction("ownerCall", ownerCall);
     await page.goto(studio);
     await page.getByRole("heading", { name: "Nine experiences" }).waitFor();
-    assert.equal(await page.locator(".market-table tbody tr").count(), 9);
+    assert.equal(await page.getByRole("region", { name: "Experience figures" }).locator("tbody tr").count(), 9);
     await accessible(page, "owner"); await fits(page, "owner");
     const waiting = page.locator("form", { hasText: "Example Five-door 1.2" });
     await waiting.getByRole("button", { name: "Approve" }).click();
@@ -169,6 +218,13 @@ try {
     await essential.getByLabel("Listings").fill("5"); await essential.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved Essential").waitFor();
     await page.locator("strong", { hasText: "Changed membership" }).waitFor();
+    await page.getByRole("heading", { name: "Supply and demand" }).waitFor();
+    await page.getByText("Demo Business Exchange: no badge").click(); await page.getByRole("button", { name: "Give badge" }).click();
+    assert.equal(await page.getByText("Demo Business Exchange now has a badge").count(), 0, "a badge needs every box ticked");
+    const badge = page.locator("details[open]", { hasText: "Demo Business Exchange" });
+    for (const box of await badge.getByRole("checkbox").all()) await box.check();
+    await accessible(page, "owner badges"); await badge.getByRole("button", { name: "Give badge" }).click();
+    await page.getByText("Demo Business Exchange now has a badge").waitFor();
     if (process.env.LR_SHOT) await page.screenshot({ path: process.env.LR_SHOT, fullPage: true });
     console.log("PASS owner approves, moves a threshold, is stopped from overlapping ranges, and every change is recorded");
   }

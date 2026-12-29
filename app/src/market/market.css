@@ -177,3 +177,18 @@ input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; m
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+/* Details, agents, requests and conversations */
+.exact { border: 0; min-width: 0; } .exact legend { padding: 0; font-size: 1.05rem; font-weight: 600; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .9rem; margin-top: .9rem; align-items: end; } .facts .tick { min-height: 46px; align-items: center; } .facts .tick input { margin: 0; }
+.layout-select .facts, .layout-all .facts { grid-template-columns: 1fr; } .more { min-width: 0; } .layout-prestige .more, .layout-signature .more { grid-column: 1 / -1; }
+.badge { display: inline-block; padding: .1rem .55rem; border: 1px solid var(--good); color: var(--good); font-size: .8rem; font-weight: 600; line-height: 1.5; } h3 .badge, dd .badge { margin-left: .6rem; } dd small { display: block; }
+.note { color: var(--edge); font-size: .85rem; font-weight: 600; } .keyfacts { font-size: .92rem; } .floor-link { margin-top: 2.5rem; padding-inline: clamp(1rem, 4vw, 3.5rem); } .floor-link a { display: inline-flex; min-height: 44px; align-items: center; }
+.agents { gap: 3rem; } .wish { display: grid; gap: 1rem; padding: clamp(1.2rem, 3vw, 2.2rem); background: var(--panel); border-radius: var(--cut); corner-shape: bevel; } .wish form { display: grid; grid-template-columns: 9rem 1fr auto; gap: 1rem; align-items: end; }
+.read-back { display: grid; gap: .8rem; padding-top: 1.2rem; border-top: 1px solid var(--line); justify-items: start; } .read-back ul { padding-left: 1.2rem; } .agent { display: grid; gap: 1rem; }
+.reply { display: grid; gap: .5rem; padding: 1rem 0 0 1.2rem; border-left: 2px solid var(--line); justify-items: start; } .reply form { width: min(100%, 28rem); } .spaced { display: inline-block; margin-right: 1.5rem; min-height: 32px; }
+.advice { grid-column: 1 / -1; display: grid; gap: .3rem; } .advice ul { padding-left: 1.2rem; }
+.talk-body { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2.5rem; align-items: start; } .talk aside > section { padding: 1.4rem; background: var(--panel); } .talk aside h2 { font-size: 1.15rem; } .talk .back { color: var(--muted); }
+.talk dl div { display: grid; grid-template-columns: 6rem 1fr; padding: .4rem 0; border-bottom: 1px solid var(--line); } .careful { border-left: 3px solid var(--amber); } .careful ul { display: grid; gap: .5rem; margin-top: .6rem; padding-left: 1.1rem; }
+.thread { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; } .thread li { max-width: 85%; justify-self: start; padding: .9rem 1.1rem; background: var(--panel); border: 1px solid var(--line); } .thread .mine { justify-self: end; background: var(--raised); } .thread .is-offer { border-color: var(--edge); } .thread p { overflow-wrap: anywhere; }
+@media (max-width: 860px) { .wish form, .talk-body { grid-template-columns: 1fr; } }

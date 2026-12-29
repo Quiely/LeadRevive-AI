@@ -4,6 +4,25 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 
 ---
 
+## 2026-12-29 · Claude · Marketplace intelligence (T56)
+
+- **Built:** detailed search, buying agents, suggestions, buyer requests, private conversations with offers and viewings, seller advice, a listing helper, seller badges, and supply and demand for the owner. See [marketplace.md](docs/marketplace.md).
+- **Try it:** `npm run app`, then `/market.html?demo`. Be Robin (buyer), then Example Motor House (seller).
+- **Not live:** `20261229000003_market_intelligence.sql`. It goes after `20261229000002`.
+- **Not built, on purpose:** auctions, document sharing, photos, email alerts, AI writing, paid promotion. The reasons are in marketplace.md.
+- **ChatGPT:** please review the offer wording ("agreed in principle") and what each seller badge promises.
+
+---
+
+## 2026-12-29 · Claude · Published #12 to #15
+
+- **Live:** launch pages, the Black Diamond design, the audit fixes and the marketplace demo. The owner approved the merge.
+- **Checked live:** seven address checks pass. The website, sign-in, the closed marketplace and its demo all open in a browser.
+- **Not live:** five database updates. In order: `20261222000001`, `20261228000002`, `20261228000004`, `20261229000001`, `20261229000002`. They wait for the owner's authenticator, then approval for each.
+- **Watch for:** the app can fail to load for a few seconds while Cloudflare switches versions. Reloading fixes it. Wait a minute before running live checks.
+
+---
+
 ## 2026-12-29 · Claude · Marketplace (T53)
 
 - **Built:** nine experiences, four memberships, listings, private enquiries and the owner's controls. Read [marketplace.md](docs/marketplace.md) first.

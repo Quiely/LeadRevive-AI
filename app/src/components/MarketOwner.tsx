@@ -1,8 +1,8 @@
 import { useCallback, useState, type FormEvent } from "react";
 import type { Repo } from "../data/repo.ts";
 import type { Division } from "../data/types.ts";
-import { monthly, pounds, priceOf, range, type Level, type Theme, type Tier } from "../market/api.ts";
-import { CATEGORIES, DIVISION, TIER_NAME } from "../market/content.ts";
+import { monthly, pounds, priceOf, range, type Badge, type BuyerRequest, type Level, type Theme, type Tier } from "../market/api.ts";
+import { BADGE, CATEGORIES, DIVISION, TIER_NAME } from "../market/content.ts";
 import { ErrorBox, Loading, formatDate, useAction, useLoad } from "./UI.tsx";
 
 interface Row { division: Division; level: Level; name: string; from: number; theme: Theme; banner: string; available: boolean; total: number; live: number; average: number | null; new30: number; opens30: number; enquiries30: number }
@@ -13,11 +13,27 @@ interface Studio {
   waiting: Waiting[]; live: { id: string; division: Division; title: string; price: number | null; featured: boolean }[];
   reports: { listing_id: string; title: string; reason: string; created_at: string }[]; changes: { at: string; action: string; detail: Record<string, unknown> }[];
 }
+interface Insight {
+  demand: { name: string; live: number; agents: number; requests: number; quiet: number }[]; wanted_most: { division: Division; term: string; people: number }[];
+  returning: { old: number; back: number }; offers: { made: number; agreed: number }; requests: (BuyerRequest & { status: "pending" | "live" })[];
+  checked: Record<string, { kind: Badge; expires_at: string }>; watch: { name: string; reporters: number }[];
+}
+/** What you must have done before each badge. The database refuses a badge with any of these missing. */
+const CHECKS: Record<Badge, [string, string][]> = {
+  private: [["identity", "Seen photo ID on a video call (don't keep a copy)"], ["phone", "Rang them on their number"]],
+  dealer: [["company", "Found the business on Companies House or the VAT register"], ["premises", "Confirmed the premises"], ["phone", "Rang the number on their official website"]],
+  agency: [["company", "Found the business on Companies House"], ["redress", "Confirmed their property redress scheme membership"], ["phone", "Rang the number on their official website"]],
+  business: [["company", "Found the business on Companies House or the VAT register"], ["phone", "Rang the number on their official website"]],
+  partner: [["company", "Found the company on Companies House"], ["authority", "Confirmed this person can act for it"], ["phone", "Rang the number on their official website"]],
+};
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export default function MarketOwner({ repo }: { repo: Repo }) {
   const load = useCallback(() => repo.market<Studio>("market_owner"), [repo]);
   const { data, error, retry } = useLoad(load);
+  const loadInsight = useCallback(() => repo.market<Insight>("market_owner_insight"), [repo]);
+  const { data: insight, error: insightError, retry: again } = useLoad(loadInsight);
+  const [kind, setKind] = useState<Record<string, Badge>>({});
   const act = useAction();
   const [said, setSaid] = useState("");
   if (error) return <ErrorBox message={error} retry={retry} />;
@@ -25,7 +41,7 @@ export default function MarketOwner({ repo }: { repo: Repo }) {
   const change = (fn: string, args: Record<string, unknown>, message: string) => void act.run(async () => {
     const moved = await repo.market<number | null>(fn, args);
     setSaid(message + (typeof moved === "number" ? `. ${moved} ${moved === 1 ? "listing" : "listings"} changed experience` : ""));
-    retry();
+    retry(); again();
   });
   const form = (go: (f: FormData) => void) => (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go(new FormData(e.currentTarget)); };
   const best = [...data.experiences].sort((a, b) => b.opens30 - a.opens30)[0];
@@ -37,6 +53,16 @@ export default function MarketOwner({ repo }: { repo: Repo }) {
       <div className="market-table" tabIndex={0} role="region" aria-label="Experience figures"><table><thead><tr><th scope="col">Experience</th><th scope="col">Live</th><th scope="col">All</th><th scope="col">Average price</th><th scope="col">New</th><th scope="col">Opens</th><th scope="col">Enquiries</th><th scope="col">Enquiries per 100 opens</th></tr></thead>
         <tbody>{data.experiences.map(r => <tr key={r.division + r.level}><th scope="row">{r.name}{!r.available && " (closed)"}</th><td>{r.live}</td><td>{r.total}</td><td>{r.average === null ? "—" : pounds(r.average)}</td><td>{r.new30}</td><td>{r.opens30}</td><td>{r.enquiries30}</td><td>{r.opens30 >= 20 ? (r.enquiries30 / r.opens30 * 100).toFixed(1) : "Too few"}</td></tr>)}</tbody></table></div>
       <small>New, opens and enquiries cover the last 30 days. Opens count page openings, not people.</small></section>
+    {insightError && <ErrorBox message={insightError} retry={again} />}
+    {insight && <section className="panel stack"><h2>Supply and demand</h2>
+      <div className="market-table" tabIndex={0} role="region" aria-label="Supply and demand"><table><thead><tr><th scope="col">Experience</th><th scope="col">Live listings</th><th scope="col">People watching</th><th scope="col">Open requests</th><th scope="col">No enquiry in 30 days</th></tr></thead>
+        <tbody>{insight.demand.map(d => <tr key={d.name}><th scope="row">{d.name}</th><td>{d.live}</td><td>{d.agents}</td><td>{d.requests}</td><td>{d.quiet}</td></tr>)}</tbody></table></div>
+      <h3>Most wanted</h3>{insight.wanted_most.length ? <ul>{insight.wanted_most.map(w => <li key={w.division + w.term}>{CATEGORIES[w.division][w.term] ?? w.term} in {DIVISION[w.division].name}, {w.people} people</li>)}</ul> : <p>Nothing yet. A search appears once at least three people want the same thing, so nobody can be singled out.</p>}
+      <p>{insight.returning.old ? `${insight.returning.back} of ${insight.returning.old} accounts older than 30 days came back in the last 30 days.` : "No account is older than 30 days yet, so there's no returning figure."} Offers in the last 30 days: {insight.offers.made}, of which {insight.offers.agreed} are agreed in principle. That isn't sales or income.</p>
+      {insight.watch.length > 0 && <><h3>Reported by more than one person</h3><ul>{insight.watch.map(w => <li key={w.name}>{w.name}, {w.reporters} people</li>)}</ul></>}</section>}
+    {insight && <section className="panel stack"><h2>Buyer requests ({insight.requests.filter(r => r.status === "pending").length} to check)</h2>{!insight.requests.length && <p>No requests are open.</p>}
+      {insight.requests.map(r => <form key={r.id} className="stack divider" onSubmit={form(f => change("market_owner_request", { p_id: r.id, p_approve: false, p_note: text(f, "note") }, `Took down "${r.title}"`))}><strong>{r.title}</strong><p>{r.detail}</p><p>Up to {pounds(r.budget)}, {r.area}. {r.status === "live" ? "Live." : "Waiting."}</p>
+        <div className="actions">{r.status === "pending" && <button type="button" disabled={act.busy} aria-label={`Approve ${r.title}`} onClick={() => change("market_owner_request", { p_id: r.id, p_approve: true, p_note: null }, `"${r.title}" is live`)}>Approve</button>}<input name="note" aria-label={`What should change in ${r.title}`} placeholder="What should change?" required minLength={5} maxLength={300} /><button className="ghost" disabled={act.busy}>{r.status === "live" ? "Take down" : "Send back"}</button></div></form>)}</section>}
     <section className="panel stack"><h2>Listings to check ({data.waiting.length})</h2>
       {!data.waiting.length && <p>Nothing is waiting.</p>}
       {data.waiting.map(l => <form key={l.id} className="stack divider" onSubmit={form(f => change("market_owner_review", { p_id: l.id, p_approve: false, p_note: text(f, "note") }, `Sent back "${l.title}"`))}>
@@ -65,6 +91,11 @@ export default function MarketOwner({ repo }: { repo: Repo }) {
       {data.accounts.map(a => <form className="row divider market-tier" key={a.id + a.tier + a.paid_until} onSubmit={form(f => change("market_owner_grant", { p_user: a.id, p_tier: text(f, "tier"), p_days: Number(text(f, "days")) }, `Gave ${a.name || "that account"} a free membership`))}>
         <div><strong>{a.name || "No name yet"}</strong><p>{TIER_NAME[a.tier]}{a.paid_until && ` until ${formatDate(a.paid_until)}`}. Joined {formatDate(a.created_at)}.</p></div>
         <label>Free membership<select name="tier" defaultValue="essential"><option value="essential">Essential</option><option value="professional">Professional</option><option value="elite">Elite</option></select></label><label>Days<input name="days" type="number" min="1" max="365" defaultValue="30" /></label><button className="ghost" disabled={act.busy}>Give</button></form>)}
+      <h3>Seller badges</h3><p>Only give a badge after you've done every check yourself. It lasts a year and disappears if the seller changes their name.</p>
+      {insight && data.accounts.filter(a => a.name).map(a => { const has = insight.checked[a.id], k = kind[a.id] ?? "dealer"; return <details key={"b" + a.id} className="divider"><summary>{a.name}: {has ? `${BADGE[has.kind]} until ${formatDate(has.expires_at)}` : "no badge"}</summary>
+        {has ? <button type="button" className="ghost" disabled={act.busy} onClick={() => change("market_owner_check", { p_user: a.id, p_kind: null, p_checks: null }, `Removed ${a.name}'s badge`)}>Remove badge</button>
+          : <form className="stack inset" onSubmit={form(f => change("market_owner_check", { p_user: a.id, p_kind: k, p_checks: f.getAll("check").map(String) }, `${a.name} now has a badge`))}><label>Kind of seller<select value={k} onChange={e => setKind(x => ({ ...x, [a.id]: e.target.value as Badge }))}><option value="private">Private seller</option><option value="dealer">Independent dealer</option><option value="agency">Property agency</option><option value="business">Established business</option><option value="partner">Commercial partner</option></select></label>
+              {CHECKS[k].map(([key, label]) => <label key={k + key} className="market-check"><input type="checkbox" name="check" value={key} required />{label}</label>)}<button disabled={act.busy}>Give badge</button></form>}</details>; })}
       <small>Free memberships are for early sellers. They end by themselves and are never counted as income.</small></section>
     <section className="panel stack"><h2>Change history</h2>{!data.changes.length && <p>No changes yet.</p>}<ul className="owner-plans">{data.changes.map((c, i) => <li key={i}><strong>{c.action[0]!.toUpperCase() + c.action.slice(1)}</strong><p>{formatDate(c.at, true)}. <code>{JSON.stringify(c.detail)}</code></p></li>)}</ul></section>
   </div>;

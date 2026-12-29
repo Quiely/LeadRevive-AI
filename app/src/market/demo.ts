@@ -41,8 +41,57 @@ const ROWS: Row[] = [
   ["partners", "partnership", "Joint venture, hotel conversion", 1800000, "Edinburgh", "An owner-operator seeks a construction partner. Planning permission is granted."],
 ];
 
+// Details for the listings above. "Example", "Demo" and "Sample" stand in for real makes on purpose.
+const CARS: Record<string, [make: string, model: string, year: number, mileage: number, transmission: string, fuel: string, body: string, colour: string]> = {
+  "Example Five-door 1.2": ["Example", "Five-door", 2018, 41000, "Manual", "Petrol", "Hatchback", "Blue"], "Demo Estate 1.6 Diesel": ["Demo", "Estate", 2017, 68000, "Manual", "Diesel", "Estate", "Silver"],
+  "Example Hot Hatch 2.0T": ["Example", "Hot Hatch", 2020, 24000, "Manual", "Petrol", "Hatchback", "Red"], "Sample Compact Saloon 320": ["Sample", "Compact Saloon", 2020, 28000, "Automatic", "Petrol", "Saloon", "Black"],
+  "Demo Executive L": ["Demo", "Executive L", 2022, 19000, "Automatic", "Hybrid", "Saloon", "Graphite"], "Example Coupé S": ["Example", "Coupé S", 2021, 14200, "Manual", "Petrol", "Coupé", "White"],
+  "Sample Touring RS": ["Sample", "Touring RS", 2022, 17500, "Automatic", "Petrol", "Estate", "Green"], "Demo Electric GT": ["Demo", "Electric GT", 2023, 9800, "Automatic", "Electric", "Saloon", "Grey"],
+  "Example V10 Spyder": ["Example", "V10 Spyder", 2021, 6300, "Automatic", "Petrol", "Convertible", "Yellow"], "Demo V12 Berlinetta": ["Demo", "V12 Berlinetta", 2020, 2900, "Automatic", "Petrol", "Coupé", "Pearl white"],
+  "Sample Hybrid One of 80": ["Sample", "Hybrid One", 2023, 40, "Automatic", "Hybrid", "Coupé", "Carbon"], "Example 1963 Grand Tourer": ["Example", "Grand Tourer", 1963, 52000, "Manual", "Petrol", "Coupé", "Red"],
+};
+const HOMES: Record<string, object> = {
+  "One-bedroom flat near the station": { bedrooms: 1, bathrooms: 1, floor: 2, size: 520, parking: false }, "Three-bedroom terrace with garden": { bedrooms: 3, bathrooms: 1, garden: true, size: 1050 }, "Four-bedroom family home": { bedrooms: 4, bathrooms: 2, garden: true, parking: true, size: 1480 },
+  "Architect-designed courtyard house": { bedrooms: 4, bathrooms: 3, garden: true, parking: true, size: 2400 }, "Riverside apartment with terrace": { bedrooms: 3, bathrooms: 2, floor: 4, parking: true, size: 1900 },
+  "Skyline penthouse": { bedrooms: 4, bathrooms: 4, floor: 34, parking: true, pool: true, size: 4100 }, "Palladian house in parkland": { bedrooms: 11, bathrooms: 9, garden: true, parking: true, pool: true, size: 18500 },
+};
+const DEALS: Record<string, object> = {
+  "Six-month brand design contract": { industry: "Food", starts: "Now", needs: "A brand designer" }, "Regional distributor wanted": { industry: "Clothing", team: "11 to 50 people", needs: "A stockist and warehouse", starts: "Within three months" },
+  "Facilities contract, 14 sites": { industry: "Facilities", team: "51 to 250 people", starts: "Within three months" }, "Independent brewery and taproom": { industry: "Brewing", team: "11 to 50 people", starts: "Later" },
+};
+
+/** Added separately, so a demo opened before these existed gets them too. */
+async function seedDetails(db: PGlite): Promise<void> {
+  if ((await db.query("select 1 from private.market_wanted limit 1")).rows.length || !(await db.query("select 1 from private.market_listings where title = 'Demo V12 Berlinetta'")).rows.length) return;
+  await db.transaction(async tx => {
+    const facts: Record<string, object> = { ...HOMES, ...DEALS };
+    for (const [title, [make, model, year, mileage, transmission, fuel, body, colour]] of Object.entries(CARS)) facts[title] = { make, model, year, mileage, transmission, fuel, body, colour };
+    for (const [title, f] of Object.entries(facts)) await tx.query("update private.market_listings set facts = $2 where title = $1", [title, JSON.stringify(f)]);
+    await tx.query("update private.market_listings set live_since = now() - interval '40 days', price = 21995 where title = 'Example Hot Hatch 2.0T'");
+    await tx.query("update private.market_listings set price_since = now() - interval '40 days' where title = 'Example Hot Hatch 2.0T'");
+    await tx.query("update private.market_listings set price = 19995 where title = 'Example Hot Hatch 2.0T'");
+    await tx.query("insert into private.market_checks (user_id, kind, checks) values ($1, 'dealer', '{company,premises,phone}') on conflict do nothing", [uid(2)]);
+    await tx.query(`insert into private.market_searches (user_id, name, division, level, words, high, seen_at) values
+      ($1, 'Berlinetta under £360,000', 'drive', 'signature', 'berlinetta', 360000, '-infinity'), ($1, 'Fast estate under £90,000', 'drive', 'prestige', 'estate', 90000, now())`, [uid(1)]);
+    await tx.query(`insert into private.market_wanted (buyer, division, title, detail, area, budget, wants, timing, status, expires_at) values
+      ($1, 'drive', 'Hot hatch with low mileage', 'Unmodified, two keys and a complete service history. I can travel for the right one.', 'South West', 22000, '{"mileage":{"max":30000}}', 'soon', 'live', now() + interval '30 days'),
+      ($2, 'drive', 'Manual coupé for weekends', 'Naturally aspirated and manual if possible. Colour doesn''t matter, condition does.', 'Surrey', 70000, '{"transmission":"Manual"}', 'three_months', 'live', now() + interval '60 days'),
+      ($2, 'estates', 'Flat with a view', 'Two bedrooms or more, high up, with parking. Happy to renovate.', 'London', 1200000, '{"bedrooms":{"min":2},"parking":true}', 'no_rush', 'live', now() + interval '90 days')`, [uid(1), uid(9)]);
+    const { rows: [e] } = await tx.query<{ id: string }>("select e.id from private.market_enquiries e join private.market_listings l on l.id = e.listing_id where l.title = 'Example Hot Hatch 2.0T' and e.buyer = $1", [uid(1)]);
+    if (e) {
+      await tx.query("insert into private.market_messages (enquiry_id, from_seller, body, created_at) values ($1, true, 'Tomorrow evening works. Both keys and all the invoices are here.', now() - interval '2 hours')", [e.id]);
+      await tx.query("insert into private.market_offers (enquiry_id, from_seller, amount, payment, note, created_at) values ($1, false, 19000, 'bank_transfer', 'Subject to seeing the car.', now() - interval '1 hour')", [e.id]);
+      await tx.query("update private.market_enquiries set spoke_at = now(), seller_spoke = false, first_reply_at = now() - interval '2 hours', stage = 'replied', buyer_read_at = now(), seller_read_at = now() - interval '2 hours' where id = $1", [e.id]);
+    }
+  });
+}
+
 export async function seedMarket(db: PGlite): Promise<void> {
-  if ((await db.query("select 1 from private.market_accounts limit 1")).rows.length) return;
+  if (!(await db.query("select 1 from private.market_accounts limit 1")).rows.length) await seedListings(db);
+  await seedDetails(db);
+}
+
+async function seedListings(db: PGlite): Promise<void> {
   await db.transaction(async tx => {
     for (const u of [...MARKET_USERS, FICTIONAL]) {
       await tx.query("insert into private.market_accounts (user_id, name, tier, trade) values ($1, $2, $3, $4)", [u.id, u.name, u.tier, u.trade]);
