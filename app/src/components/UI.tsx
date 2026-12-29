@@ -81,10 +81,9 @@ export function Brand() {
     <div className="brand">
       <svg width="33" height="33" viewBox="0 0 36 36" fill="none"
         aria-hidden="true">
-        <rect width="36" height="36" rx="11" fill="currentColor" />
+        <path d="M10 0h26v26L26 36H0V10z" fill="currentColor" />
         <path d="M7 21h6l4-12 5 18 3-10h4"
-          stroke="#142009" strokeWidth="3" strokeLinecap="round"
-          strokeLinejoin="round" />
+          stroke="#17120a" strokeWidth="2.4" strokeLinejoin="bevel" />
       </svg>
       <span>LeadRevive <b>AI</b></span>
     </div>

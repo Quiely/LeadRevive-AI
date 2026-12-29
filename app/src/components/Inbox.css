@@ -43,7 +43,7 @@
 }
 
 .today-card.newEnquiries > strong {
-  color: var(--lime);
+  color: var(--gold);
 }
 
 .today-card.overdueFollowUps > strong {
@@ -65,9 +65,9 @@
 
 .today-card[aria-pressed="true"],
 .today-card[aria-pressed="true"]:hover:not(:disabled) {
-  background: #1c2c19;
-  border-color: var(--lime);
-  box-shadow: inset 0 0 0 1px var(--lime);
+  background: #1f1f21;
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 
 .today-card[aria-pressed="true"] > span {
@@ -109,10 +109,10 @@
 
 .inbox-screen { gap: 1rem; }
 .inbox-screen .page-heading { margin-bottom: 0; }
-.inbox-screen .actions .ghost { border-color: #455b68; gap: .25em; }
+.inbox-screen .actions .ghost { border-color: #545459; gap: .25em; }
 
 .today-summary h2 small { letter-spacing: 0; margin-left: .4rem; }
-.today-card.needsAttention:not([aria-pressed="true"]):not(:hover) { background: linear-gradient(125deg, #283039, var(--panel)); }
+.today-card.needsAttention:not([aria-pressed="true"]):not(:hover) { background: linear-gradient(125deg, #2c2c2e, var(--panel)); }
 .today-summary .refresh {
   min-height: 40px;
   padding: .45rem .25rem;
@@ -120,7 +120,7 @@
   color: var(--muted);
   font-size: .84rem;
 }
-.today-summary .refresh:hover:not(:disabled) { background: none; color: var(--lime); }
+.today-summary .refresh:hover:not(:disabled) { background: none; color: var(--gold); }
 .inbox .filters { padding: 1rem 1.2rem .7rem; }
 .inbox .filters input, .inbox .filters select { margin: 0; }
 .reason-filters { display: flex; flex-wrap: wrap; gap: .5rem; padding: .1rem 1.2rem .9rem; }
@@ -134,7 +134,7 @@
   min-height: 38px;
 }
 .reason-filters button:hover:not(:disabled) { color: var(--text); background: var(--raised); }
-.reason-filters button[aria-pressed="true"] { background: var(--lime); color: var(--dark); border-color: var(--lime); }
+.reason-filters button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .more-leads { padding: 1.25rem; text-align: center; border-top: 1px solid var(--line); }
 #inbox-results:focus { outline-offset: -3px; }
 @media (min-width: 681px) and (max-width: 955px) {

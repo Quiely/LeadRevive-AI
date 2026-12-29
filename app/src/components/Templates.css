@@ -44,12 +44,12 @@
 }
 
 .template-choice[aria-current="true"] {
-  background: #1c2c19;
-  box-shadow: inset 3px 0 var(--lime);
+  background: #1f1f21;
+  box-shadow: inset 3px 0 var(--gold);
 }
 
 .template-choice[aria-current="true"] strong {
-  color: var(--lime);
+  color: var(--gold);
 }
 
 .template-label {

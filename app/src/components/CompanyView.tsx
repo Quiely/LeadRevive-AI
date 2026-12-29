@@ -4,7 +4,7 @@ import companyData from "../../../docs/company.json";
 import type { Repo } from "../data/repo.ts";
 import type { OwnerDashboard } from "../data/types.ts";
 import { formatDate, useLoad } from "./UI.tsx";
-import { goalProgress, nextMoves, parseTasks } from "./company.ts";
+import { goalProgress, monthsLeft, nextMoves, parseTasks } from "./company.ts";
 import { summary } from "./sales.ts";
 import { severity } from "./SupportInbox.tsx";
 
@@ -27,7 +27,17 @@ export default function CompanyView({ repo, dashboard, open }: {
   const mb = dashboard.databaseBytes / 1_000_000;
   const moves = nextMoves(companyData, dashboard.totals, mb, sales, support);
   const done = tasks.filter(t => t.status === "done").length;
+  const project = companyData.project as { title: string; by: string; targetPounds: number | null };
   return <div className="stack" aria-busy={pipeline.loading}>
+    <section className="panel project">
+      <div><h2>{project.title}</h2><p>December 2027</p></div>
+      <dl>
+        <div><dt>Months left</dt><dd>{monthsLeft(project.by, dashboard.producedAt)}</dd></div>
+        <div><dt>Target</dt><dd>{project.targetPounds === null ? "Not set" : pounds(project.targetPounds * 100)}</dd></div>
+        <div><dt>Confirmed income</dt><dd>Not measured</dd></div>
+      </dl>
+      <small>Income appears here once payments are connected. List prices and offers don't count.</small>
+    </section>
     <section className="panel stack">
       <h2>What to do next</h2>
       <ol className="company-moves">{moves.map(move => <li key={move.title}>

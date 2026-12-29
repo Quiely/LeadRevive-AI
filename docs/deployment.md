@@ -66,7 +66,7 @@ Security headers for both come from `site/_headers` and `app/public/_headers`. H
 - [x] Every internal link and anchor resolves, and demo links go to https://app.leadrevive.uk/?demo (`tests/site.test.ts`).
 - [x] Pricing shows the nine memberships and matches `src/shared/plans.ts` exactly (`tests/site.test.ts`).
 - [x] Privacy notice names the real providers; contact is hello@leadrevive.uk, with no personal inbox.
-- [x] Search and social metadata on every page (description, canonical, Open Graph, Twitter card, `og-image.png`), plus `robots.txt` and `sitemap.xml`. The app is set to `noindex`.
+- [x] Search and social metadata on every page (description, canonical, Open Graph, Twitter card, `og-image.jpg`), plus `robots.txt` and `sitemap.xml`. The app is set to `noindex`.
 - [x] Unfinished features are labelled: the pricing note lists what works today and what is planned, drafts are labelled as templates, and the demo is labelled as fictional.
 - [x] No secrets in the repo, its history or the live app bundle (`tests/site.test.ts` plus a history scan).
 - [x] This guide saved in GitHub.

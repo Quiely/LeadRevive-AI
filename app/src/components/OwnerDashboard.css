@@ -46,12 +46,12 @@
 }
 
 .owner-volume {
-  background: linear-gradient(135deg, #20331c, var(--panel));
-  border-color: #49613d;
+  background: linear-gradient(135deg, #232326, var(--panel));
+  border-color: #4d4d51;
 }
 
 .owner-volume dt + dd {
-  color: var(--lime);
+  color: var(--gold);
 }
 
 .owner-list-price {
@@ -105,7 +105,7 @@
 .owner-track > div {
   height: 100%;
   border-radius: inherit;
-  background: var(--lime);
+  background: var(--gold);
 }
 
 .owner-plans li {
@@ -126,7 +126,7 @@
 }
 
 .owner-plans strong {
-  color: var(--lime);
+  color: var(--gold);
 }
 
 .owner-table {
@@ -324,4 +324,21 @@
 .company-moves li:first-child { border-top: 0; padding-top: 0; }
 .company-moves li > div { flex: 1 1 240px; min-width: 0; }
 .company-goals { display: grid; gap: 1rem; }
-.owner-dashboard .panel a { color: var(--lime); }
+.owner-dashboard .panel a { color: var(--gold); }
+
+.owner-figures > .panel, .owner-dashboard .project { border-radius: var(--cut-small); corner-shape: bevel; }
+.owner-figures dt + dd { font-weight: 350; }
+.project {
+  display: grid; grid-template-columns: 1fr 1.6fr; gap: 1rem 2rem; align-items: center;
+  background: linear-gradient(100deg, #0a0a0bf2 25%, #0a0a0b66), url("../../../site/drive.webp") 60% 47% / cover;
+}
+.project h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 350; }
+.project dl { display: grid; grid-template-columns: repeat(3, auto); gap: 1rem; padding: .8rem 1rem; background: #0a0a0bd9; }
+.project dt { color: var(--muted); font-size: .85rem; }
+.project dd { font-size: 1.25rem; font-weight: 450; }
+.project small { grid-column: 1 / -1; color: var(--platinum); }
+@media (max-width: 760px) {
+  .project { grid-template-columns: 1fr; }
+  .project dl { grid-template-columns: 1fr; gap: .5rem; }
+  .project dl div { display: flex; justify-content: space-between; align-items: baseline; }
+}

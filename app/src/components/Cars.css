@@ -44,7 +44,7 @@
 }
 
 .car-focused {
-  border-color: var(--lime);
+  border-color: var(--gold);
 }
 
 .car-heading h2 {
@@ -53,7 +53,7 @@
 }
 
 .car-heading h2:focus {
-  outline: 3px solid var(--lime);
+  outline: 3px solid var(--gold);
   outline-offset: 5px;
 }
 
@@ -100,7 +100,7 @@
 }
 
 .car-group summary::marker {
-  color: var(--lime);
+  color: var(--gold);
 }
 
 .car-group details:not([open]) summary {
@@ -146,13 +146,13 @@
 }
 
 .price-drop {
-  color: var(--lime);
+  color: var(--gold);
   font-size: .9rem;
 }
 
 .budget-match {
   display: block;
-  color: var(--lime);
+  color: var(--gold);
   margin-top: .15rem;
 }
 

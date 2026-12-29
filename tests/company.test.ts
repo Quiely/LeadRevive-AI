@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { goalProgress, nextMoves, parseTasks, type Company, type Sales } from "../app/src/components/company.ts";
+import { goalProgress, monthsLeft, nextMoves, parseTasks, type Company, type Sales } from "../app/src/components/company.ts";
 
 const file = (name: string) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const company = JSON.parse(file("docs/company.json")) as Company;
@@ -25,6 +25,12 @@ test("waiting customers and serious app problems come before sales, and an unava
   const moves = nextMoves(company, totals, 13, { ...sales, due: 1 }, { waiting: 2, problems: 1 });
   assert.deepEqual(moves.slice(0, 3).map((m) => m.title), ["Reply to 2 customer requests", "Look at 1 serious app problem", "Do 1 sales action due today or earlier"]);
   assert.equal(nextMoves(company, totals, 13, null, null).length, company.decisions.length);
+});
+
+test("months left count whole months and stop at zero", () => {
+  assert.equal(monthsLeft("2027-12-31", "2026-12-28T10:00:00Z"), 12);
+  assert.equal(monthsLeft("2027-12-15", "2027-10-20T10:00:00Z"), 1);
+  assert.equal(monthsLeft("2027-12-31", "2028-02-01T10:00:00Z"), 0);
 });
 
 test("goals without a measurement say so instead of showing zero", () => {

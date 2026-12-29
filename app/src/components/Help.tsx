@@ -4,7 +4,7 @@ import { FEATURE_STATUS, READY_DIVISIONS } from "../../../src/shared/features.ts
 import { getPlan } from "../../../src/shared/plans.ts";
 import type { Repo } from "../data/repo.ts";
 import { SUPPORT_TOPICS, type SupportTopic, type WorkspaceSummary } from "../data/types.ts";
-import { Back, ErrorBox, Loading, formatDate, useAction, useLoad } from "./UI.tsx";
+import { Back, ErrorBox, Loading, formatDate, title, useAction, useLoad } from "./UI.tsx";
 
 const EMAIL = <a href="mailto:hello@leadrevive.uk">hello@leadrevive.uk</a>;
 const STATUS = { working: "Working", limited: "Working, with a limit", planned: "Not available yet" };
@@ -83,7 +83,12 @@ export function Help({ repo, ws, back, setDirty }: {
         </article>)}</div> : <p>You haven't asked us anything yet.</p>}
     </section>
     <section className="panel stack">
-      <h2>{plan.name}</h2>
+      <h2>Your membership</h2>
+      <div className={`member-card tier-${plan.tier}`}>
+        <div className="row"><span>LeadRevive {title(ws.division)}</span><span>{local ? "Demo" : "Early access"}</span></div>
+        <strong>{title(plan.tier)}</strong>
+        <div className="row"><span>{ws.name}</span><span>{plan.enquiriesPerMonth} enquiries a month</span></div>
+      </div>
       <p>Proposed price £{plan.pricePencePerMonth / 100} a month, excluding VAT, for {plan.enquiriesPerMonth} enquiries. You aren't being charged. To change or stop your plan, ask us above and choose Membership.</p>
       {!(READY_DIVISIONS as readonly string[]).includes(ws.division) &&
         <p className="notice attention">This version is still in development. Drive, for car dealers, is the one being prepared for customers.</p>}

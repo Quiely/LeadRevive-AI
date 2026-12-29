@@ -7,6 +7,7 @@
     { "title": "Agree the first sale", "measure": "won", "target": 1 },
     { "title": "Get Drive ready for real customers", "measure": "ready", "target": 6 }
   ],
+  "project": { "title": "Project Lamborghini SVJ", "by": "2027-12-31", "targetPounds": null },
   "ready": [
     { "title": "Paid database plan, so it can't pause and is backed up", "done": false },
     { "title": "A restore of the live database has been tested", "done": false },

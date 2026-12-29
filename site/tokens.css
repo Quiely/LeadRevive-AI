@@ -1,0 +1,24 @@
+/* LeadRevive design tokens. The website and the app both load this file, so a colour is changed once.
+   Usage rules: docs/brand.md */
+:root {
+  color-scheme: dark;
+  --obsidian: #060607;
+  --panel: #0f1012;
+  --raised: #1a1b1f;
+  --line: #2b2c31;
+  --control: #777a82;
+  --platinum: #f1f1f3;
+  --muted: #b1b3ba;
+  --gold: #dcc291;
+  --gold-light: #f0dfbb;
+  --on-gold: #17120a;
+  --good: #9ed9b4;
+  --amber: #ffb469;
+  --red: #ffa8a3;
+  --blue: #a9cdf5;
+  /* The diamond cut: two opposite corners. A true bevel where the browser supports it, a soft curve elsewhere. */
+  --cut-small: 11px 0;
+  --cut: 24px 0;
+  --bg: var(--obsidian);
+  --text: var(--platinum);
+}
