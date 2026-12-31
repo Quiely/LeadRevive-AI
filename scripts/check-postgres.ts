@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { randomBytes, randomInt } from "node:crypto";
 import { Client } from "pg";
+import { open, rehearse, seal, takeBackup } from "./backup-lib.ts";
 import { SUPABASE_STUB_SQL } from "../app/src/data/supabaseStub.ts";
-import { ids, seed, type Db } from "../tests/db/harness.ts";
+import { freshDb, ids, seed, type Db } from "../tests/db/harness.ts";
 
 if (process.platform === "win32" || !process.getuid?.()) throw new Error("Run as an ordinary Linux or macOS user. Windows users can use WSL.");
 for (const k of Object.keys(process.env)) if (k.startsWith("PG")) delete process.env[k];
@@ -163,6 +164,12 @@ async function run() {
   console.log("PASS an opt-out from one agency client stops only that client");
 
   await db.query("insert into private.platform_owners(user_id) values ($1)", [ids.stranger]);
+  // The same backup used for the hosted database: read from real PostgreSQL, encrypted, opened and restored.
+  const saved = await open(await seal(await takeBackup(db), password), password);
+  const practice = await rehearse(saved, freshDb);
+  assert.deepEqual(practice.skipped, []);
+  console.log("PASS an encrypted backup of", saved.tables.length, "tables and", practice.rows, "rows restores exactly");
+
   await stop();
   // Physical copy of this stopped synthetic cluster only, on this PostgreSQL version.
   cpSync(source, backup, { recursive: true });
