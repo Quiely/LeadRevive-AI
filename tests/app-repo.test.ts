@@ -419,3 +419,20 @@ test("an approval that meets an opt-out in progress tells the dealer to try agai
   const moved = friendly({ code: "55P03", message: "The lead's email address changed while this was being approved; try again" });
   assert.match(moved.message, /changed while this was being approved/);
 });
+
+test("the team screen's calls: see, invite, change role, remove, and invite the same person back", async () => {
+  const { owner, agent, drive } = await setup();
+  const people = async () => (await owner.team(drive.id)).people.map((p) => `${p.email}:${p.role}`);
+  assert.deepEqual(await people(), ["sam.owner@example.invalid:owner", "alex.agent@example.invalid:agent"]);
+  const alex = (await owner.team(drive.id)).people[1]!.id;
+  await owner.setStaffRole(drive.id, alex, "admin");
+  assert.equal((await agent.team(drive.id)).manage, true);
+  await owner.removeStaff(drive.id, alex);
+  assert.deepEqual(await agent.listWorkspaces(), []);
+  await rejectsWith(owner.setStaffRole(drive.id, alex, "agent"), "not_found", /no longer on your team/);
+  await owner.inviteStaff(drive.id, "alex.agent@example.invalid", "agent");
+  const [invitation] = await agent.myInvitations();
+  assert.equal(invitation!.business, "Demo Prestige Cars");
+  assert.equal(await agent.answerInvitation(invitation!.id, true), drive.id);
+  assert.deepEqual((await agent.listWorkspaces()).map((w) => w.role), ["agent"]);
+});

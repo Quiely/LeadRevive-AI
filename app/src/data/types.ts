@@ -3,6 +3,15 @@ import type { Division, Tier } from "../../../src/shared/plans.ts";
 export type { Division, Tier };
 
 export type Role = "owner" | "admin" | "agent";
+
+export interface TeamView {
+  /** True for owners and admins. The database checks again on every change. */
+  manage: boolean;
+  /** Email is empty for people added before invitations existed. */
+  people: { id: string; email: string | null; role: Role; joined: string; you: boolean }[];
+  invites: { id: string; email: string; role: "agent" | "admin"; expires: string; expired: boolean }[];
+}
+export interface Invitation { id: string; business: string; role: "agent" | "admin" }
 export type LeadStatus = "new" | "contacted" | "qualified" | "appointment" | "won" | "lost";
 export type MessageStatus = "draft" | "approved" | "sent" | "failed" | "cancelled";
 export type Channel = "email" | "sms" | "manual";
@@ -12,6 +21,7 @@ export const LEAD_STATUSES: readonly LeadStatus[] = ["new", "contacted", "qualif
 export interface DemoUser {
   id: string;
   name: string;
+  email?: string;
   description: string;
 }
 

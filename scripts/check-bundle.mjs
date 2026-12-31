@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 
 const DIR = "dist/app/assets/";
 // Compressed KB. Raise one deliberately, in the same PR as the reason.
-const LIMITS = { "index.js": 45, "preload-helper.js": 80, "market.js": 20, "localBackend.js": 210, "supabaseBackend.js": 75, "OwnerDashboard.js": 18, "index.css": 10, "market.css": 8 }; // preload-helper holds React, shared by both pages
+const LIMITS = { "index.js": 45, "preload-helper.js": 80, "market.js": 20, "localBackend.js": 215, "supabaseBackend.js": 75, "OwnerDashboard.js": 18, "index.css": 10, "market.css": 8 }; // preload-helper holds React, shared by both pages. localBackend is the demo only: it carries every migration (215 since staff invites)
 const names = readdirSync(DIR);
 assert.ok(!names.some(n => n.endsWith(".map")), "Source maps must not be published");
 const secret = /sb_secret_[A-Za-z0-9]{8,}|service_role["'\s:]+eyJ|re_[A-Za-z0-9]{20,}|sk_(?:live|test)_[A-Za-z0-9]{8,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|postgres(?:ql)?:\/\/[^\s"']*:[^\s"'@]+@/;

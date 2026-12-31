@@ -530,3 +530,9 @@ dd { white-space: pre-wrap; }
 .member-card strong { font-size: 2.6rem; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
 .member-card.tier-growth { color: #17181b; border-color: #fff; background: linear-gradient(118deg, #f7f7f9, #b9bbc2 42%, #e1e2e6 58%, #a4a6ae); }
 .member-card.tier-pro { color: var(--on-gold); border-color: var(--gold-light); background: linear-gradient(118deg, #f5e8cb, #cfb37e 42%, #ecd9b2 58%, #c0a26b); }
+
+.team-list { list-style: none; margin: 0; padding: 0; }
+.team-list li { padding-block: .8rem; border-top: 1px solid var(--line); flex-wrap: wrap; gap: .6rem; }
+.team-list li:first-child { border-top: 0; }
+.team-list strong { overflow-wrap: anywhere; }
+.invitations { margin-block: 1rem; }

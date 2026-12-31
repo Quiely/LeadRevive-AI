@@ -13,7 +13,7 @@ import {
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  OwnerSupport, SupportRequest, SupportTopic,
+  Invitation, TeamView, OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, DemoUser, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -25,8 +25,8 @@ type Tx = Transaction | PGlite;
 // Demo data (local mode only). Everything is fictional; emails use the reserved .invalid domain.
 // ---------------------------------------------------------------------------
 export const DEMO_USERS: readonly DemoUser[] = [
-  { id: "d0000000-0000-4000-8000-000000000001", name: "Sam Owner", description: "Owner of Demo Prestige Cars (Growth) and Example Estates (Essential)" },
-  { id: "d0000000-0000-4000-8000-000000000002", name: "Alex Agent", description: "Sales agent at Demo Prestige Cars" },
+  { id: "d0000000-0000-4000-8000-000000000001", name: "Sam Owner", email: "sam.owner@example.invalid", description: "Owner of Demo Prestige Cars (Growth) and Example Estates (Essential)" },
+  { id: "d0000000-0000-4000-8000-000000000002", name: "Alex Agent", email: "alex.agent@example.invalid", description: "Sales agent at Demo Prestige Cars" },
 ];
 const DEMO_DRIVE_WS = "d1000000-0000-4000-8000-000000000001";
 const DEMO_ESTATES_WS = "d1000000-0000-4000-8000-000000000002";
@@ -38,8 +38,8 @@ async function seedDemo(db: PGlite): Promise<void> {
        ($1, 'Demo Prestige Cars', 'drive', 'growth'), ($2, 'Example Estates', 'estates', 'essential')`,
     [DEMO_DRIVE_WS, DEMO_ESTATES_WS]);
   await db.query(
-    `insert into members (workspace_id, user_id, role) values ($1, $3, 'owner'), ($1, $4, 'agent'), ($2, $3, 'owner')`,
-    [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id]);
+    `insert into members (workspace_id, user_id, role, email) values ($1, $3, 'owner', $5), ($1, $4, 'agent', $6), ($2, $3, 'owner', $5)`,
+    [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id, owner.email, agent.email]);
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
   const drive: Array<[string, string, string, Record<string, string>, string, number]> = [
     ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "89500", partExchange: "Yes", finance: "Yes",
@@ -158,7 +158,8 @@ export class LocalRepo implements Repo {
   private async asUser<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
     try {
       return await this.db.transaction(async (tx) => {
-        await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [this.userId]);
+        await tx.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)",
+          [this.userId, JSON.stringify({ sub: this.userId, email: DEMO_USERS.find((u) => u.id === this.userId)?.email ?? "" })]);
         await tx.exec("set local role authenticated");
         return fn(tx);
       });
@@ -197,6 +198,18 @@ export class LocalRepo implements Repo {
   async reportProblem(kind: string, screen: string, detail: string, version: string): Promise<void> {
     await this.rpc<unknown>("report_problem", [kind, screen, detail, version]);
   }
+  team(workspaceId: string): Promise<TeamView> { return this.rpc<TeamView>("team", [workspaceId]); }
+  async inviteStaff(workspaceId: string, email: string, role: "agent" | "admin"): Promise<void> { await this.rpc<unknown>("invite_staff", [workspaceId, email, role]); }
+  async cancelInvite(workspaceId: string, inviteId: string): Promise<void> { await this.rpc<unknown>("cancel_invite", [workspaceId, inviteId]); }
+  async setStaffRole(workspaceId: string, memberId: string, role: "agent" | "admin"): Promise<void> {
+    await this.asUser(async (tx) => {
+      const { rows } = await tx.query("update members set role = $3 where workspace_id = $1 and id = $2 returning id", [workspaceId, memberId, role]);
+      if (!rows.length) throw new RepoError("not_found", "That person is no longer on your team.");
+    });
+  }
+  async removeStaff(workspaceId: string, memberId: string): Promise<void> { await this.rpc<unknown>("remove_staff", [workspaceId, memberId]); }
+  myInvitations(): Promise<Invitation[]> { return this.rpc<Invitation[]>("my_invitations", []); }
+  answerInvitation(inviteId: string, accept: boolean): Promise<string | null> { return this.rpc<string | null>("answer_invitation", [inviteId, accept]); }
   async isPlatformOwner(): Promise<boolean> {
     return (await this.rpc<unknown>("is_platform_owner", [])) === true;
   }

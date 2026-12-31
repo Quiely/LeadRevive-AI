@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { CloudBackend } from "../data/backend.ts";
 import type { Repo } from "../data/repo.ts";
 import type { Division, WorkspaceSummary } from "../data/types.ts";
@@ -287,6 +287,8 @@ export function CloudSignIn({ backend }: { backend: CloudBackend }) {
 interface BusinessSetupProps {
   repo: Repo;
   email: string | null;
+  /** Shown first, so someone joining a colleague doesn't create a second business by mistake. */
+  invitations?: ReactNode;
   onCreated: (workspace: WorkspaceSummary) => void;
   onSignOut: () => void;
   signingOut: boolean;
@@ -294,7 +296,7 @@ interface BusinessSetupProps {
 }
 
 export function BusinessSetup({
-  repo, email, onCreated, onSignOut, signingOut, signOutError,
+  repo, email, invitations, onCreated, onSignOut, signingOut, signOutError,
 }: BusinessSetupProps) {
   const [name, setName] = useState("");
   const [division, setDivision] = useState<Division | "">("");
@@ -351,6 +353,7 @@ export function BusinessSetup({
           <p>Tell us about your business to personalise your workspace.</p>
         </div>
 
+        {invitations}
         {error && <ErrorBox message={error} />}
 
         <form className="auth-form" onSubmit={submit}

@@ -15,6 +15,7 @@ import { Report } from "./components/Report.tsx";
 import { Cars } from "./components/Cars.tsx";
 import { Templates } from "./components/Templates.tsx";
 import { BusinessData } from "./components/BusinessData.tsx";
+import { Invitations, Team } from "./components/Team.tsx";
 import { CloudSignIn, BusinessSetup } from "./components/Auth.tsx";
 import {
   Brand, Entrance, ErrorBox, Loading, errorText, useAction, useLoad,
@@ -146,7 +147,7 @@ function Meter({ repo, id, revision }: {
   );
 }
 
-type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } | { page: "insight" } | { page: "help" } |
+type Screen = { page: "inbox" } | { page: "new" } | { page: "report" } | { page: "templates" } | { page: "data" } | { page: "insight" } | { page: "help" } | { page: "team" } |
   { page: "cars"; key: string | null } |
   { page: "lead"; id: string };
 
@@ -258,6 +259,7 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
             create={() => navigate({ page: "new" })}
             report={() => navigate({ page: "report" })}
             businessData={() => navigate({ page: "data" })}
+            team={() => navigate({ page: "team" })}
             templates={() => navigate({ page: "templates" })}
             cars={() => navigate({ page: "cars", key: null })}
             insight={() => navigate({ page: "insight" })}
@@ -285,6 +287,9 @@ function Workspace({ repo, ws, setDirty, canLeave, businessDeleted }: WorkspaceP
         )}
         {screen.page === "data" && (
           <BusinessData repo={repo} ws={ws} back={back} deleted={businessDeleted} />
+        )}
+        {screen.page === "team" && (
+          <Team repo={repo} ws={ws} back={back} left={businessDeleted} />
         )}
         {screen.page === "templates" && (
           <Templates repo={repo} ws={ws} back={back} setDirty={setDirty} />
@@ -340,6 +345,16 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
   );
   const email = useLoad(loadEmail);
 
+  // A failure here mustn't stop anyone signing in, so it just shows no invitations.
+  const loadInvitations = useCallback(() => repo.myInvitations().catch(() => []), [repo]);
+  const invitations = useLoad(loadInvitations);
+  const invited = <Invitations items={invitations.data ?? []} repo={repo} answered={id => {
+    invitations.retry();
+    if (!id) return;
+    setSelected(id);
+    retry();
+  }} />;
+
   const workspaces = created && !data?.some(item => item.id === created.id)
     ? [...(data ?? []), created]
     : data;
@@ -389,6 +404,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
       <BusinessSetup
         repo={repo}
         email={email.data ?? null}
+        invitations={invited}
         onCreated={workspace => {
           setCreated(workspace);
           setSelected(workspace.id);
@@ -454,6 +470,7 @@ function Shell({ repo, signOut, cloud }: ShellProps) {
         )}
         {logout.error && <ErrorBox message={logout.error} />}
         {cloud && !ws && owner.error && <ErrorBox message={owner.error} retry={owner.retry} />}
+        {!ownerView && !dirty && invited}
         <ErrorBoundary key={ownerView ? "studio" : ws?.id ?? "none"}>
         {ownerView && platformOwner && cloud ? (
           <main id="screen" tabIndex={-1}>

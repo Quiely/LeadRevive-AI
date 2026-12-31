@@ -24,6 +24,7 @@ interface Props {
   insight: () => void;
   templates: () => void;
   businessData: () => void;
+  team: () => void;
   search: string;
   setSearch: (value: string) => void;
   status: string;
@@ -125,7 +126,7 @@ function matchesToday(
 }
 
 export function Inbox({
-  repo, ws, open, create, report, cars, insight, templates, businessData, search, setSearch, status, setStatus,
+  repo, ws, open, create, report, cars, insight, templates, businessData, team, search, setSearch, status, setStatus,
   todayFilter, setTodayFilter, reason, setReason, refresh, revision,
 }: Props) {
   const [page, setPage] = useState({ key: "", limit: 50 });
@@ -445,6 +446,7 @@ export function Inbox({
               </>}
         </div>
       </div>
+      <button className="back" onClick={team}>{ws.role === "agent" ? "Your team" : "Your team: add or remove staff"}</button>
       {ws.role === "owner" && (
         <button className="back" onClick={businessData}>Export or delete your business data</button>
       )}

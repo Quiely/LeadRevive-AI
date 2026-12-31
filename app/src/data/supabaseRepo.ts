@@ -13,7 +13,7 @@ import {
   todayFrom, toWorkspace, usageFrom, validateAppointment, validateFollowUp, type Row,
 } from "./shared.ts";
 import type {
-  OwnerSupport, SupportRequest, SupportTopic,
+  Invitation, TeamView, OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task, TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
 } from "./types.ts";
@@ -99,6 +99,16 @@ export class SupabaseRepo implements Repo {
   async reportProblem(kind: string, screen: string, detail: string, version: string): Promise<void> {
     await this.rpc<unknown>("report_problem", { p_kind: kind, p_screen: screen, p_detail: detail, p_version: version });
   }
+  team(workspaceId: string): Promise<TeamView> { return this.rpc<TeamView>("team", { p_workspace: workspaceId }); }
+  async inviteStaff(workspaceId: string, email: string, role: "agent" | "admin"): Promise<void> { await this.rpc<unknown>("invite_staff", { p_workspace: workspaceId, p_email: email, p_role: role }); }
+  async cancelInvite(workspaceId: string, inviteId: string): Promise<void> { await this.rpc<unknown>("cancel_invite", { p_workspace: workspaceId, p_invite: inviteId }); }
+  async setStaffRole(workspaceId: string, memberId: string, role: "agent" | "admin"): Promise<void> {
+    const rows = must<Row[]>(await this.sb.from("members").update({ role }).eq("workspace_id", workspaceId).eq("id", memberId).select("id"));
+    if (!rows.length) throw new RepoError("not_found", "That person is no longer on your team.");
+  }
+  async removeStaff(workspaceId: string, memberId: string): Promise<void> { await this.rpc<unknown>("remove_staff", { p_workspace: workspaceId, p_member: memberId }); }
+  myInvitations(): Promise<Invitation[]> { return this.rpc<Invitation[]>("my_invitations", {}); }
+  answerInvitation(inviteId: string, accept: boolean): Promise<string | null> { return this.rpc<string | null>("answer_invitation", { p_invite: inviteId, p_accept: accept }); }
   async isPlatformOwner(): Promise<boolean> {
     return (await this.rpc<unknown>("is_platform_owner", {})) === true;
   }
