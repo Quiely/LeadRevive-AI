@@ -110,6 +110,17 @@ test("opt_out_lead takes the address locks before it touches the lead", async ()
   assert.ok(del.indexOf("lock_lead_contacts") < del.indexOf("for update"), "delete_customer too");
 });
 
+test("lock_lead_contacts also holds the leads, so an address can't change once its lock is taken", async () => {
+  const l = await lead("Held Still", "held.still@example.invalid");
+  const mark = async () => (await one<{ x: string }>("select xmax::text as x from leads where id = $1", [l])).x;
+  const before = await mark();
+  await db.exec("begin");
+  await asUser(db, ids.agentA, () => db.query("select lock_lead_contacts($1, array[$2]::uuid[])", [ids.wsA, l]));
+  const held = await mark();
+  await db.exec("rollback");
+  assert.notEqual(held, before, "the lead row is locked");
+});
+
 test("lock_lead_contacts only locks leads the caller can see, and isn't open to the public", async () => {
   const mine = await lead("Visible", "visible.person@example.invalid");
   const theirs = (await one<{ id: string }>("insert into leads (workspace_id, name, email) values ($1, 'Elsewhere', 'elsewhere@example.invalid') returning id", [ids.wsB])).id;

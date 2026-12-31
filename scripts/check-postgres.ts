@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { randomBytes, randomInt } from "node:crypto";
 import { Client } from "pg";
+import { open, rehearse, seal, takeBackup } from "./backup-lib.ts";
 import { SUPABASE_STUB_SQL } from "../app/src/data/supabaseStub.ts";
-import { ids, seed, type Db } from "../tests/db/harness.ts";
+import { freshDb, ids, seed, type Db } from "../tests/db/harness.ts";
 
 if (process.platform === "win32" || !process.getuid?.()) throw new Error("Run as an ordinary Linux or macOS user. Windows users can use WSL.");
 for (const k of Object.keys(process.env)) if (k.startsWith("PG")) delete process.env[k];
@@ -118,7 +119,57 @@ async function run() {
   assert.equal((await db.query("select status from messages where id=$1", [msg])).rows[0].status, "cancelled");
   console.log("PASS a concurrent opt-out cancels the newly approved reply");
 
+  // An address edit, an opt-out (or deletion) and a send for the new address, all open at once. The send holds
+  // the new address's lock and then writes to the lead, exactly as guard_message and contact logging do.
+  const s = await connect();
+  const agencyClients = (await db.query("select id from clients where workspace_id=$1 order by name limit 2", [ids.wsP])).rows.map(r => r.id);
+  const blockedBy = async (waiter: number, holder: number, what: string) => {
+    for (let i = 0; i < 200; i++) {
+      if ((await db.query("select $1::int = any(pg_blocking_pids($2::int)) w", [holder, waiter])).rows[0].w) return;
+      await delay(15);
+    }
+    assert.fail(what);
+  };
+  await a.query("reset role");
+  await a.query("select set_config('request.jwt.claim.sub','',false)");
+  await user(b, ids.ownerP);
+  const people: Record<string, string> = {};
+  for (const [name, stop] of [["optout", "select opt_out_lead($1,$2)"], ["delete", "select delete_customer($1,$2,array[$2]::uuid[],true)"]] as const) {
+    const before = name + ".before@example.invalid", after = name + ".after@example.invalid";
+    people[name] = after;
+    const id = (await db.query("insert into leads(workspace_id,client_id,name,email) values ($1,$2,'Example',$3) returning id", [ids.wsP, agencyClients[0], before])).rows[0].id;
+    await a.query("begin");
+    await a.query("update leads set email=$1 where id=$2", [after, id]);
+    const stopping = b.query(stop, [ids.wsP, id]).then(() => null, e => e);
+    await blockedBy(pids[1], pids[0], name + " did not wait for the address edit");
+    await s.query("begin");
+    assert.ok((await s.query("select try_share_contact($1,contact_sha256($2)) ok", [ids.wsP, after])).rows[0].ok);
+    await a.query("commit");
+    await blockedBy(pids[1], await pid(s), name + " did not wait for the send to the new address");
+    const sending = await s.query("update leads set updated_at=now() where id=$1", [id]).then(() => null, e => e);
+    await s.query(sending ? "rollback" : "commit");
+    assert.deepEqual([sending?.message, (await stopping)?.message], [undefined, undefined], name + ": neither side may fail");
+    const listed = (await db.query("select client_id from suppressions where workspace_id=$1 and contact_sha256=contact_sha256($2)", [ids.wsP, after])).rows;
+    assert.deepEqual(listed.map(r => r.client_id), [agencyClients[0]], name + ": the new address is on that client's opt-out list");
+  }
+  console.log("PASS an address edited during an opt-out or deletion cannot deadlock or slip through");
+
+  // The opt-out above belongs to one agency client. It must stop that client's replies and no one else's.
+  for (const [i, allowed] of [[0, false], [1, true]] as const) {
+    const id = (await db.query("insert into leads(workspace_id,client_id,name,email) values ($1,$2,'Example',$3) returning id", [ids.wsP, agencyClients[i], people.optout])).rows[0].id;
+    const saved = await b.query("insert into messages(workspace_id,lead_id,direction,channel,body,status) values ($1,$2,'outbound','email','Example','approved')", [ids.wsP, id]).then(() => null, e => e);
+    if (allowed) assert.equal(saved, null, saved?.message);
+    else assert.match(String(saved?.message), /opted out/);
+  }
+  console.log("PASS an opt-out from one agency client stops only that client");
+
   await db.query("insert into private.platform_owners(user_id) values ($1)", [ids.stranger]);
+  // The same backup used for the hosted database: read from real PostgreSQL, encrypted, opened and restored.
+  const saved = await open(await seal(await takeBackup(db), password), password);
+  const practice = await rehearse(saved, freshDb);
+  assert.deepEqual(practice.skipped, []);
+  console.log("PASS an encrypted backup of", saved.tables.length, "tables and", practice.rows, "rows restores exactly");
+
   await stop();
   // Physical copy of this stopped synthetic cluster only, on this PostgreSQL version.
   cpSync(source, backup, { recursive: true });
