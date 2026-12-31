@@ -8,6 +8,9 @@ export interface TableCopy { name: string; columns: string[]; rows: string[]; di
 export interface Backup { version: 1; takenAt: string; photos: number; tables: TableCopy[] }
 export interface RestoreReport { rows: number; skipped: string[] }
 
+/** Filled in by the migrations themselves, so finding rows here doesn't mean the database is in use. */
+const REFERENCE = ["private.market_experiences", "private.market_fields", "private.market_memberships", "public.plan_features", "public.plans"];
+
 const quote = (name: string) => name.split(".").map((part) => '"' + part.replaceAll('"', '""') + '"').join(".");
 const digest = (rows: string[]) => createHash("sha256").update(JSON.stringify([...rows].sort())).digest("hex");
 
@@ -59,16 +62,17 @@ export function takeBackup(db: Queryable): Promise<Backup> {
 export function restoreInto(db: Queryable, backup: Backup, options: { rehearsal?: boolean } = {}): Promise<RestoreReport> {
   return inTransaction(db, "begin", async () => {
     const here = new Map<string, string[]>((await db.query(TABLES)).rows.map((t) => [t.name, t.columns]));
-    for (const name of ["public.workspaces", "auth.users"]) {
-      if (here.has(name) && (await db.query(`select 1 from ${quote(name)} limit 1`)).rows.length) {
-        throw new Error("This database already has accounts in it. Restore into an empty one.");
+    for (const name of here.keys()) {
+      if (!REFERENCE.includes(name) && (await db.query(`select 1 from ${quote(name)} limit 1`)).rows.length) {
+        throw new Error(`This database already has rows in ${name}. Restore into an empty one.`);
       }
     }
     const report: RestoreReport = { rows: 0, skipped: [] };
     const present = backup.tables.filter((t) => {
-      if (here.has(t.name)) return true;
-      // The local practice database has no Supabase sign-in tables. Anything else missing is a real problem.
-      if (!options.rehearsal || !t.name.startsWith("auth.")) throw new Error(`${t.name} is in the backup but not in this database`);
+      // The local practice database only imitates Supabase's sign-in tables. Anything else missing is a real problem.
+      const imitation = options.rehearsal && t.name.startsWith("auth.");
+      if (here.has(t.name) && !imitation) return true;
+      if (!imitation) throw new Error(`${t.name} is in the backup but not in this database`);
       report.skipped.push(t.name);
       return false;
     });
@@ -87,6 +91,7 @@ export function restoreInto(db: Queryable, backup: Backup, options: { rehearsal?
       if (digest(await readRows(db, t.name, t.columns)) !== t.digest) throw new Error(`${t.name}: the restored rows don't match the backup`);
       report.rows += t.rows.length;
     }
+    await checkLinks(db);
     // Numbered columns carry on after the highest restored number.
     for (const s of (await db.query(`select n.nspname || '.' || c.relname as name, a.attname::text as col
         from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
@@ -95,6 +100,21 @@ export function restoreInto(db: Queryable, backup: Backup, options: { rehearsal?
     }
     return report;
   });
+}
+
+/** Triggers and foreign keys were quiet while loading, and Postgres doesn't look back, so check every link here. */
+async function checkLinks(db: Queryable) {
+  for (const k of (await db.query(`select c.conname as name, cn.nspname || '.' || ct.relname as child, pn.nspname || '.' || pt.relname as parent,
+        (select array_agg(a.attname::text order by x.n) from unnest(c.conkey) with ordinality x(num, n) join pg_attribute a on a.attrelid = c.conrelid and a.attnum = x.num) as cols,
+        (select array_agg(a.attname::text order by x.n) from unnest(c.confkey) with ordinality x(num, n) join pg_attribute a on a.attrelid = c.confrelid and a.attnum = x.num) as refs
+        from pg_constraint c join pg_class ct on ct.oid = c.conrelid join pg_namespace cn on cn.oid = ct.relnamespace
+        join pg_class pt on pt.oid = c.confrelid join pg_namespace pn on pn.oid = pt.relnamespace
+       where c.contype = 'f' and (cn.nspname in ('public', 'private') or (cn.nspname = 'auth' and ct.relname = 'identities'))`)).rows) {
+    const cols: string[] = k.cols, refs: string[] = k.refs;
+    const lost = await db.query(`select 1 from ${quote(k.child)} c where ${cols.map((c) => `c.${quote(c)} is not null`).join(" and ")}
+      and not exists (select 1 from ${quote(k.parent)} p where ${cols.map((c, i) => `p.${quote(refs[i]!)} = c.${quote(c)}`).join(" and ")}) limit 1`);
+    if (lost.rows.length) throw new Error(`A row in ${k.child} points at something missing from ${k.parent} (${k.name})`);
+  }
 }
 
 /** Proves a backup restores, using a throwaway database on this computer. */

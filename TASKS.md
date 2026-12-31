@@ -61,4 +61,6 @@ Claim a task by putting your name in **Owner** before you start. Status: `todo` 
 | T58 | Auctions | Owner | blocked | Legal advice and real sellers first. [Why](docs/marketplace.md) |
 | T54 | Marketplace photos: upload, size limits, checks | Claude | review | Built and tested. Database not applied. [Details](docs/marketplace.md) |
 | T55 | Marketplace privacy notice and terms, then legal review | ChatGPT + Owner | todo | Before opening |
-| T52 | Let owners and admins invite staff | Claude | todo | Launch blocker 6 in the audit |
+| T52 | Let owners and admins invite staff | Claude | review | Your team screen, `20261231000002`. Launch blocker 6. Agencies can only add admins until staff can be given chosen clients |
+| T59 | Free encrypted database backup | Claude + Owner | review | `npm run backup`, tested on real Postgres. [How](docs/recovery.md#taking-a-backup). The first live backup needs the owner to type the database password |
+| T60 | LinkedIn page and first ten posts | Owner | todo | [Drafts](docs/linkedin.md). Nothing published. The owner creates the page and posts |

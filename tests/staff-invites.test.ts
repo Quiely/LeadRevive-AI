@@ -21,7 +21,11 @@ const team = (user: string, ws: string = ids.wsA) => call<Team>(user, "team($1)"
 const answer = (user: string, id: string, yes: boolean) => call<string | null>(user, "answer_invitation($1, $2)", [id, yes]);
 const leadsSeen = async (user: string) => (await asUser(db, user, () => db.query<{ name: string }>("select name from leads order by name"))).rows.map((r) => r.name);
 
-beforeEach(async () => { db = await freshDb(); await seed(db); });
+beforeEach(async () => {
+  db = await freshDb();
+  await seed(db);
+  for (const [id, email] of Object.entries(emails)) await db.query("insert into auth.users (id, email) values ($1, $2)", [id, email.toLowerCase()]);
+});
 
 test("the invited person accepts and sees that business's customers, and no one else's", async () => {
   await invite(ids.ownerA, "  new.person@EXAMPLE.invalid ");
@@ -44,6 +48,30 @@ test("nobody else can see or use the invitation, even knowing its id", async () 
   await rejects(answer(THIEF, id, false), /no longer/);
   assert.deepEqual(await leadsSeen(THIEF), []);
   assert.equal((await mine(NEW)).length, 1, "still there for the right person");
+});
+
+test("after changing email, the old address's invitation can't be used, whatever the sign-in token still says", async () => {
+  await invite(ids.ownerA, emails[NEW]!);
+  const id = (await mine(NEW))[0]!.id;
+  await db.query("update auth.users set email = 'moved.on@example.invalid' where id = $1", [NEW]);
+  assert.deepEqual(await mine(NEW), []);
+  await rejects(answer(NEW, id, true), /no longer/);
+  await db.query("update auth.users set email = $2, email_confirmed_at = null where id = $1", [NEW, emails[NEW]!.toLowerCase()]);
+  assert.deepEqual(await mine(NEW), [], "an unconfirmed address doesn't count");
+});
+
+test("inviting again replaces the invitation, so nobody accepts a role they weren't shown", async () => {
+  await invite(ids.ownerA, emails[NEW]!, "agent");
+  const shown = (await mine(NEW))[0]!.id;
+  await invite(ids.ownerA, emails[NEW]!, "admin");
+  await rejects(answer(NEW, shown, true), /no longer/);
+});
+
+test("someone who is removed can't come back on an invitation left open", async () => {
+  await db.query("insert into private.staff_invites (workspace_id, email, role, invited_by) values ($1, $2, 'agent', $3)", [ids.wsA, emails[ids.agentA], ids.ownerA]);
+  const agent = (await team(ids.ownerA)).people.find((p) => p.email === emails[ids.agentA])!.id;
+  await call(ids.ownerA, "remove_staff($1, $2)", [ids.wsA, agent]);
+  assert.deepEqual(await mine(ids.agentA), []);
 });
 
 test("a sign-in without an email can't match an invitation", async () => {
@@ -120,13 +148,13 @@ test("inviting someone already on the team is refused, and a team has a size lim
   await rejects(invite(ids.ownerA, emails[ids.ownerA]!), /already on your team/);
   for (let i = 0; i < 22; i++) await invite(ids.ownerA, `p${i}@example.invalid`);
   await rejects(invite(ids.ownerA, "one.too.many@example.invalid"), /limited to 25/);
+  await db.query("update private.staff_invites set expires_at = now() where email = 'p0@example.invalid'");
+  await invite(ids.ownerA, "one.too.many@example.invalid"); // an expired invitation frees its place
 });
 
-test("the email shown for a colleague can't be faked, and joining is in the activity log", async () => {
+test("joining is in the activity log", async () => {
   await invite(ids.ownerA, emails[NEW]!);
   await answer(NEW, (await mine(NEW))[0]!.id, true);
-  await asUser(db, ids.ownerA, () => db.query("update members set email = 'fake@example.invalid' where user_id = $1", [NEW]));
-  assert.equal((await db.query<{ email: string }>("select email from members where user_id = $1", [NEW])).rows[0]!.email, "new.person@example.invalid");
   const log = (await db.query<{ action: string; actor_id: string }>("select action, actor_id from audit_log where target_table = 'members' and action = 'insert' order by id desc limit 1")).rows[0]!;
   assert.deepEqual([log.action, log.actor_id], ["insert", NEW]);
 });

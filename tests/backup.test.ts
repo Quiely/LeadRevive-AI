@@ -19,7 +19,7 @@ before(async () => {
 });
 
 test("a backup covers every table in the app's schemas", async () => {
-  const all = (await db.query<{ t: string }>("select schemaname || '.' || tablename t from pg_tables where schemaname in ('public', 'private') order by 1")).rows.map((r) => r.t);
+  const all = (await db.query<{ t: string }>("select schemaname || '.' || tablename t from pg_tables where schemaname in ('public', 'private', 'auth') order by 1")).rows.map((r) => r.t);
   assert.deepEqual(backup.tables.map((t) => t.name).sort(), all);
   assert.ok(all.includes("private.platform_owners"));
 });
@@ -39,6 +39,19 @@ test("restoring gives back exactly the same rows, and the access rules still wor
 
 test("restoring into a database that already has customers is refused", async () => {
   await rejects(restoreInto(db, backup), /already has/);
+  const almost = await freshDb();
+  await almost.query("insert into private.prospects (company, website) values ('Someone Ltd', 'https://example.invalid')").catch(() =>
+    almost.query("insert into private.platform_owners (user_id) values ($1)", [ids.ownerB]));
+  await rejects(restoreInto(almost, backup), /already has/);
+});
+
+test("a backup whose rows point at something missing is refused, and nothing is left behind", async () => {
+  const broken = await freshDb();
+  await seed(broken);
+  await broken.exec("set session_replication_role = replica; delete from workspaces where id = '" + ids.wsB + "'; set session_replication_role = origin");
+  const target = await freshDb();
+  await rejects(restoreInto(target, await takeBackup(broken)), /points at/);
+  assert.equal((await target.query("select 1 from workspaces")).rows.length, 0);
 });
 
 test("a backup taken before a new column or table existed still restores", async () => {
@@ -73,7 +86,7 @@ test("the rehearsal notices a backup with a missing or altered row", async () =>
 
 test("the sign-in accounts are kept, and the rehearsal says it couldn't restore them locally", async () => {
   const source = await freshDb();
-  await source.exec("create table auth.users (id uuid primary key, email text, confirmed_at timestamptz generated always as (null::timestamptz) stored)");
+  await source.exec("alter table auth.users drop column email_confirmed_at, add column confirmed_at timestamptz generated always as (null::timestamptz) stored");
   await source.query("insert into auth.users (id, email) values ($1, 'someone@example.invalid')", [ids.stranger]);
   const b = await takeBackup(source);
   const users = b.tables.find((t) => t.name === "auth.users")!;

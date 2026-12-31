@@ -1,6 +1,6 @@
 {
   "note": "Goals and owner decisions shown in Your business > Company. Public file: no names, prospects, figures from the live system or secrets. Update it in the same PR as the work.",
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "goals": [
     { "title": "Contact the first ten dealers", "measure": "contacted", "target": 10 },
     { "title": "Hold five demos or calls", "measure": "demos", "target": 5 },
@@ -28,6 +28,7 @@
     { "title": "Entry price for Drive decided", "done": false }
   ],
   "decisions": [
+    { "title": "Take the first database backup", "why": "The live database has none. It's free and takes a few minutes.", "task": "T59" },
     { "title": "Set up your authenticator", "why": "Unlocks the sales pipeline and locks this dashboard properly.", "task": "T37" },
     { "title": "Choose an address for invoices, and check the ICO fee", "why": "Both are needed before the first invoice.", "task": "T44" },
     { "title": "Lift the outreach hold", "why": "No dealer can be contacted until you do.", "task": "T13" },

@@ -7,7 +7,7 @@ export type Role = "owner" | "admin" | "agent";
 export interface TeamView {
   /** True for owners and admins. The database checks again on every change. */
   manage: boolean;
-  /** Email is empty for people added before invitations existed. */
+  /** Their confirmed sign-in address. Empty if the sign-in account has been deleted. */
   people: { id: string; email: string | null; role: Role; joined: string; you: boolean }[];
   invites: { id: string; email: string; role: "agent" | "admin"; expires: string; expired: boolean }[];
 }

@@ -1,7 +1,7 @@
 // Free, encrypted copy of the hosted database, proven by restoring it on this computer every time.
 //   npm run backup                              take a backup and test it
 //   npm run backup -- check <file>              test an existing file
-//   npm run backup -- restore <file> <project>  put it into a NEW, EMPTY Supabase project that has the migrations
+//   npm run backup -- restore <file> <project> [region]  put it into a NEW, EMPTY Supabase project that has the migrations
 // The database password and the passphrase are typed here, hidden, and never saved, logged or passed as arguments.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -11,7 +11,7 @@ import { SUPABASE } from "../app/src/config.ts";
 import { freshDb } from "../tests/db/harness.ts";
 import { open, rehearse, restoreInto, seal, takeBackup, type Backup } from "./backup-lib.ts";
 
-const REGION = "eu-central-1";
+const REGION = "eu-central-1"; // Frankfurt, where the live project is
 const FOLDER = fileURLToPath(new URL("../data/backups/", import.meta.url));
 // Supabase signs its database certificates itself. This is its root, matched against the copy in github.com/supabase/cli.
 const CA = readFileSync(new URL("supabase-root-ca.pem", import.meta.url), "utf8");
@@ -45,9 +45,9 @@ function askHidden(label: string): Promise<string> {
 }
 
 /** Finds which of Supabase's shared connection points serves this project, without sending a password. */
-async function findHost(project: string): Promise<string> {
+async function findHost(project: string, region: string): Promise<string> {
   for (const n of [0, 1]) {
-    const host = `aws-${n}-${REGION}.pooler.supabase.com`;
+    const host = `aws-${n}-${region}.pooler.supabase.com`;
     let asked = false;
     const probe = new Client({ ...settings(host, project), password: () => { asked = true; throw new Error("probe only"); } });
     probe.on("error", () => {});
@@ -55,13 +55,13 @@ async function findHost(project: string): Promise<string> {
     await probe.end().catch(() => {});
     if (asked) return host;
   }
-  throw new Error(`Couldn't find project ${project}. Is it paused? Check the Supabase dashboard, then try again.`);
+  throw new Error(`Couldn't find project ${project} in ${region}. Is it paused? Check the Supabase dashboard, then try again.`);
 }
 const settings = (host: string, project: string) => ({ host, port: 5432, user: `postgres.${project}`, database: "postgres",
   ssl: { ca: CA, rejectUnauthorized: true, servername: host }, connectionTimeoutMillis: 15_000, statement_timeout: 120_000 });
 
-async function withDatabase<T>(project: string, work: (db: Client) => Promise<T>): Promise<T> {
-  const host = await findHost(project);
+async function withDatabase<T>(project: string, work: (db: Client) => Promise<T>, region = REGION): Promise<T> {
+  const host = await findHost(project, region);
   const db = new Client({ ...settings(host, project), password: await askHidden(`Database password for ${project} (hidden): `) });
   await db.connect();
   try { return await work(db); } finally { await db.end(); }
@@ -81,7 +81,7 @@ async function prove(path: string, passphrase: string) {
 }
 
 async function main() {
-  const [action = "take", file, project] = process.argv.slice(2);
+  const [action = "take", file, project, region = REGION] = process.argv.slice(2);
   if (action === "take") {
     const live = new URL(SUPABASE.url).hostname.split(".")[0]!;
     const backup = await withDatabase(live, takeBackup);
@@ -95,12 +95,12 @@ async function main() {
     console.log(`Saved data/backups/${basename(path)}`);
   } else if (action === "check" && file) {
     await prove(file, await askHidden("Passphrase (hidden): "));
-  } else if (action === "restore" && file && /^[a-z]{20}$/.test(project ?? "")) {
+  } else if (action === "restore" && file && /^[a-z]{20}$/.test(project ?? "") && /^[a-z]+-[a-z]+-\d$/.test(region)) {
     const backup = await open(readFileSync(file), await askHidden("Passphrase (hidden): "));
-    const report = await withDatabase(project!, (db) => restoreInto(db, backup));
+    const report = await withDatabase(project!, (db) => restoreInto(db, backup), region);
     console.log(`PASS ${report.rows} rows restored into ${project} and matched exactly.`);
   } else {
-    throw new Error("Use: npm run backup | npm run backup -- check <file> | npm run backup -- restore <file> <project ref>");
+    throw new Error("Use: npm run backup | npm run backup -- check <file> | npm run backup -- restore <file> <project ref> [region]");
   }
 }
 

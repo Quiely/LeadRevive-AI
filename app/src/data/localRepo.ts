@@ -6,7 +6,7 @@ import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { RepoError, type Repo } from "./repo.ts";
 import { draftText, templatesFor } from "./drafts.ts";
 import type { SavedTemplate } from "../../../src/shared/templates.ts";
-import { STORAGE_STUB_SQL, SUPABASE_STUB_SQL } from "./supabaseStub.ts";
+import { AUTH_USERS_STUB_SQL, STORAGE_STUB_SQL, SUPABASE_STUB_SQL } from "./supabaseStub.ts";
 import {
   contactInsertRow, draftOutcome, friendly, leadInsertRow, leadPatchColumns, ownerFrom, prospectRow, prospectsFrom, supportFrom, supportRequest, reportFrom, searchTerms, str, toAppointment, toAttention, toContact, toLead, toMessage, toRelated, toSavedTemplate, toTask, toVehicle,
   templateColumns, templateNotSaved,
@@ -38,8 +38,8 @@ async function seedDemo(db: PGlite): Promise<void> {
        ($1, 'Demo Prestige Cars', 'drive', 'growth'), ($2, 'Example Estates', 'estates', 'essential')`,
     [DEMO_DRIVE_WS, DEMO_ESTATES_WS]);
   await db.query(
-    `insert into members (workspace_id, user_id, role, email) values ($1, $3, 'owner', $5), ($1, $4, 'agent', $6), ($2, $3, 'owner', $5)`,
-    [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id, owner.email, agent.email]);
+    `insert into members (workspace_id, user_id, role) values ($1, $3, 'owner'), ($1, $4, 'agent'), ($2, $3, 'owner')`,
+    [DEMO_DRIVE_WS, DEMO_ESTATES_WS, owner.id, agent.id]);
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
   const drive: Array<[string, string, string, Record<string, string>, string, number]> = [
     ["Jordan Example", "new", "DEMO-101", { vehicle: "Demo GT Coupé", registration: "DEMO1", askingPrice: "87950", budget: "89500", partExchange: "Yes", finance: "Yes",
@@ -115,7 +115,8 @@ export async function initLocalDatabase(db: PGlite, migrations: readonly Migrati
     create table if not exists local_meta.applied (name text primary key, applied_at timestamptz not null default now());`);
   if (fresh) {
     await db.exec(SUPABASE_STUB_SQL);
-  } else await db.exec(STORAGE_STUB_SQL); // Demos opened before photos existed.
+  } else await db.exec(STORAGE_STUB_SQL + AUTH_USERS_STUB_SQL); // Demos opened before photos or invitations existed.
+  for (const u of DEMO_USERS) await db.query("insert into auth.users (id, email) values ($1, $2) on conflict do nothing", [u.id, u.email]);
   if (!fresh && (await db.query("select 1 from local_meta.applied limit 1")).rows.length === 0) {
     // Demo databases made before tracking existed had exactly the first two migrations.
     for (const m of migrations.filter((x) => x.name < "20261219000003")) {
@@ -158,8 +159,7 @@ export class LocalRepo implements Repo {
   private async asUser<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
     try {
       return await this.db.transaction(async (tx) => {
-        await tx.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)",
-          [this.userId, JSON.stringify({ sub: this.userId, email: DEMO_USERS.find((u) => u.id === this.userId)?.email ?? "" })]);
+        await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [this.userId]);
         await tx.exec("set local role authenticated");
         return fn(tx);
       });
