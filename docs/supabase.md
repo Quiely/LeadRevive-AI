@@ -34,6 +34,8 @@ Note: because the CLI wasn't used, `supabase_migrations.schema_migrations` is em
 | 20261221000001_opt_out_race.sql | 2026-12-21 | Supabase connector (apply_migration), commit dae30d4, after checking the 4 functions it replaces matched the tested copy. Verified: the 8 affected functions identical to the tested copy, the new lock functions not executable by anon or authenticated |
 | 20261221000002_lock_order.sql | 2026-12-21 | Supabase connector, commit 670eec1. Verified: all 9 affected functions identical to the tested copy. Fixes the deadlock the live race test found |
 | 20261228000001_abuse_limits.sql | 2026-12-28 | Supabase connector, commit ead1f48, after hosted checks passed. Verified in a rolled-back test as a signed-in user: a normal enquiry saves, a 100 KB one and a batch of 501 are refused. Function identical to the tested copy, 5 triggers, 2 checks, 8 indexes, no trigger function callable by users |
+| 20261231000001_opt_out_address_edit.sql | 2026-12-31 | Supabase connector, commit b00ec6d (PR #19), after checking the function it replaces matched the tested copy. Verified: identical to the tested copy, rights unchanged |
+| 20261231000002_staff_invites.sql | 2026-12-31 | Supabase connector, from PR #20 after its checks passed. Verified: all 8 functions identical to the tested copy, none callable by visitors, the 2 internal ones not callable by users. Rehearsed live in a transaction that was undone: invited person saw 0 enquiries before joining, only that business's after, 0 once removed |
 | 20261222000001_owner_mfa.sql | **Not applied** | Waiting for the owner to enrol an authenticator |
 | 20261228000002_sales_pipeline.sql | **Not applied** | Apply after the owner MFA migration |
 

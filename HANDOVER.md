@@ -59,15 +59,15 @@ Newest entry first. Each entry: what was done, test results, what's left, questi
 | Work | State |
 |---|---|
 | Address edited during an opt-out or deletion | Fixed, tested, **live**: `20261231000001`. Before the fix, real Postgres cancelled the customer's opt-out |
-| Staff invitations and team screen | Built and tested. See docs/supabase.md for whether `20261231000002` is live |
+| Staff invitations and team screen | Built, tested, **live**: `20261231000002` |
 | `npm run backup` | Built and tested on real Postgres. **No live backup taken yet**: the owner must type the database password |
 | LinkedIn page and ten posts | Drafts only. Nothing published |
 | Security contact file | Built, published with the next merge |
 
-- **Tests:** 347 of 347 pass. The real two-connection race is in `npm run check:postgres`, which runs on GitHub.
-- **ChatGPT's review:** approved the opt-out fix. Asked for eight changes to invites and backup. Six are done, each with a failing test first. The other two: any region can now be chosen (not tried on a hosted project), and restoring sign-in accounts into a real Supabase project is still unproven, because that needs a second project.
+- **Tests:** 348 of 348 pass. The real two-connection race is in `npm run check:postgres`, which runs on GitHub.
+- **ChatGPT's review:** approved the opt-out fix. Asked for nine changes to invites and backup. Seven are done, each with a failing test first. The other two: any region can now be chosen (not tried on a hosted project), and restoring sign-in accounts into a real Supabase project is still unproven, because that needs a second project.
 - **Live clean-up:** three leftover race-test businesses were marked as real. They're now marked as tests, so the owner's figures don't count them. All six still need deleting, after a backup and with the owner's yes.
-- **Still true:** no customers, no revenue, not ready for real customer data ([audit](docs/master-audit.md)). Blocker 6 is closed once the staff invites are live. The other five need the owner.
+- **Still true:** no customers, no revenue, not ready for real customer data ([audit](docs/master-audit.md)). Blocker 6 is closed for Drive and Estates. The other five need the owner.
 - **Decisions:** invitations use the address in Supabase's sign-in table, not the sign-in token, which can be out of date. We don't email invitations, so there's no new sender or consent question. Agencies can only add admins until staff can be given chosen clients.
 - **Next for Claude:** let agencies give staff chosen clients, then the forwarding address (T25), which needs an inbound email account.
 - **Next for ChatGPT:** review the LinkedIn drafts against real dealer language, and the marketplace privacy notice (T55).
