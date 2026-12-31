@@ -112,11 +112,13 @@ test("opt_out_lead takes the address locks before it touches the lead", async ()
 
 test("lock_lead_contacts also holds the leads, so an address can't change once its lock is taken", async () => {
   const l = await lead("Held Still", "held.still@example.invalid");
+  const mark = async () => (await one<{ x: string }>("select xmax::text as x from leads where id = $1", [l])).x;
+  const before = await mark();
   await db.exec("begin");
   await asUser(db, ids.agentA, () => db.query("select lock_lead_contacts($1, array[$2]::uuid[])", [ids.wsA, l]));
-  const held = await one<{ x: string }>("select xmax::text as x from leads where id = $1", [l]);
+  const held = await mark();
   await db.exec("rollback");
-  assert.notEqual(held.x, "0", "the lead row is locked");
+  assert.notEqual(held, before, "the lead row is locked");
 });
 
 test("lock_lead_contacts only locks leads the caller can see, and isn't open to the public", async () => {
