@@ -35,6 +35,8 @@ Estates and Partners are in development. The website shows every feature in them
 | Part | Status | What's missing |
 |---|---|---|
 | Sign-in by email link or code | Working | Pauses if the free database plan pauses |
+| Add, change and remove staff | Working, with a limit | The person must sign in with the invited email; we don't email them. Agencies can only add admins. Tested in `tests/staff-invites.test.ts` |
+| Database backup | Built | By hand, `npm run backup`. No live backup taken yet. Tested in `tests/backup.test.ts` |
 | Export or delete a customer's data | Working | Tested in `tests/data-controls.test.ts` |
 | Help and support requests | Built, not switched on | Authenticator set-up first, then apply `20261228000004`. Tested in `tests/support.test.ts` |
 | App problem reports | Built, not switched on | Same database update. Tested in `tests/problems.test.ts` |

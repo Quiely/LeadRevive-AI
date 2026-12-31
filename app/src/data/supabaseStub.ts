@@ -11,6 +11,11 @@ export const STORAGE_STUB_SQL = `
   grant all on storage.objects to anon, authenticated, service_role;
 `;
 
+/** Who can sign in, with the address they last confirmed. */
+export const AUTH_USERS_STUB_SQL = `
+  create table if not exists auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now());
+`;
+
 export const SUPABASE_STUB_SQL = `
   create role anon nologin;
   create role authenticated nologin;
@@ -29,4 +34,5 @@ export const SUPABASE_STUB_SQL = `
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
   ${STORAGE_STUB_SQL}
+  ${AUTH_USERS_STUB_SQL}
 `;

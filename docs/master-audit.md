@@ -12,7 +12,7 @@ The website and the fictional demo can stay public. **Real customers and real bu
 | 3 | The free database pauses when unused, which stops sign-in. It happened in December | Owner approves Pro | P1 |
 | 4 | Privacy notice and dealer agreement not approved, Supabase agreement not accepted | Owner, with legal advice | P1 |
 | 5 | No checkout, so nobody can pay online | Owner opens a payment account | P1 |
-| 6 | Dealers can't invite staff themselves | Claude | P1 |
+| 6 | ~~Dealers can't invite staff themselves~~ Live since 31 December 2026. Agencies can only add admins | Claude | Done |
 
 Of the six launch requirements in `docs/company.json`, **0 are done**. No single completion percentage is given because the areas aren't comparable.
 

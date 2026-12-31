@@ -362,13 +362,12 @@ describe("hardening from ChatGPT's review", () => {
   });
 
   test("membership changes are audited with who did them", async () => {
-    const newbie = "10000000-0000-4000-8000-0000000000bb";
     await asUser(db, ids.ownerA, () =>
-      db.query("insert into members (workspace_id, user_id, role) values ($1, $2, 'agent')", [ids.wsA, newbie]));
+      db.query("update members set role = 'admin' where workspace_id = $1 and user_id = $2", [ids.wsA, ids.agentA]));
     const [entry] = await rows<{ actor_id: string; action: string; details: { user_id: string } }>(db,
-      "select actor_id, action, details from audit_log where target_table = 'members' and details->>'user_id' = $1", [newbie]);
+      "select actor_id, action, details from audit_log where target_table = 'members' and details->>'user_id' = $1 and action = 'update'", [ids.agentA]);
     assert.equal(entry.actor_id, ids.ownerA);
-    assert.equal(entry.action, "insert");
+    assert.equal(entry.action, "update");
   });
 });
 

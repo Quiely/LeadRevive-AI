@@ -4,7 +4,7 @@
 //   - a Supabase implementation, added when the hosted project exists (same interface).
 import type { PhotoFiles } from "./photoFiles.ts";
 import type {
-  OwnerSupport, SupportRequest, SupportTopic,
+  Invitation, TeamView, OwnerSupport, SupportRequest, SupportTopic,
   Appointment, AppointmentOutcome, AttentionItem, ContactEvent, ContactInput, Division, DraftResult, HistoryEntry, Lead, LeadInput, LeadPatch, Message, OwnerDashboard, PerformanceReport, ProspectContact, ProspectInput, SalesPipeline, RelatedEnquiry, ReplyTemplate, Task,
   TemplateInput, TodaySummary, Usage, VehicleInterest,
   WorkspaceSummary,
@@ -44,6 +44,17 @@ export interface Repo {
   reportProblem(kind: string, screen: string, detail: string, version: string): Promise<void>;
 
   listWorkspaces(): Promise<WorkspaceSummary[]>;
+  team(workspaceId: string): Promise<TeamView>;
+  /** Tied to that email address. Nothing is emailed: the owner tells them to sign in. */
+  inviteStaff(workspaceId: string, email: string, role: "agent" | "admin"): Promise<void>;
+  cancelInvite(workspaceId: string, inviteId: string): Promise<void>;
+  setStaffRole(workspaceId: string, memberId: string, role: "agent" | "admin"): Promise<void>;
+  /** Removes a colleague, or yourself. Takes effect at once. */
+  removeStaff(workspaceId: string, memberId: string): Promise<void>;
+  /** Invitations for the signed-in person's own verified email. */
+  myInvitations(): Promise<Invitation[]>;
+  /** The business joined, or null when declined. */
+  answerInvitation(inviteId: string, accept: boolean): Promise<string | null>;
   /**
    * Creates a business on the Essential plan with the signed-in user as owner (first-time setup).
    * Limited to 3 owned workspaces per user.

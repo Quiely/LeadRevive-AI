@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 (Claude)
+- Owners and admins can invite staff, change their role and remove them. Only the person with the invited email address can accept.
+- An address edited while a customer opts out can no longer cancel the opt-out.
+- `npm run backup`: a free, encrypted copy of the database that is restored and checked every time.
+- A security contact file on the website, and LinkedIn drafts.
+
 ## 2026-12-29 (Claude)
 - Listing photos: up to 15 each, hidden location removed, checked by the owner before buyers see them.
 - Marketplace: search by make, mileage, bedrooms and more, and buying agents that watch for new listings and price cuts.
