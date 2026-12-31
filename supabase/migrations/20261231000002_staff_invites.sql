@@ -29,13 +29,12 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select lower(trim(u.email)) from auth.users u where u.id = auth.uid() and u.email_confirmed_at is not null;
 $$;
 
--- Owners and admins still change roles and remove people, but can't add anyone who hasn't accepted.
+-- Owners and admins still change roles directly. Adding goes through an accepted invitation, and removing
+-- through remove_staff, which also closes any invitation left open for that person.
 drop policy members_manage on public.members;
 create policy members_change on public.members for update to authenticated
   using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]) and role <> 'owner')
   with check (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]) and role <> 'owner');
-create policy members_remove on public.members for delete to authenticated
-  using (public.has_role(workspace_id, array['owner', 'admin']::public.member_role[]) and role <> 'owner');
 
 create function private.need_team_manager(p_workspace uuid) returns void
 language plpgsql stable security definer set search_path = public, pg_temp as $$

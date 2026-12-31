@@ -52,6 +52,7 @@ const repo = {
   mode: "supabase",
   isPlatformOwner: async () => !location.search.includes("nonowner"),
   listWorkspaces: async () => [],
+  myInvitations: async () => [],
   ownerDashboard: async () => {
     session.reads++;
     if (session.refused || !session.verified) throw new Error("Access refused for this fixture");

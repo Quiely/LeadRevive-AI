@@ -74,6 +74,11 @@ test("someone who is removed can't come back on an invitation left open", async 
   assert.deepEqual(await mine(ids.agentA), []);
 });
 
+test("nobody can be removed by calling the database directly, which would skip closing their invitations", async () => {
+  await asUser(db, ids.ownerA, () => db.query("delete from members where user_id = $1", [ids.agentA]));
+  assert.deepEqual(await leadsSeen(ids.agentA), ["Lead in A"]);
+});
+
 test("a sign-in without an email can't match an invitation", async () => {
   await invite(ids.ownerA, emails[NEW]!);
   assert.deepEqual(await call<Mine>(ids.stranger, "my_invitations()"), []);
